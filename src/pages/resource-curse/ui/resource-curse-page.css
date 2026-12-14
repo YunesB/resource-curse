@@ -66,7 +66,6 @@
 
 .rc-progress {
   grid-column: 1;
-  grid-row: 1 / span 2;
 }
 
 .rc-progress > .sp {
@@ -148,7 +147,8 @@
   height: min(76vh, 660px);
 }
 
-.rc-graphic.is-diagram {
+.rc-graphic.is-diagram,
+.rc-graphic.is-board {
   height: auto;
   max-height: 86vh;
 }
@@ -354,7 +354,8 @@
     height: 50vh;
   }
 
-  .rc-graphic.is-diagram {
+  .rc-graphic.is-diagram,
+  .rc-graphic.is-board {
     height: auto;
     max-height: 52vh;
   }

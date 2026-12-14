@@ -13,22 +13,39 @@ export type StoryEvent = { year: number; when: string; text: string; url: string
 
 type Series = Record<string, number>
 
-type Indicator = {
+export type PeriodId = 'p1' | 'p2'
+export type Mode = 'levels' | 'changes'
+export type Strength = 'strong' | 'moderate' | 'weak'
+/** The 2016 thesis's own verdict: the indicator «shows» the curse, «broad» is blurred, «none» doesn't. */
+export type ThesisVerdict = 'shows' | 'broad' | 'none'
+
+export type Indicator = {
   id: string
   label: string
-  role: string
-  sign: { p1: number | null; p2: number | null }
+  group: string
+  role: 'card' | 'context' | 'wgi'
+  unit: string | null
+  /** How a yearly change is taken: log difference, plain difference, or none (no series to test). */
+  transform: 'dlog' | 'diff' | null
+  /** Expected direction of the link with oil per period, from the cited works. */
+  sign: Record<PeriodId, number | null>
+  refs: string[]
+  thesis: ThesisVerdict | null
+  note: string | null
   series: Record<string, Series>
 }
 
 const indicators = raw.indicators as unknown as Indicator[]
 const brent = raw.brent as Record<string, number>
 
-function indicator(id: string) {
+export function indicator(id: string) {
   const found = indicators.find((i) => i.id === id)
   if (!found) throw new Error(`Unknown indicator: ${id}`)
   return found
 }
+
+/** The indicators the 2016 thesis tested: 15 cards plus HDI, moved to context. */
+export const THESIS_INDICATORS = indicators.filter((i) => i.thesis !== null)
 
 export const RULE = raw.rule as { strong: number; moderate: number; minYears: number }
 export const SOURCES = raw.sources as unknown as Record<string, Source>
@@ -47,20 +64,132 @@ export function source(id: string) {
 /** Kazakhstan's yearly series for an indicator, keyed by year. */
 export const kazSeries = (id: string) => indicator(id).series.KAZ
 
+export const STRENGTH_LABEL: Record<Strength, string> = {
+  strong: 'сильная связь',
+  moderate: 'умеренная связь',
+  weak: 'слабая связь',
+}
+
+export const THESIS_WORDS: Record<ThesisVerdict, string> = {
+  shows: 'показывает',
+  broad: 'размыто',
+  none: 'не показывает',
+}
+
+/* ---------- link with oil: one rule for every indicator ---------- */
+
+/** Years in each period. A change needs the year before, so changes start a year later. */
+const RANGES: Record<PeriodId, Record<Mode, [number, number]>> = {
+  p1: { levels: [2006, 2016], changes: [2007, 2016] },
+  p2: { levels: [2016, 2025], changes: [2017, 2025] },
+}
+
+export type LinkPoint = { year: number; x: number; y: number }
+
+export type Link = {
+  period: PeriodId
+  mode: Mode
+  from: number
+  to: number
+  label: string
+  /** x is Brent (or its yearly change), y the indicator (or its yearly change). */
+  points: LinkPoint[]
+  r: number | null
+  sign: number | null
+  /** r turned so that positive means «in the expected direction». */
+  aligned: number | null
+  strength: Strength | null
+  slope: number
+  intercept: number
+}
+
+function byYear(series: Series) {
+  const out = new Map<number, number>()
+  for (const [year, value] of Object.entries(series)) out.set(Number(year), value)
+  return out
+}
+
+function yearOnYear(series: Map<number, number>, transform: 'dlog' | 'diff') {
+  const out = new Map<number, number>()
+  for (const [year, value] of series) {
+    const before = series.get(year - 1)
+    if (before === undefined) continue
+    if (transform === 'diff') out.set(year, value - before)
+    else if (before > 0 && value > 0) out.set(year, Math.log(value / before))
+  }
+  return out
+}
+
+function fit(points: LinkPoint[]) {
+  const n = points.length
+  const mx = points.reduce((s, p) => s + p.x, 0) / n
+  const my = points.reduce((s, p) => s + p.y, 0) / n
+  let sxy = 0
+  let sxx = 0
+  let syy = 0
+  for (const p of points) {
+    sxy += (p.x - mx) * (p.y - my)
+    sxx += (p.x - mx) ** 2
+    syy += (p.y - my) ** 2
+  }
+  const slope = sxy / sxx
+  return { r: sxy / Math.sqrt(sxx * syy), slope, intercept: my - slope * mx }
+}
+
+const BRENT = byYear(brent)
+const BRENT_CHANGES = yearOnYear(BRENT, 'dlog')
+
+/**
+ * Kazakhstan's link with oil for one indicator: Pearson r against Brent over
+ * the period, on levels or on yearly changes, read as strong / moderate / weak
+ * in the direction the cited works expect (Cohen 1988 thresholds).
+ */
+export function linkOf(id: string, mode: Mode, period: PeriodId): Link {
+  const ind = indicator(id)
+  const [from, to] = RANGES[period][mode]
+  const own = byYear(ind.series.KAZ ?? {})
+  const xs = mode === 'levels' ? BRENT : BRENT_CHANGES
+  const ys = mode === 'levels' || !ind.transform ? own : yearOnYear(own, ind.transform)
+  const points: LinkPoint[] = []
+  for (let year = from; year <= to; year++) {
+    const x = xs.get(year)
+    const y = ys.get(year)
+    if (x !== undefined && y !== undefined) points.push({ year, x, y })
+  }
+  const sign = ind.sign[period]
+  const base = { period, mode, from, to, label: `${from}–${to}`, points, sign }
+  if (!ind.transform || sign === null || points.length < RULE.minYears) {
+    return { ...base, r: null, aligned: null, strength: null, slope: 0, intercept: 0 }
+  }
+  const { r, slope, intercept } = fit(points)
+  const aligned = r * sign
+  const strength: Strength =
+    aligned >= RULE.strong ? 'strong' : aligned >= RULE.moderate ? 'moderate' : 'weak'
+  return { ...base, r, aligned, strength, slope, intercept }
+}
+
 /* ---------- Brent × tenge: the worked example of «link with oil» ---------- */
 
-export type OilPoint = { year: number; brent: number; kzt: number; p1: boolean; p2: boolean }
+export type OilPoint = {
+  year: number
+  brent: number
+  kzt: number
+  /** Yearly log changes; absent for the first year. */
+  dBrent?: number
+  dKzt?: number
+}
 
-const kzt = indicator('kzt')
+const KZT = byYear(indicator('kzt').series.KAZ)
+const KZT_CHANGES = yearOnYear(KZT, 'dlog')
 
 export const OIL_POINTS: OilPoint[] = Array.from({ length: 20 }, (_, i) => {
   const year = 2006 + i
   return {
     year,
-    brent: brent[year],
-    kzt: kzt.series.KAZ[year],
-    p1: year <= 2016,
-    p2: year >= 2016,
+    brent: BRENT.get(year)!,
+    kzt: KZT.get(year)!,
+    dBrent: BRENT_CHANGES.get(year),
+    dKzt: KZT_CHANGES.get(year),
   }
 })
 
@@ -70,56 +199,8 @@ export function oilPoint(year: number) {
   return found
 }
 
-export type PeriodId = 'p1' | 'p2'
-export type Strength = 'strong' | 'moderate' | 'weak'
-
-export const STRENGTH_LABEL: Record<Strength, string> = {
-  strong: 'сильная связь',
-  moderate: 'умеренная связь',
-  weak: 'слабая связь',
+/** The tenge's link with oil, both ways of counting, both periods. */
+export const KZT_LINKS: Record<Mode, Record<PeriodId, Link>> = {
+  levels: { p1: linkOf('kzt', 'levels', 'p1'), p2: linkOf('kzt', 'levels', 'p2') },
+  changes: { p1: linkOf('kzt', 'changes', 'p1'), p2: linkOf('kzt', 'changes', 'p2') },
 }
-
-export type Period = {
-  id: PeriodId
-  label: string
-  points: OilPoint[]
-  /** Expected sign from the literature: −1, a dearer barrel means fewer tenge per dollar. */
-  sign: number
-  r: number
-  /** r turned so that positive means «in the expected direction». */
-  aligned: number
-  strength: Strength
-  slope: number
-  intercept: number
-}
-
-function fit(points: OilPoint[]) {
-  const n = points.length
-  const mx = points.reduce((s, p) => s + p.brent, 0) / n
-  const my = points.reduce((s, p) => s + p.kzt, 0) / n
-  let sxy = 0
-  let sxx = 0
-  let syy = 0
-  for (const p of points) {
-    const dx = p.brent - mx
-    const dy = p.kzt - my
-    sxy += dx * dy
-    sxx += dx * dx
-    syy += dy * dy
-  }
-  const slope = sxy / sxx
-  return { r: sxy / Math.sqrt(sxx * syy), slope, intercept: my - slope * mx }
-}
-
-function period(id: PeriodId): Period {
-  const points = OIL_POINTS.filter((p) => p[id])
-  const { r, slope, intercept } = fit(points)
-  const sign = kzt.sign[id] ?? -1
-  const aligned = r * sign
-  const strength: Strength =
-    aligned >= RULE.strong ? 'strong' : aligned >= RULE.moderate ? 'moderate' : 'weak'
-  const label = `${points[0].year}–${points[points.length - 1].year}`
-  return { id, label, points, sign, r, aligned, strength, slope, intercept }
-}
-
-export const PERIODS: Record<PeriodId, Period> = { p1: period('p1'), p2: period('p2') }

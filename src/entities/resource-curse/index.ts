@@ -1,22 +1,30 @@
 export {
   EVENTS,
+  KZT_LINKS,
   OIL_POINTS,
-  PERIODS,
   RULE,
   SOURCES,
   STRENGTH_LABEL,
+  THESIS_INDICATORS,
+  THESIS_WORDS,
   UPDATED,
+  indicator,
   kazSeries,
+  linkOf,
   oilPoint,
   source,
   sourceAnchor,
+  type Indicator,
+  type Link,
+  type LinkPoint,
+  type Mode,
   type OilPoint,
-  type Period,
   type PeriodId,
   type Source,
   type StoryEvent,
   type Strength,
+  type ThesisVerdict,
 } from './model/data'
-export { CHANNEL_NAME, type ChannelId } from './model/channels'
+export { CHANNEL_NAME, INDICATOR_CHANNEL, type ChannelId } from './model/channels'
 export { ChannelMark } from './ui/channel-mark'
 export { RefsLine, type DataRef } from './ui/refs-line'

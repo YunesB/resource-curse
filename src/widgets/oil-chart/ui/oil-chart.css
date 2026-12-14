@@ -78,6 +78,10 @@
 }
 
 .oc-dot-label {
+  paint-order: stroke;
+  stroke: var(--page);
+  stroke-width: 3px;
+  stroke-linejoin: round;
   font-size: 11.5px;
   fill: var(--ink-2);
   font-variant-numeric: tabular-nums;
@@ -110,6 +114,12 @@
   stroke: var(--tenge);
   stroke-width: 1.5;
   stroke-dasharray: 5 5;
+}
+
+.oc-zero {
+  stroke: var(--axis);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
 }
 
 .oc-marker {
@@ -190,9 +200,14 @@
 
 .oc-readout-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
-  gap: 8px;
+  gap: 2px 8px;
+}
+
+.oc-readout-r {
+  white-space: nowrap;
 }
 
 .oc-readout-r {
@@ -203,12 +218,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+.oc-bar-cap {
+  margin: 10px 0 0;
+  font-size: 11.5px;
+}
+
 .oc-bar {
   position: relative;
   display: flex;
   gap: 2px;
   height: 8px;
-  margin-top: 10px;
+  margin-top: 6px;
 }
 
 .oc-bar .b {

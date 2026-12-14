@@ -3,6 +3,7 @@ import { RefsLine, SOURCES, source, sourceAnchor } from '@/entities/resource-cur
 import { useActiveStep } from '@/shared/lib/use-active-step'
 import { ChannelsDiagram, type ChannelsState } from '@/widgets/channels-diagram'
 import { CoreSample } from '@/widgets/core-sample'
+import { IndicatorBoard, type BoardState } from '@/widgets/indicator-board'
 import { OilChart, type OilChartState } from '@/widgets/oil-chart'
 import { SourcesTable } from '@/widgets/sources-table'
 import { StoryList } from '@/widgets/story-list'
@@ -15,6 +16,7 @@ import {
   STORY,
   TIMELINE,
   chapterIndex,
+  type BoardStep,
   type ChapterId,
   type Step,
 } from '../model/chapters'
@@ -55,6 +57,11 @@ export function ResourceCursePage() {
   const theorySteps = STEPS.filter((s) => s.chapter === 'theory')
   const oilState = (stateOf(oilSteps, active) ?? 'blank') as OilChartState
   const theoryState = stateOf(theorySteps, active) as ChannelsState | null
+  const boardSteps = STEPS.filter((s): s is BoardStep => s.chapter === 'indicators')
+  const boardState = stateOf(boardSteps, active) as BoardState | null
+  const boardStep = boardSteps.find((s) => s.state === boardState)
+  const readSteps = STEPS.filter((s) => s.chapter === 'read')
+  const readState = (stateOf(readSteps, active) ?? 'blank') as OilChartState
 
   const renderSteps = (steps: Step[]) =>
     steps.map((step) => {
@@ -78,14 +85,17 @@ export function ResourceCursePage() {
           <h1 className="rc-title display">{STORY.title}</h1>
           <p className="rc-lede">{STORY.lede}</p>
           <p className="rc-cue">
-            Листайте вниз. Готовы первые две главы из шести, остальные в работе.
+            Листайте вниз. Готовы первые четыре главы из шести, остальные в работе.
           </p>
         </div>
         <CoreSample />
       </section>
 
       <div className="rc-story">
-        <aside className="rc-progress">
+        <aside
+          className="rc-progress"
+          style={{ gridRow: `1 / span ${CHAPTERS.filter((c) => c.ready).length}` }}
+        >
           <StoryProgress chapters={CHAPTERS} current={current} />
         </aside>
 
@@ -95,6 +105,18 @@ export function ResourceCursePage() {
 
         <Chapter id="theory" graphic={<ChannelsDiagram state={theoryState} />} kind="diagram">
           {renderSteps(theorySteps)}
+        </Chapter>
+
+        <Chapter
+          id="indicators"
+          graphic={<IndicatorBoard state={boardState} highlight={boardStep?.highlight} />}
+          kind="board"
+        >
+          {renderSteps(boardSteps)}
+        </Chapter>
+
+        <Chapter id="read" graphic={<OilChart state={readState} />}>
+          {renderSteps(readSteps)}
         </Chapter>
       </div>
 
@@ -202,7 +224,7 @@ function Chapter({
 }: {
   id: ChapterId
   graphic: ReactNode
-  kind?: 'chart' | 'diagram'
+  kind?: 'chart' | 'diagram' | 'board'
   children: ReactNode
 }) {
   return (
