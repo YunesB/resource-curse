@@ -1,40 +1,39 @@
-import { Link, NavLink } from 'react-router'
+import { Link } from 'react-router'
 
 export function SiteHeader() {
   return (
-    <header className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-5 pt-6 sm:px-8">
+    <header className="mx-auto flex max-w-[1240px] items-center justify-between gap-6 px-5 pt-6 min-[901px]:px-10">
       <Link to="/" className="flex items-center gap-2.5" aria-label="Керн — на главную">
         <Wordmark />
       </Link>
       <nav className="flex items-center gap-5 text-sm font-medium text-ink-2">
-        <NavLink to="/#stories" className="hover:text-ink">
+        <a href="/#works" className="hover:text-ink">
+          Источники
+        </a>
+        <a href="/#stories" className="hover:text-ink">
           Истории
-        </NavLink>
-        <NavLink to="/#data" className="hover:text-ink">
-          Данные
-        </NavLink>
+        </a>
       </nav>
     </header>
   )
 }
 
-/** A five-column skyline with the gold horizon line through it — the site's chart, as a mark. */
+/** A short drill core: five layers, darker where oil was dearer — the site's hero, as a mark. */
 function Wordmark() {
+  const layers = ['#efdcb6', '#c4873a', '#55300a', '#c4873a', '#e3c28c']
   return (
     <>
-      <svg width="26" height="22" viewBox="0 0 26 22" aria-hidden>
-        {[16, 13, 9, 7, 5.5].map((h, i) => (
-          <rect
-            key={i}
-            x={1 + i * 5}
-            y={21 - h}
-            width={3.4}
-            height={h}
-            rx={1}
-            fill="var(--seq-3)"
-          />
-        ))}
-        <rect x={0} y={12} width={26} height={1.6} fill="var(--gold)" />
+      <svg width="14" height="24" viewBox="0 0 14 24" aria-hidden>
+        <defs>
+          <clipPath id="core-mark">
+            <rect width="14" height="24" rx="3" />
+          </clipPath>
+        </defs>
+        <g clipPath="url(#core-mark)">
+          {layers.map((fill, i) => (
+            <rect key={i} y={i * 4.9} width={14} height={4.3} fill={fill} />
+          ))}
+        </g>
       </svg>
       <span className="display text-xl font-bold">Керн</span>
     </>

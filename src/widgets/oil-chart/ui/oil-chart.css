@@ -1,0 +1,283 @@
+.oil-chart {
+  --ease: cubic-bezier(0.22, 0.7, 0.2, 1);
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.oc-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  font-family: var(--font-sans);
+  transition: opacity 0.6s ease;
+}
+
+.oc-svg g,
+.oc-svg path,
+.oc-svg circle,
+.oc-svg text {
+  transition:
+    transform 0.9s var(--ease),
+    opacity 0.6s ease,
+    d 0.9s var(--ease),
+    r 0.6s ease,
+    fill 0.4s ease;
+}
+
+.oil-chart.is-dim .oc-svg {
+  opacity: 0.16;
+}
+
+.oc-tick {
+  font-size: 12px;
+  fill: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.oc-grid {
+  stroke: var(--rule);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+.oc-title {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink);
+}
+
+.oc-line {
+  fill: none;
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.oc-brent {
+  stroke: var(--oil);
+}
+
+.oc-kzt {
+  stroke: var(--tenge);
+}
+
+.oc-dot .v {
+  fill: var(--tenge);
+  stroke: var(--page);
+  stroke-width: 1.5;
+}
+
+.oc-dot.is-emph .v {
+  fill: var(--tenge);
+}
+
+.oc-dot.is-muted .v {
+  fill: var(--dot-muted);
+}
+
+.oc-dot-label {
+  font-size: 11.5px;
+  fill: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  animation: oc-in 0.4s 0.6s both;
+}
+
+.oc-dot.is-muted .oc-dot-label {
+  opacity: 0.45;
+}
+
+.oc-dot .hit {
+  fill: transparent;
+  cursor: crosshair;
+}
+
+.oc-dot.is-off .hit {
+  pointer-events: none;
+}
+
+.oc-traj {
+  fill: none;
+  stroke: var(--dot-muted);
+  stroke-width: 1.25;
+  transition-delay: 0.35s;
+}
+
+.oc-trend {
+  fill: none;
+  stroke: var(--tenge);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+}
+
+.oc-marker {
+  stroke: var(--ink-2);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+
+.oc-marker-label {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--ink);
+}
+
+.oc-callout {
+  animation: oc-in 0.5s 0.45s both;
+}
+
+.oc-callout .pin {
+  stroke: var(--page);
+  stroke-width: 2;
+}
+
+.oc-callout.is-brent .pin {
+  fill: var(--oil);
+}
+
+.oc-callout.is-kzt .pin {
+  fill: var(--tenge);
+}
+
+.oc-callout .lbl {
+  font-size: 13px;
+  font-weight: 650;
+  fill: var(--ink);
+  paint-order: stroke;
+  stroke: var(--page);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+@keyframes oc-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.oc-tip {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  gap: 2px;
+  min-width: 130px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.oc-tip span {
+  color: var(--ink-2);
+}
+
+.oc-readout {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--raised);
+  border: 1px solid var(--rule);
+  font-size: 12px;
+  color: var(--ink-2);
+  animation: oc-in 0.5s 0.5s both;
+}
+
+.oc-readout-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.oc-readout-r {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.oc-bar {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin-top: 10px;
+}
+
+.oc-bar .b {
+  border-radius: 2px;
+}
+
+.oc-bar .weak {
+  background: var(--band-weak);
+}
+
+.oc-bar .moderate {
+  background: var(--band-moderate);
+}
+
+.oc-bar .strong {
+  background: var(--band-strong);
+}
+
+.oc-bar .mark {
+  position: absolute;
+  top: -5px;
+  width: 3px;
+  height: 18px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--raised);
+}
+
+.oc-scale {
+  position: relative;
+  height: 14px;
+  margin-top: 4px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.oc-scale span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.oc-scale span:first-child {
+  transform: none;
+}
+
+.oc-scale span:last-child {
+  transform: translateX(-100%);
+}
+
+.oc-readout-word {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-svg,
+  .oc-svg g,
+  .oc-svg path,
+  .oc-svg circle,
+  .oc-svg text {
+    transition: none !important;
+  }
+
+  .oc-callout,
+  .oc-readout,
+  .oc-dot-label {
+    animation: none;
+  }
+}

@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Outlet, Route, Routes, useLocation } from 'react-router'
-import { HomePage } from '@/pages/home'
+import { ResourceCursePage } from '@/pages/resource-curse'
 import { SiteFooter } from '@/widgets/site-footer'
 import { SiteHeader } from '@/widgets/site-header'
 
@@ -41,7 +41,7 @@ export function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<HomePage />} />
+        <Route index element={<ResourceCursePage />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

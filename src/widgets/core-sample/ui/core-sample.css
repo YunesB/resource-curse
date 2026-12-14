@@ -1,0 +1,70 @@
+.core {
+  margin: 0;
+}
+
+.core-layers {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 84px;
+}
+
+.core-layer {
+  position: relative;
+  height: clamp(15px, 2.8vh, 27px);
+  animation: core-drill 0.5s both cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.core-layer:first-child {
+  border-radius: 10px 10px 0 0;
+}
+
+.core-layer:last-child {
+  border-radius: 0 0 10px 10px;
+}
+
+@keyframes core-drill {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
+.core-label {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 26px);
+  transform: translateY(-50%);
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.core-label::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -20px;
+  width: 14px;
+  height: 1px;
+  background: var(--ink-2);
+}
+
+.core-label b {
+  color: var(--ink);
+}
+
+.core figcaption {
+  max-width: 15rem;
+  margin-top: 18px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .core-layer {
+    animation: none;
+  }
+}

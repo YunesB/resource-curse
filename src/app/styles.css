@@ -2,22 +2,27 @@
 @import '@fontsource-variable/geologica/full.css';
 @import '@fontsource-variable/golos-text/index.css';
 
-/*
- * Tokens. Chrome: frost page, navy ink, gold reference line.
- * Data colours are the validated dataviz palette (blue slot 1, orange slot 2,
- * blue ordinal ramp, blue↔red diverging) — checked against these surfaces.
- */
+/* Tokens: direction A · Керн, chosen 2026-12-14 (docs/redesign.md). */
 :root {
   color-scheme: light;
-  --page: #f3f5f6;
-  --raised: #ffffff;
-  --ink: #0e1a2b;
-  --ink-2: #536173;
-  --rule: #dde3e8;
-  --axis: #b9c3cc;
-  --gold: #d99a00;
-  --series-1: #257de0;
-  --series-2: #f47230;
+  /* A · Керн: limestone page, oil-amber for Brent, navy for the tenge, gold for the reading marker */
+  --page: #eceeed;
+  --raised: #f8f9f9;
+  --ink: #14202a;
+  --ink-2: #57636d;
+  --rule: #d3d9d8;
+  --axis: #b4bdc0;
+  --gold: #c28a12;
+  --oil: #a5600f;
+  --tenge: #1f4f8f;
+  --dot-muted: #b4bdc0;
+  --band-weak: #cfd9e6;
+  --band-moderate: #7fa2cd;
+  --band-strong: var(--tenge);
+  --stratum-done: #9aa5ab;
+  /* older chart kit, still used by the sources table and unused charts */
+  --series-1: #1f4f8f;
+  --series-2: #a5600f;
   --pos: #257de0;
   --neg: #ec4647;
   --seq-1: #6aabf1;
@@ -28,21 +33,29 @@
   --ok: #0a7d1e;
   --warn: #9a6700;
   --bad: #c02a2b;
-  --shadow: 0 1px 2px rgb(14 26 43 / 0.06), 0 8px 24px rgb(14 26 43 / 0.08);
+  --shadow: 0 1px 2px rgb(20 32 42 / 0.06), 0 8px 24px rgb(20 32 42 / 0.08);
 }
 
 @media (prefers-color-scheme: dark) {
+  /* first pass; checked against the palette rules in the polish iteration */
   :root {
     color-scheme: dark;
-    --page: #0f1720;
-    --raised: #17212c;
-    --ink: #e8edf2;
-    --ink-2: #9aa7b6;
-    --rule: #222e3b;
-    --axis: #3a4756;
-    --gold: #f2b632;
-    --series-1: #338ced;
-    --series-2: #e76624;
+    --page: #121618;
+    --raised: #1b2124;
+    --ink: #e6eaea;
+    --ink-2: #9ba6ab;
+    --rule: #2a3236;
+    --axis: #3e484d;
+    --gold: #e0a92a;
+    --oil: #e39a45;
+    --tenge: #86b0ea;
+    --dot-muted: #4b565c;
+    --band-weak: #2c3a4c;
+    --band-moderate: #4f77ab;
+    --band-strong: var(--tenge);
+    --stratum-done: #5c676d;
+    --series-1: #86b0ea;
+    --series-2: #e39a45;
     --pos: #338ced;
     --neg: #eb6263;
     --seq-1: #1d5fb0;
@@ -82,7 +95,7 @@ html {
 }
 
 :focus-visible {
-  outline: 2px solid var(--series-1);
+  outline: 2px solid var(--tenge);
   outline-offset: 2px;
   border-radius: 4px;
 }

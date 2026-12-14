@@ -1,0 +1,235 @@
+.cd {
+  --ease: cubic-bezier(0.22, 0.7, 0.2, 1);
+  --pipe-x: 22px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  height: 100%;
+  max-width: 560px;
+}
+
+/* the pipe: oil flows down past the channels into the outcome */
+.cd::before {
+  content: '';
+  position: absolute;
+  top: 28px;
+  bottom: 48px;
+  left: var(--pipe-x);
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--oil);
+}
+
+.cd-oil {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: max-content;
+  padding: 12px 18px;
+  border-radius: 999px;
+  background: var(--oil);
+  color: var(--page);
+}
+
+.cd-oil-name {
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.cd-oil-sub {
+  font-size: 0.8125rem;
+  opacity: 0.85;
+}
+
+.cd-channels {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cd-channel {
+  position: relative;
+  padding-left: calc(var(--pipe-x) + 30px);
+  opacity: 0;
+  transform: translateX(-14px);
+  transition:
+    opacity 0.5s ease,
+    transform 0.6s var(--ease);
+}
+
+.cd-channel.is-reached {
+  opacity: 0.5;
+  transform: none;
+}
+
+.cd-channel.is-current {
+  opacity: 1;
+}
+
+.cd-branch {
+  position: absolute;
+  top: 50%;
+  left: var(--pipe-x);
+  width: 30px;
+  height: 2px;
+  background: var(--oil);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s 0.15s var(--ease);
+}
+
+.cd-channel.is-reached .cd-branch {
+  transform: scaleX(1);
+}
+
+.cd-card {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--raised);
+  border: 1px solid var(--rule);
+  transition: border-color 0.4s;
+}
+
+.cd-channel.is-current .cd-card {
+  border-color: var(--oil);
+}
+
+.cd-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: 650;
+}
+
+.cd-mech {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.cd-cite {
+  margin: 6px 0 0;
+  font-size: 0.75rem;
+  color: var(--ink-2);
+}
+
+.cd-outcome {
+  position: relative;
+  z-index: 1;
+  padding-left: calc(var(--pipe-x) + 30px);
+}
+
+.cd-decides {
+  margin: 0 0 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.cd-outcome.is-split .cd-decides {
+  opacity: 1;
+}
+
+.cd-outs {
+  display: grid;
+  grid-template-columns: 1fr 0fr;
+  gap: 0;
+  transition:
+    grid-template-columns 0.7s var(--ease),
+    gap 0.7s var(--ease);
+}
+
+.cd-outcome.is-split .cd-outs {
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.cd-out {
+  min-width: 0;
+  overflow: hidden;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.cd-out b {
+  display: block;
+  font-size: 0.9375rem;
+}
+
+.cd-out.is-curse {
+  background: var(--ink);
+  color: var(--page);
+}
+
+.cd-out.is-blessing {
+  border: 1px solid var(--ink);
+  opacity: 0;
+  transition: opacity 0.5s 0.3s;
+}
+
+.cd-outcome.is-split .cd-out.is-blessing {
+  opacity: 1;
+}
+
+.cd-out.is-blessing span {
+  color: var(--ink-2);
+}
+
+/* the pipe meets the outcome boxes */
+.cd-outcome::before {
+  content: '';
+  position: absolute;
+  bottom: 24px;
+  left: var(--pipe-x);
+  width: 30px;
+  height: 2px;
+  background: var(--oil);
+}
+
+/* phones: the diagram shares the screen with the text, so only the current channel explains itself */
+@media (max-width: 900px) {
+  .cd {
+    gap: 10px;
+  }
+
+  .cd-channels {
+    gap: 8px;
+  }
+
+  .cd-card {
+    padding: 8px 12px;
+  }
+
+  .cd-channel:not(.is-current) .cd-mech,
+  .cd[data-state='all'] .cd-mech,
+  .cd-cite {
+    display: none;
+  }
+
+  .cd-out {
+    padding: 8px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cd-channel,
+  .cd-branch,
+  .cd-outs,
+  .cd-out,
+  .cd-decides {
+    transition: none;
+  }
+}

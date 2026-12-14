@@ -1,0 +1,397 @@
+/* ---- hero: the question on the left, the twenty-year core on the right ---- */
+
+.rc-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.65fr);
+  gap: 56px;
+  align-items: center;
+  max-width: 1240px;
+  min-height: calc(100svh - 72px);
+  margin: 0 auto;
+  padding: 40px 40px 64px;
+  box-sizing: border-box;
+}
+
+.rc-title {
+  margin: 18px 0 0;
+  font-size: clamp(2.5rem, 1.2rem + 4.6vw, 5.5rem);
+  font-weight: 760;
+  line-height: 0.98;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+
+.rc-lede {
+  max-width: 34em;
+  margin: 28px 0 0;
+  font-size: clamp(1.0625rem, 0.95rem + 0.4vw, 1.1875rem);
+  line-height: 1.55;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.rc-cue {
+  margin: 40px 0 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.rc-cue::after {
+  content: ' ↓';
+  display: inline-block;
+  animation: rc-nudge 2.2s 1.6s ease-in-out infinite;
+}
+
+@keyframes rc-nudge {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(4px);
+  }
+}
+
+/* ---- the story: chapter strata | steps | sticky graphic ---- */
+
+.rc-story {
+  display: grid;
+  grid-template-columns: 150px minmax(300px, 410px) minmax(0, 1fr);
+  column-gap: 48px;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 40px;
+}
+
+.rc-progress {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+
+.rc-progress > .sp {
+  position: sticky;
+  top: calc(50vh - 168px);
+}
+
+.rc-chapter {
+  grid-column: 2 / 4;
+  display: grid;
+  grid-template-columns: subgrid;
+  scroll-margin-top: 0;
+}
+
+.rc-steps {
+  padding: 8vh 0 30vh;
+}
+
+.rc-chapter + .rc-chapter .rc-steps {
+  padding-top: 0;
+}
+
+.rc-step {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 86vh;
+  opacity: 0.28;
+  transition: opacity 0.5s;
+}
+
+.rc-step.is-active {
+  opacity: 1;
+}
+
+.rc-chapter-head {
+  margin-bottom: 30px;
+}
+
+.rc-chapter-name {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--oil);
+}
+
+.rc-chapter-q {
+  margin: 4px 0 0;
+  font-size: 1rem;
+  color: var(--ink-2);
+}
+
+.rc-step-title {
+  margin: 0 0 14px;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.rc-step-text {
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.rc-graphic-wrap {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  height: 100vh;
+}
+
+.rc-graphic {
+  width: 100%;
+  height: min(76vh, 660px);
+}
+
+.rc-graphic.is-diagram {
+  height: auto;
+  max-height: 86vh;
+}
+
+.rc-figs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rc-fig {
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--raised);
+}
+
+.rc-fig b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.875rem;
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-fig span {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.rc-fig small {
+  display: block;
+  margin-top: 8px;
+  font-size: 0.71875rem;
+  color: var(--ink-2);
+}
+
+.rc-timeline {
+  display: grid;
+  gap: 10px;
+  margin: 22px 0 0;
+  padding: 0 0 0 16px;
+  list-style: none;
+  border-left: 2px solid var(--rule);
+}
+
+.rc-timeline li {
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.rc-timeline .when {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+/* ---- after the story ---- */
+
+.rc-section {
+  max-width: 1240px;
+  margin: 112px auto 0;
+  padding: 0 40px;
+  scroll-margin-top: 32px;
+}
+
+.rc-h2 {
+  margin: 0;
+  font-size: clamp(1.625rem, 1.2rem + 1.2vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.rc-section-lede {
+  max-width: 42rem;
+  margin: 12px 0 0;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.rc-section-note {
+  max-width: 42rem;
+  margin: 24px 0 0;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+.rc-upcoming {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rc-upcoming li {
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px dashed var(--rule);
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 6px,
+    color-mix(in oklab, var(--rule) 45%, transparent) 6px 7px
+  );
+}
+
+.rc-upcoming b {
+  display: block;
+  font-size: 0.9375rem;
+}
+
+.rc-upcoming span {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+.rc-works {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 28px 40px;
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rc-works li {
+  padding-top: 12px;
+  border-top: 2px solid var(--rule);
+  scroll-margin-top: 80px;
+}
+
+.rc-works li:target {
+  border-top-color: var(--oil);
+}
+
+.rc-work-cite {
+  margin: 0;
+  font-weight: 650;
+}
+
+.rc-work-title {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.rc-work-title span {
+  color: var(--ink-2);
+}
+
+.rc-work-claim {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+/* ---- phones: the graphic sticks to the top, the strata become a strip ---- */
+
+@media (max-width: 900px) {
+  .rc-hero {
+    grid-template-columns: 1fr;
+    gap: 36px;
+    min-height: auto;
+    padding: 32px 20px 56px;
+  }
+
+  .rc-story {
+    display: block;
+    padding: 0 20px;
+  }
+
+  .rc-progress > .sp {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 20;
+  }
+
+  .rc-chapter {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .rc-graphic-wrap {
+    order: -1;
+    z-index: 2;
+    height: 54vh;
+    background: var(--page);
+  }
+
+  .rc-graphic {
+    height: 50vh;
+  }
+
+  .rc-graphic.is-diagram {
+    height: auto;
+    max-height: 52vh;
+  }
+
+  .rc-steps {
+    padding: 0 0 30vh;
+  }
+
+  .rc-chapter + .rc-chapter .rc-steps {
+    padding-top: 0;
+  }
+
+  .rc-step {
+    justify-content: flex-start;
+    min-height: 70vh;
+  }
+
+  .rc-step-title {
+    font-size: 1.5625rem;
+  }
+
+  .rc-section {
+    margin-top: 80px;
+    padding: 0 20px;
+  }
+
+  .rc-works {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-step {
+    transition: none;
+  }
+
+  .rc-cue::after {
+    animation: none;
+  }
+}

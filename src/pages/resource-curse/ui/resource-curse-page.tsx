@@ -1,0 +1,279 @@
+import type { ReactNode } from 'react'
+import { RefsLine, SOURCES, source, sourceAnchor } from '@/entities/resource-curse'
+import { useActiveStep } from '@/shared/lib/use-active-step'
+import { ChannelsDiagram, type ChannelsState } from '@/widgets/channels-diagram'
+import { CoreSample } from '@/widgets/core-sample'
+import { OilChart, type OilChartState } from '@/widgets/oil-chart'
+import { SourcesTable } from '@/widgets/sources-table'
+import { StoryList } from '@/widgets/story-list'
+import { StoryProgress } from '@/widgets/story-progress'
+import {
+  CHAPTERS,
+  FIGURES,
+  MARKERS,
+  STEPS,
+  STORY,
+  TIMELINE,
+  chapterIndex,
+  type ChapterId,
+  type Step,
+} from '../model/chapters'
+import './resource-curse-page.css'
+
+/** Carried over from the former home page. */
+const PRINCIPLES = [
+  {
+    title: 'Рамка',
+    text: 'Каждая история начинается с теории: голландская болезнь, рентное государство, конвергенция. Данные её подтверждают — или нет, и это тоже результат.',
+  },
+  {
+    title: 'Район, а не область',
+    text: 'Статистика есть по двумстам районам, а рисуют обычно двадцать регионов. Внутри одной области разница бывает больше, чем между областями.',
+  },
+  {
+    title: 'Открытая кухня',
+    text: 'Под каждым графиком — источник, таблица и CSV. Цифры пересчитываются скриптом из открытых данных, их можно проверить.',
+  },
+]
+
+/** Works cited by the chapters on the page, in order of first mention. */
+const CITED = [...new Set(STEPS.flatMap((s) => s.works ?? []))]
+
+/** The state a chapter's graphic shows: its active step's, the last one once read, nothing before. */
+function stateOf<S extends Step>(steps: S[], active: number): S['state'] | null {
+  const first = STEPS.indexOf(steps[0])
+  const last = STEPS.indexOf(steps[steps.length - 1])
+  if (active < first) return null
+  return STEPS[Math.min(active, last)].state as S['state']
+}
+
+export function ResourceCursePage() {
+  const [active, register] = useActiveStep(STEPS.length)
+  const current = active < 0 ? -1 : chapterIndex(STEPS[active].chapter)
+
+  const oilSteps = STEPS.filter((s) => s.chapter === 'problem')
+  const theorySteps = STEPS.filter((s) => s.chapter === 'theory')
+  const oilState = (stateOf(oilSteps, active) ?? 'blank') as OilChartState
+  const theoryState = stateOf(theorySteps, active) as ChannelsState | null
+
+  const renderSteps = (steps: Step[]) =>
+    steps.map((step) => {
+      const index = STEPS.indexOf(step)
+      return (
+        <StepCard
+          key={step.id}
+          step={step}
+          active={index === active}
+          first={index === 0 || STEPS[index - 1].chapter !== step.chapter}
+          nodeRef={register(index)}
+        />
+      )
+    })
+
+  return (
+    <main>
+      <section className="rc-hero">
+        <div>
+          <p className="eyebrow">Керн · экономика Казахстана в открытых данных</p>
+          <h1 className="rc-title display">{STORY.title}</h1>
+          <p className="rc-lede">{STORY.lede}</p>
+          <p className="rc-cue">
+            Листайте вниз. Готовы первые две главы из шести, остальные в работе.
+          </p>
+        </div>
+        <CoreSample />
+      </section>
+
+      <div className="rc-story">
+        <aside className="rc-progress">
+          <StoryProgress chapters={CHAPTERS} current={current} />
+        </aside>
+
+        <Chapter id="problem" graphic={<OilChart state={oilState} markers={MARKERS} />}>
+          {renderSteps(oilSteps)}
+        </Chapter>
+
+        <Chapter id="theory" graphic={<ChannelsDiagram state={theoryState} />} kind="diagram">
+          {renderSteps(theorySteps)}
+        </Chapter>
+      </div>
+
+      <section id="next" className="rc-section">
+        <h2 className="rc-h2 display">Что дальше в этой истории</h2>
+        <ol className="rc-upcoming">
+          {CHAPTERS.filter((c) => !c.ready).map((c) => (
+            <li key={c.id}>
+              <b>
+                {chapterIndex(c.id) + 1}. {c.name}
+              </b>
+              <span>{c.question}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section id="works" className="rc-section">
+        <h2 className="rc-h2 display">Работы, на которые опираются главы</h2>
+        <p className="rc-section-lede">
+          Каждое утверждение на этой странице взято из опубликованной работы. Здесь они все, с
+          ссылками и тем, что именно мы из них берём.
+        </p>
+        <ol className="rc-works">
+          {CITED.map((id) => {
+            const s = source(id)
+            return (
+              <li key={id} id={sourceAnchor(id)}>
+                <p className="rc-work-cite">
+                  {s.url ? (
+                    <a href={s.url} className="link" target="_blank" rel="noreferrer">
+                      {s.cite}
+                    </a>
+                  ) : (
+                    s.cite
+                  )}
+                </p>
+                <p className="rc-work-title">
+                  {s.title}
+                  {s.venue && (
+                    <>
+                      . <span>{s.venue}</span>
+                    </>
+                  )}
+                </p>
+                <p className="rc-work-claim">{s.claim}</p>
+              </li>
+            )
+          })}
+        </ol>
+        <p className="rc-section-note">
+          Всего в списке источников истории {Object.keys(SOURCES).length} работ и наборов данных;
+          остальные понадобятся в следующих главах. Таблица целиком —{' '}
+          <a href="/data/resource-curse-sources.csv" className="link" download>
+            CSV
+          </a>
+          .
+        </p>
+      </section>
+
+      <section id="stories" className="rc-section">
+        <h2 className="rc-h2 display">Дальше в Керне</h2>
+        <p className="rc-section-lede">
+          Одна история — один вопрос и одна теория из опубликованных работ. Данные для них уже
+          найдены.
+        </p>
+        <div className="mt-8">
+          <StoryList />
+        </div>
+      </section>
+
+      <section className="rc-section">
+        <h2 className="rc-h2 display">Как устроены истории</h2>
+        <div className="mt-8 grid gap-8 sm:grid-cols-3">
+          {PRINCIPLES.map((p) => (
+            <div key={p.title} className="border-t-2 border-gold pt-4">
+              <h3 className="font-semibold">{p.title}</h3>
+              <p className="mt-2 text-[0.9375rem] leading-relaxed text-pretty text-ink-2">
+                {p.text}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="data" className="rc-section">
+        <h2 className="rc-h2 display">Откуда данные</h2>
+        <p className="rc-section-lede">
+          Основу дают Талдау и World Bank: оба открыты, глубоки и обновляются сами. Остальное —
+          точечно, под конкретные истории.
+        </p>
+        <div className="mt-8">
+          <SourcesTable />
+        </div>
+      </section>
+    </main>
+  )
+}
+
+function Chapter({
+  id,
+  graphic,
+  kind = 'chart',
+  children,
+}: {
+  id: ChapterId
+  graphic: ReactNode
+  kind?: 'chart' | 'diagram'
+  children: ReactNode
+}) {
+  return (
+    <section id={id} className="rc-chapter" aria-labelledby={`${id}-name`}>
+      <div className="rc-steps">{children}</div>
+      <div className="rc-graphic-wrap">
+        <div className={`rc-graphic is-${kind}`}>{graphic}</div>
+      </div>
+    </section>
+  )
+}
+
+function StepCard({
+  step,
+  active,
+  first,
+  nodeRef,
+}: {
+  step: Step
+  active: boolean
+  first: boolean
+  nodeRef: (node: HTMLElement | null) => void
+}) {
+  const index = chapterIndex(step.chapter)
+  const chapter = CHAPTERS[index]
+  return (
+    <article ref={nodeRef} className={`rc-step${active ? ' is-active' : ''}`}>
+      {first && (
+        <header className="rc-chapter-head">
+          <p id={`${chapter.id}-name`} className="rc-chapter-name">
+            Глава {index + 1} · {chapter.name}
+          </p>
+          <p className="rc-chapter-q display">{chapter.question}</p>
+        </header>
+      )}
+      <h2 className="rc-step-title display">{step.title}</h2>
+      <p className="rc-step-text">{step.text}</p>
+      {step.extra === 'figures' && <Figures />}
+      {step.extra === 'events' && <Timeline />}
+      <RefsLine works={step.works} data={step.data} />
+    </article>
+  )
+}
+
+function Figures() {
+  return (
+    <ul className="rc-figs">
+      {FIGURES.map((f) => (
+        <li key={f.text} className="rc-fig">
+          <b>{f.value}</b>
+          <span>{f.text}</span>
+          <small>
+            {f.sub} · {f.src}
+          </small>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Timeline() {
+  return (
+    <ol className="rc-timeline">
+      {TIMELINE.map((e) => (
+        <li key={e.text}>
+          <span className="when">{e.when}</span>
+          <a href={e.url} className="link" target="_blank" rel="noreferrer">
+            {e.text}
+          </a>
+        </li>
+      ))}
+    </ol>
+  )
+}
