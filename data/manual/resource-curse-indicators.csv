@@ -1,0 +1,26 @@
+id,label,group,role,source,code,unit,transform,sign_2006_2016,sign_2016_2025,refs,sign_support,thesis_verdict,note
+gdp,ВВП,ВВП,card,wb,NY.GDP.MKTP.CD,US$,dlog,1,1,collier_goderis2012,supports,broad,
+growth,Рост ВВП,ВВП,card,wb,NY.GDP.MKTP.KD.ZG,%,diff,1,1,collier_goderis2012,supports,broad,
+gdppc,"ВВП на душу, ППС",ВВП,card,wb,NY.GDP.PCAP.PP.CD,US$,dlog,1,1,collier_goderis2012,supports,none,
+kzt,Курс тенге,Валюта,card,wb,PA.NUS.FCRF,тенге за $,dlog,-1,-1,chen_rogoff2003,supports,shows,Рост значения — ослабление тенге
+fdi,Прямые инвестиции,Валюта,card,wb,BX.KLT.DINV.CD.WD,US$,diff,-1,-1,poelhekke_vdp2013,supports,shows,"Чистый приток. Знак по Poelhekke & van der Ploeg 2013, в работе 2016 года был «+»"
+infl,Инфляция,Валюта,card,wb,FP.CPI.TOTL.ZG,%,diff,1,-1,corden_neary1982;nbk2015q4,supports,shows,"Знак сменился с режимом курса: управляемый до августа 2015 года, затем плавающий"
+wages,Зарплаты по регионам,Валюта,card,taldau,702972,,,1,1,corden_neary1982,supports,shows,Мера межрегионального разрыва ещё не выбрана
+tax,Налоговые доходы,Налоги,card,wb,GC.TAX.TOTL.GD.ZS,% ВВП,diff,-1,-1,bornhorst2009,supports,broad,"Знак по Bornhorst et al. 2009 (в работе 2016 года был «+»): работа — про ненефтяные доходы; есть ли в ряду ВБ нефтяные налоги, проверить"
+pit,Ставка подоходного налога,Налоги,card,law,,,,-1,-1,crivelli_gupta2014,supports,broad,"Ставка задана законом: ступенька, а не ряд"
+cpi,Индекс восприятия коррупции,Налоги,card,owid,corruption-perceptions-index,баллы,diff,-1,-1,arezki_bruckner2011,supports,none,До 2012 года другая шкала
+exp,Экспорт,Внешний сектор,card,wb,NE.EXP.GNFS.CD,US$,dlog,1,1,wdi_fuel,supports,shows,Товары и услуги
+imp,Импорт,Внешний сектор,card,wb,NE.IMP.GNFS.CD,US$,dlog,1,1,spatafora_warner1995,supports,shows,Товары и услуги
+res,Резервы,Внешний сектор,card,wb,FI.RES.TOTL.CD,US$,dlog,1,1,aizenman2012;wb_kz2015,supports,broad,Включая золото
+debt,Госдолг,Внешний сектор,card,wb,GC.DOD.TOTL.GD.ZS,% ВВП,diff,-1,-1,imf2020_fiscal;arezki_bruckner2012,supports,shows,Центральное правительство
+mil,Военные расходы,Внешний сектор,card,wb,MS.MIL.XPND.CD,US$,dlog,1,1,cotet_tsui2013,supports,none,
+hdi,Индекс человеческого развития,Человеческое развитие,context,undp,,,,,,caselli_michaels2013,,none,"Без ожидаемого знака: литература не ждёт, что индекс идёт за нефтью (Caselli & Michaels 2013). Ряд ПРООН ещё не загружен"
+fuel,Доля топлива в товарном экспорте,Зависимость,context,wb,TX.VAL.FUEL.ZS.UN,%,,,,,,,
+manuf,Обрабатывающая промышленность,Зависимость,context,wb,NV.IND.MANF.ZS,% ВВП,,,,,,,
+rents,Нефтяная рента,Зависимость,context,wb,NY.GDP.PETR.RT.ZS,% ВВП,,,,,,,Ряд обрывается на 2021 году
+wgi_cc,Контроль коррупции,Уважение к институтам,wgi,wgi,GOV_WGI_CC.EST,оценка,,,,kkm2010,,,
+wgi_ge,Эффективность правительства,Способность правительства,wgi,wgi,GOV_WGI_GE.EST,оценка,,,,kkm2010,,,
+wgi_rq,Качество регулирования,Способность правительства,wgi,wgi,GOV_WGI_RQ.EST,оценка,,,,kkm2010,,,
+wgi_rl,Верховенство закона,Уважение к институтам,wgi,wgi,GOV_WGI_RL.EST,оценка,,,,kkm2010,,,
+wgi_va,Право голоса и подотчётность,Выбор и контроль власти,wgi,wgi,GOV_WGI_VA.EST,оценка,,,,kkm2010,,,
+wgi_pv,Политическая стабильность,Выбор и контроль власти,wgi,wgi,GOV_WGI_PV.EST,оценка,,,,kkm2010,,,

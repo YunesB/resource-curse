@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Прототип B · Матрица методов</title>
+    <style>
+      .hero {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+        flex-wrap: wrap;
+        margin: 0 0 22px;
+      }
+
+      .hero .fig {
+        font-family: var(--sans);
+        font-weight: 650;
+        font-size: 56px;
+        line-height: 1;
+        letter-spacing: -0.02em;
+      }
+
+      .hero .lbl { font-size: 16px; color: var(--ink-2); max-width: 34ch; line-height: 1.35; }
+
+      .matrix {
+        display: grid;
+        grid-template-columns: minmax(140px, 260px) 72px 14px repeat(4, 72px) minmax(80px, 1fr);
+        align-items: center;
+        row-gap: 4px;
+        background: var(--raised);
+        border-radius: 14px;
+        box-shadow: var(--shadow);
+        padding: 18px 20px;
+      }
+
+      .colhead {
+        font-size: 12px;
+        line-height: 1.25;
+        color: var(--ink-2);
+        text-align: center;
+        padding-bottom: 8px;
+        align-self: end;
+      }
+
+      .colhead.left { text-align: left; }
+      .colhead.top { color: var(--ink); font-weight: 600; padding-bottom: 2px; }
+      .colhead.span2 { grid-column: span 2; border-bottom: 1px solid var(--rule); padding-bottom: 4px; margin: 0 8px 2px; }
+      .colhead .abbr { display: none; }
+
+      .grp {
+        grid-column: 1 / -1;
+        font-size: 12px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--ink-2);
+        padding: 12px 0 4px;
+        border-top: 1px solid var(--rule);
+        margin-top: 6px;
+      }
+
+      .rowlabel { font-size: 14px; padding-right: 10px; }
+
+      .cell {
+        justify-self: center;
+        width: 40px;
+        height: 28px;
+        border-radius: 4px;
+        background: var(--c, var(--nodata));
+      }
+
+      .cell:hover,
+      .cell:focus-visible { box-shadow: 0 0 0 2px var(--raised), 0 0 0 4px var(--ink); outline: none; }
+
+      .stab { font-size: 13px; color: var(--ink-2); padding-left: 12px; }
+      .stab.moves { color: var(--ink); font-weight: 600; }
+
+      @media (max-width: 560px) {
+        .matrix {
+          grid-template-columns: minmax(96px, 1fr) 40px 6px repeat(4, 40px);
+          padding: 14px 10px;
+          column-gap: 2px;
+        }
+        .cell { width: 32px; height: 24px; }
+        .rowlabel { font-size: 13px; }
+        .stab, .colhead.stabhead { display: none; }
+        .colhead { font-size: 11px; }
+        .colhead .full { display: none; }
+        .colhead .abbr { display: inline; }
+        .colhead.span2 { margin: 0 2px 2px; }
+        .hero .fig { font-size: 48px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap" id="root"></main>
+    <script type="module" src="./b.js"></script>
+  </body>
+</html>

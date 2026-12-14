@@ -1,0 +1,248 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/geologica/full.css';
+@import '@fontsource-variable/golos-text/index.css';
+
+/*
+ * Tokens. Chrome: frost page, navy ink, gold reference line.
+ * Data colours are the validated dataviz palette (blue slot 1, orange slot 2,
+ * blue ordinal ramp, blue↔red diverging) — checked against these surfaces.
+ */
+:root {
+  color-scheme: light;
+  --page: #f3f5f6;
+  --raised: #ffffff;
+  --ink: #0e1a2b;
+  --ink-2: #536173;
+  --rule: #dde3e8;
+  --axis: #b9c3cc;
+  --gold: #d99a00;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --pos: #257de0;
+  --neg: #ec4647;
+  --seq-1: #6aabf1;
+  --seq-2: #2a7fd9;
+  --seq-3: #1757ac;
+  --seq-4: #0e3d7e;
+  --nodata: #c6ced6;
+  --ok: #0a7d1e;
+  --warn: #9a6700;
+  --bad: #c02a2b;
+  --shadow: 0 1px 2px rgb(14 26 43 / 0.06), 0 8px 24px rgb(14 26 43 / 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0f1720;
+    --raised: #17212c;
+    --ink: #e8edf2;
+    --ink-2: #9aa7b6;
+    --rule: #222e3b;
+    --axis: #3a4756;
+    --gold: #f2b632;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --pos: #338ced;
+    --neg: #eb6263;
+    --seq-1: #1d5fb0;
+    --seq-2: #338ced;
+    --seq-3: #6aabf1;
+    --seq-4: #b6d5f8;
+    --nodata: #34404d;
+    --ok: #53c556;
+    --warn: #fbb315;
+    --bad: #f07071;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35);
+  }
+}
+
+@theme inline {
+  --font-display: 'Geologica Variable', 'Golos Text Variable', system-ui, sans-serif;
+  --font-sans: 'Golos Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --color-page: var(--page);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-rule: var(--rule);
+  --color-gold: var(--gold);
+  --color-series-1: var(--series-1);
+}
+
+html {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--gold) 35%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Display face: Geologica with its sharpness axis turned up — chiselled cuts. */
+.display {
+  font-family: var(--font-display);
+  font-variation-settings: 'SHRP' 100;
+  letter-spacing: -0.02em;
+}
+
+.eyebrow {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-2);
+}
+
+.lede {
+  font-size: clamp(1.0625rem, 0.95rem + 0.4vw, 1.25rem);
+  line-height: 1.55;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.prose-block p {
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+}
+.link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* ---- charts ------------------------------------------------------------ */
+
+.chart-svg {
+  display: block;
+  overflow: visible;
+  font-family: var(--font-sans);
+}
+.chart-svg text {
+  fill: var(--ink-2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.chart-svg .label-strong {
+  fill: var(--ink);
+  font-weight: 600;
+}
+.chart-svg .halo {
+  paint-order: stroke;
+  stroke: var(--page);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.chart-grid {
+  stroke: var(--rule);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+.chart-baseline {
+  stroke: var(--axis);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+.chart-reference {
+  stroke: var(--gold);
+  stroke-width: 2;
+}
+.chart-leader {
+  stroke: var(--ink-2);
+  stroke-width: 1;
+  fill: none;
+}
+
+.chart-tooltip {
+  position: absolute;
+  z-index: 10;
+  pointer-events: none;
+  min-width: 9rem;
+  max-width: 16rem;
+  padding: 0.5rem 0.625rem;
+  border-radius: 8px;
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+.chart-tooltip .tt-value {
+  font-weight: 650;
+  color: var(--ink);
+  font-size: 0.9375rem;
+}
+.chart-tooltip .tt-label {
+  color: var(--ink-2);
+}
+.chart-tooltip .tt-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.chart-tooltip .tt-key {
+  flex: none;
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+  transform: translateY(-4px);
+}
+.chart-tooltip .tt-swatch {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+.data-table th,
+.data-table td {
+  padding: 0.375rem 0.5rem;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+}
+.data-table td.num,
+.data-table th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.data-table th {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reveal {
+    animation: reveal 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .grow-up {
+    transform-origin: bottom;
+    animation: grow-up 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes grow-up {
+  from {
+    transform: scaleY(0);
+  }
+}
