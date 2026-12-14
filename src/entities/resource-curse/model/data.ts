@@ -16,8 +16,6 @@ type Series = Record<string, number>
 export type PeriodId = 'p1' | 'p2'
 export type Mode = 'levels' | 'changes'
 export type Strength = 'strong' | 'moderate' | 'weak'
-/** The 2016 thesis's own verdict: the indicator «shows» the curse, «broad» is blurred, «none» doesn't. */
-export type ThesisVerdict = 'shows' | 'broad' | 'none'
 
 export type Indicator = {
   id: string
@@ -30,7 +28,6 @@ export type Indicator = {
   /** Expected direction of the link with oil per period, from the cited works. */
   sign: Record<PeriodId, number | null>
   refs: string[]
-  thesis: ThesisVerdict | null
   note: string | null
   series: Record<string, Series>
 }
@@ -44,8 +41,8 @@ export function indicator(id: string) {
   return found
 }
 
-/** The indicators the 2016 thesis tested: 15 cards plus HDI, moved to context. */
-export const THESIS_INDICATORS = indicators.filter((i) => i.thesis !== null)
+/** The fifteen indicators tested for a link with oil, each with a work behind its expected sign. */
+export const CARD_INDICATORS = indicators.filter((i) => i.role === 'card')
 
 export const RULE = raw.rule as { strong: number; moderate: number; minYears: number }
 export const SOURCES = raw.sources as unknown as Record<string, Source>
@@ -68,12 +65,6 @@ export const STRENGTH_LABEL: Record<Strength, string> = {
   strong: 'сильная связь',
   moderate: 'умеренная связь',
   weak: 'слабая связь',
-}
-
-export const THESIS_WORDS: Record<ThesisVerdict, string> = {
-  shows: 'показывает',
-  broad: 'размыто',
-  none: 'не показывает',
 }
 
 /* ---------- link with oil: one rule for every indicator ---------- */

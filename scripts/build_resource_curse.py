@@ -2,9 +2,9 @@
 
 Data layers (see data/README.md):
   data/raw/     source responses, cached (gitignored)
-  data/manual/  hand-kept inputs: indicator list with expected signs per period, the
-                works behind each sign and the 2016 thesis verdicts, the rule for link
-                strength, the bibliography, timeline events
+  data/manual/  hand-kept inputs: indicator list with expected signs per period and
+                the works behind each sign, the rule for link strength, the
+                bibliography, timeline events
   data/tidy/    one long CSV per source: indicator, geo, year, value, unit, source, fetched
   site          src/shared/data/resource-curse.json, public/data/resource-curse-*.csv
 
@@ -146,7 +146,6 @@ def build():
             # works behind the sign (or the WGI grouping); does the literature back the sign
             'refs': refs(ind['refs'], sources, ind['id']),
             'signSupport': ind['sign_support'] or None,
-            'thesis': ind['thesis_verdict'] or None,
             'note': ind['note'] or None,
             'series': {
                 iso: {str(y): compact(v) for y, v in sorted(by_year.items()) if START <= y <= END}

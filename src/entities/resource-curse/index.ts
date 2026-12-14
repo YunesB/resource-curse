@@ -1,12 +1,11 @@
 export {
+  CARD_INDICATORS,
   EVENTS,
   KZT_LINKS,
   OIL_POINTS,
   RULE,
   SOURCES,
   STRENGTH_LABEL,
-  THESIS_INDICATORS,
-  THESIS_WORDS,
   UPDATED,
   indicator,
   kazSeries,
@@ -23,7 +22,6 @@ export {
   type Source,
   type StoryEvent,
   type Strength,
-  type ThesisVerdict,
 } from './model/data'
 export { CHANNEL_NAME, INDICATOR_CHANNEL, type ChannelId } from './model/channels'
 export { ChannelMark } from './ui/channel-mark'

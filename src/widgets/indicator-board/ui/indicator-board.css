@@ -1,16 +1,12 @@
 .ib {
   --ease: cubic-bezier(0.22, 0.7, 0.2, 1);
-  --hatch: repeating-linear-gradient(
-    135deg,
-    color-mix(in oklab, var(--ink) 15%, transparent) 0 2px,
-    transparent 2px 6px
-  );
   position: relative;
   width: 100%;
 }
 
 .ib-legend {
   position: absolute;
+  margin: 0;
   top: 0;
   left: 0;
   right: 0;
@@ -19,46 +15,8 @@
   animation: ib-in 0.4s both;
 }
 
-.ib-legend p {
-  margin: 0;
-}
-
 .ib-legend b {
   color: var(--ink);
-}
-
-.ib-verdicts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ib-verdicts li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.ib-verdicts .sw {
-  width: 14px;
-  height: 14px;
-  border-radius: 3px;
-  border: 1px solid var(--ink);
-}
-
-.sw.is-shows {
-  background: var(--ink);
-}
-
-.sw.is-broad {
-  background: var(--hatch);
-}
-
-.sw.is-none {
-  background: transparent;
 }
 
 @keyframes ib-in {
@@ -99,7 +57,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 9px 11px;
+  padding: 8px 11px;
   border-radius: 8px;
   border: 1px solid var(--rule);
   background: var(--raised);
@@ -144,48 +102,16 @@
   transition: opacity 0.4s;
 }
 
-.ib-meta {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 0.6875rem;
-  color: var(--ink-2);
-}
-
 .ib-cite {
+  flex-shrink: 0;
   min-width: 0;
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  color: var(--ink-2);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   transition: opacity 0.4s;
-}
-
-.ib-verdict {
-  flex: none;
-  font-weight: 600;
-  transition: opacity 0.4s;
-}
-
-/* the thesis's verdict: solid, hatched or empty — readable without colour */
-.ib-card.is-shows {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--page);
-}
-
-.ib-card.is-shows .ib-meta {
-  color: color-mix(in oklab, var(--page) 75%, transparent);
-}
-
-.ib-card.is-broad {
-  background: var(--hatch), var(--raised);
-  border-color: var(--ink-2);
-}
-
-.ib-card.is-none {
-  background: transparent;
-  border-color: var(--ink-2);
-  border-style: dashed;
 }
 
 .ib.is-compact .ib-card {
@@ -216,8 +142,7 @@
   .ib-card,
   .ib-head,
   .ib-sign,
-  .ib-cite,
-  .ib-verdict {
+  .ib-cite {
     transition: none;
   }
 

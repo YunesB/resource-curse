@@ -7,10 +7,9 @@ export const CHANNEL_NAME: Record<ChannelId, string> = {
 }
 
 /**
- * Which channel each indicator of the 2016 thesis tests. Taken from the
- * mechanism of the work behind its expected sign (column `refs` in
- * data/manual/resource-curse-indicators.csv), not from the thesis's own
- * groups (ВВП, валюта, налоги, внешний сектор).
+ * Which channel each indicator tests: the mechanism of the work behind its
+ * expected sign (column `refs` in data/manual/resource-curse-indicators.csv).
+ * Confirmed by the author 2026-12-14.
  */
 export const INDICATOR_CHANNEL: Record<string, ChannelId> = {
   gdp: 'economy', // Collier & Goderis 2012: a boom lifts output in the short run

@@ -1,19 +1,18 @@
 import type { CSSProperties } from 'react'
 import {
+  CARD_INDICATORS,
   CHANNEL_NAME,
   ChannelMark,
   INDICATOR_CHANNEL,
-  THESIS_INDICATORS,
-  THESIS_WORDS,
   source,
   type ChannelId,
   type Indicator,
-  type ThesisVerdict,
 } from '@/entities/resource-curse'
+import { NARROW_QUERY } from '@/shared/lib/use-active-step'
 import { useSize } from '@/shared/lib/use-size'
 import './indicator-board.css'
 
-export type BoardState = 'pile' | 'channels' | 'signs' | 'verdict'
+export type BoardState = 'pile' | 'channels' | 'signs'
 
 type IndicatorBoardProps = {
   state: BoardState | null
@@ -22,7 +21,6 @@ type IndicatorBoardProps = {
 }
 
 const CHANNELS: ChannelId[] = ['economy', 'tax', 'institutions']
-const VERDICTS: ThesisVerdict[] = ['shows', 'broad', 'none']
 
 /** Labels short enough for a phone card. */
 const SHORT: Record<string, string> = {
@@ -33,7 +31,6 @@ const SHORT: Record<string, string> = {
   pit: 'Ставка ИПН',
   cpi: 'Коррупция (ИВК)',
   mil: 'Военные расх.',
-  hdi: 'ИЧР',
 }
 
 const ARROW = (sign: number | null) => (sign === null ? '' : sign > 0 ? '↑' : '↓')
@@ -53,15 +50,12 @@ function describe(ind: Indicator) {
   const works = ind.refs.map((id) => source(id).cite).join(', ')
   return [
     ind.label,
-    channel ? `путь: ${CHANNEL_NAME[channel].toLowerCase()}` : 'вне каналов, контекст',
-    channel ? `когда нефть дорожает, должен ${move}${works ? ` (${works})` : ''}` : '',
-    ind.thesis ? `работа 2016 года: ${THESIS_WORDS[ind.thesis]}` : '',
-  ]
-    .filter(Boolean)
-    .join('; ')
+    `путь: ${CHANNEL_NAME[channel].toLowerCase()}`,
+    `когда нефть дорожает, должен ${move}${works ? ` (${works})` : ''}`,
+  ].join('; ')
 }
 
-type Box = { x: number; y: number; w: number; h: number; hidden?: boolean }
+type Box = { x: number; y: number; w: number; h: number }
 
 function layout(state: BoardState | null, W: number) {
   const compact = W < 520
@@ -69,14 +63,13 @@ function layout(state: BoardState | null, W: number) {
   const h = compact ? 38 : 64
   const top = compact ? 50 : 44
   const head = compact ? 22 : 28
-  const boxes = new Map<string, Box>()
   const heads: { channel: ChannelId; y: number; count: number }[] = []
 
-  // the pile: all sixteen in the thesis's order
+  // the pile: all fifteen in the order of the data
   const pileCols = compact ? 3 : 4
   const pw = (W - gap * (pileCols - 1)) / pileCols
   const pile = new Map<string, Box>()
-  THESIS_INDICATORS.forEach((ind, i) => {
+  CARD_INDICATORS.forEach((ind, i) => {
     pile.set(ind.id, {
       x: (i % pileCols) * (pw + gap),
       y: top + Math.floor(i / pileCols) * (h + gap),
@@ -84,18 +77,21 @@ function layout(state: BoardState | null, W: number) {
       h,
     })
   })
-  const pileHeight = top + Math.ceil(THESIS_INDICATORS.length / pileCols) * (h + gap)
+  const pileHeight = top + Math.ceil(CARD_INDICATORS.length / pileCols) * (h + gap)
 
-  // by channel: three groups of three columns; HDI leaves for the context
-  const cols = 3
+  // by channel: three groups of three columns; two in a narrow desktop column,
+  // where the board may grow taller (on a phone it must stay under 52vh)
+  const phone = typeof window !== 'undefined' && window.matchMedia(NARROW_QUERY).matches
+  const cols = W < 300 && !phone ? 2 : 3
   const w = (W - gap * (cols - 1)) / cols
+  const sorted = new Map<string, Box>()
   let y = top
   for (const channel of CHANNELS) {
-    const members = THESIS_INDICATORS.filter((i) => INDICATOR_CHANNEL[i.id] === channel)
+    const members = CARD_INDICATORS.filter((i) => INDICATOR_CHANNEL[i.id] === channel)
     heads.push({ channel, y, count: members.length })
     y += head
     members.forEach((ind, i) => {
-      boxes.set(ind.id, {
+      sorted.set(ind.id, {
         x: (i % cols) * (w + gap),
         y: y + Math.floor(i / cols) * (h + gap),
         w,
@@ -104,24 +100,24 @@ function layout(state: BoardState | null, W: number) {
     })
     y += Math.ceil(members.length / cols) * (h + gap) + (compact ? 4 : 8)
   }
-  for (const ind of THESIS_INDICATORS) {
-    if (!boxes.has(ind.id)) boxes.set(ind.id, { ...pile.get(ind.id)!, hidden: true })
+  const isSorted = state !== null && state !== 'pile'
+  return {
+    compact,
+    boxes: isSorted ? sorted : pile,
+    heads,
+    height: Math.max(pileHeight, y),
+    sorted: isSorted,
   }
-  const height = Math.max(pileHeight, y)
-  const sorted = state !== null && state !== 'pile'
-  return { compact, boxes: sorted ? boxes : pile, heads, height, sorted }
 }
 
 /**
- * The sixteen indicators of the 2016 thesis as cards: first a pile, then
- * sorted into the three channels of the resource curse, then with the
- * direction the works expect, then shaded by the thesis's own verdict.
+ * The fifteen indicators as cards: first a pile, then sorted into the three
+ * channels of the resource curse, then with the direction the works expect.
  */
 export function IndicatorBoard({ state, highlight = [] }: IndicatorBoardProps) {
   const [ref, { width: W }] = useSize<HTMLDivElement>()
   const { compact, boxes, heads, height, sorted } = layout(state, W || 600)
-  const showSigns = state === 'signs' || state === 'verdict'
-  const showVerdict = state === 'verdict'
+  const showSigns = state === 'signs'
 
   return (
     <div
@@ -130,7 +126,17 @@ export function IndicatorBoard({ state, highlight = [] }: IndicatorBoardProps) {
       data-state={state ?? 'none'}
       style={{ height }}
     >
-      <Legend state={state} />
+      <p className="ib-legend" key={state ?? 'none'}>
+        {showSigns ? (
+          <>
+            <b>↑ ↓</b> куда должен двигаться показатель, когда нефть дорожает
+          </>
+        ) : sorted ? (
+          'По трём путям из главы 2'
+        ) : (
+          `${CARD_INDICATORS.length} показателей`
+        )}
+      </p>
 
       {heads.map((h) => (
         <p
@@ -145,82 +151,39 @@ export function IndicatorBoard({ state, highlight = [] }: IndicatorBoardProps) {
         </p>
       ))}
 
-      <ul className="ib-cards" aria-label="Показатели работы 2016 года">
-        {THESIS_INDICATORS.map((ind, i) => {
+      <ul className="ib-cards" aria-label="Показатели связи с нефтью">
+        {CARD_INDICATORS.map((ind, i) => {
           const box = boxes.get(ind.id)!
           const channel = INDICATOR_CHANNEL[ind.id]
-          const verdict = ind.thesis
-          const cls = [
-            'ib-card',
-            showVerdict && verdict && `is-${verdict}`,
-            box.hidden && 'is-hidden',
-            highlight.includes(ind.id) && 'is-highlight',
-          ]
-            .filter(Boolean)
-            .join(' ')
           const style: CSSProperties = {
-            transform: `translate(${box.x}px, ${box.y}px)${box.hidden ? ' scale(0.9)' : ''}`,
+            transform: `translate(${box.x}px, ${box.y}px)`,
             width: box.w,
             height: box.h,
             transitionDelay: `${i * 28}ms`,
           }
           return (
-            <li key={ind.id} className={cls} style={style} aria-label={describe(ind)}>
+            <li
+              key={ind.id}
+              className={`ib-card${highlight.includes(ind.id) ? ' is-highlight' : ''}`}
+              style={style}
+              aria-label={describe(ind)}
+            >
               <span className="ib-label" aria-hidden>
-                {channel && sorted && <ChannelMark channel={channel} size={compact ? 8 : 10} />}
+                {sorted && <ChannelMark channel={channel} size={compact ? 8 : 10} />}
                 {compact ? (SHORT[ind.id] ?? ind.label) : ind.label}
               </span>
-              <span
-                className="ib-sign"
-                aria-hidden
-                style={{ opacity: showSigns && channel ? 1 : 0 }}
-              >
+              <span className="ib-sign" aria-hidden style={{ opacity: showSigns ? 1 : 0 }}>
                 {signText(ind)}
               </span>
               {!compact && (
-                <span className="ib-meta" aria-hidden>
-                  <span className="ib-cite" style={{ opacity: showSigns && channel ? 1 : 0 }}>
-                    {ind.refs.length ? source(ind.refs[0]).cite : ''}
-                  </span>
-                  <span className="ib-verdict" style={{ opacity: showVerdict ? 1 : 0 }}>
-                    {verdict ? THESIS_WORDS[verdict] : ''}
-                  </span>
+                <span className="ib-cite" aria-hidden style={{ opacity: showSigns ? 1 : 0 }}>
+                  {ind.refs.length ? source(ind.refs[0]).cite : ''}
                 </span>
               )}
             </li>
           )
         })}
       </ul>
-    </div>
-  )
-}
-
-function Legend({ state }: { state: BoardState | null }) {
-  const counts = Object.fromEntries(
-    VERDICTS.map((v) => [
-      v,
-      THESIS_INDICATORS.filter((i) => i.thesis === v && INDICATOR_CHANNEL[i.id]).length,
-    ]),
-  )
-  return (
-    <div className="ib-legend" key={state ?? 'none'}>
-      {(state === null || state === 'pile') && <p>16 показателей работы 2016 года</p>}
-      {state === 'channels' && <p>15 показателей по трём путям из главы 2</p>}
-      {state === 'signs' && (
-        <p>
-          <b>↑ ↓</b> куда должен двигаться показатель, когда нефть дорожает
-        </p>
-      )}
-      {state === 'verdict' && (
-        <ul className="ib-verdicts" aria-label="Вывод работы 2016 года">
-          {VERDICTS.map((v) => (
-            <li key={v}>
-              <i className={`sw is-${v}`} aria-hidden />
-              {THESIS_WORDS[v]} · {counts[v]}
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   )
 }
