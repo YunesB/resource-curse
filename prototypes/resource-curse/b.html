@@ -25,7 +25,7 @@
 
       .matrix {
         display: grid;
-        grid-template-columns: minmax(140px, 260px) 72px 14px repeat(4, 72px) minmax(80px, 1fr);
+        grid-template-columns: minmax(140px, 260px) repeat(4, 72px) minmax(80px, 1fr);
         align-items: center;
         row-gap: 4px;
         background: var(--raised);
@@ -77,7 +77,7 @@
 
       @media (max-width: 560px) {
         .matrix {
-          grid-template-columns: minmax(96px, 1fr) 40px 6px repeat(4, 40px);
+          grid-template-columns: minmax(96px, 1fr) repeat(4, 40px);
           padding: 14px 10px;
           column-gap: 2px;
         }

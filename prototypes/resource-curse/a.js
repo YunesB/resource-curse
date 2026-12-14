@@ -1,7 +1,6 @@
 import {
   MODES,
   SUPPORT,
-  THESIS_WORDS,
   VERDICTS,
   VERDICT_ORDER,
   assess,
@@ -21,7 +20,6 @@ import {
   svg,
   swatch,
   tableTwin,
-  thesisLevel,
 } from './shared.js'
 
 const data = await loadData()
@@ -115,7 +113,7 @@ function scatter(ind, a) {
     dots.forEach((d, i) => d.setAttribute('fill', i === best ? 'var(--ink)' : 'var(--ink-2)'))
     const p = a.points[best]
     const lines =
-      state.mode === 'levels' && state.period !== 'thesis'
+      state.mode === 'levels'
         ? [
             [fmtValue(p.value, ind.unit), ind.label.toLowerCase()],
             [fmtBrent(p.brent), 'Brent'],
@@ -140,10 +138,9 @@ function scatter(ind, a) {
 }
 
 function tile(ind) {
-  const thesis = state.period === 'thesis'
-  const a = assess(data, ind, thesis ? 'levels' : state.mode, thesis ? 'p1' : state.period)
-  const verdict = thesis ? thesisLevel(ind) : a.verdict
-  const word = thesis ? THESIS_WORDS[verdict] : VERDICTS[verdict]
+  const a = assess(data, ind, state.mode, state.period)
+  const verdict = a.verdict
+  const word = VERDICTS[verdict]
   const node = el('article', {
     class: 'tile',
     tabindex: '0',
@@ -151,9 +148,8 @@ function tile(ind) {
   })
   node.append(el('div', { class: 'band' }), el('div', { class: 'name', text: ind.label }))
 
-  const meta = thesis
-    ? 'вывод работы'
-    : a.verdict === 'nodata'
+  const meta =
+    a.verdict === 'nodata'
       ? ind.transform
         ? `${nYears(a.n)} — мало`
         : 'нет ряда'
@@ -169,13 +165,6 @@ function tile(ind) {
     node.append(scatter(ind, a))
   }
 
-  const differs = !thesis && verdict !== 'nodata' && verdict !== thesisLevel(ind)
-  node.append(
-    el('div', {
-      class: 'changed',
-      text: differs ? `В работе: ${THESIS_WORDS[thesisLevel(ind)].toLowerCase()}` : '',
-    }),
-  )
   // Curator line: the work behind the expected sign
   const refs = cite(data, ind)
   node.append(
@@ -189,12 +178,12 @@ function tile(ind) {
 
   node.addEventListener('focus', (evt) => {
     showTip(evt, ind.label, [
-      [word, thesis ? 'по работе 2016' : `r ${fmtR(a.r)}, ${nYears(a.n)}`],
+      [word, `r ${fmtR(a.r)}, ${nYears(a.n)}`],
       [refs || '—', SUPPORT[ind.signSupport]],
     ])
   })
   node.addEventListener('blur', hideTip)
-  return { node, verdict, differs, comparable: !thesis && verdict !== 'nodata' }
+  return { node, verdict }
 }
 
 const gridEl = el('div', { class: 'grid' })
@@ -202,14 +191,12 @@ const summaryEl = el('div', { class: 'summary', 'aria-live': 'polite' })
 
 const periodSeg = segmented(
   [
-    ['thesis', 'В работе 2016'],
     ['p1', '2006–2016'],
     ['p2', '2016–2025'],
   ],
   state.period,
   (v) => {
     state.period = v
-    for (const b of modeSeg.buttons) b.disabled = v === 'thesis'
     render()
   },
 )
@@ -240,23 +227,11 @@ function render() {
         'span',
         { class: 'key' },
         swatch(v),
-        `${state.period === 'thesis' && v !== 'nodata' ? THESIS_WORDS[v] : VERDICTS[v]}: `,
+        `${VERDICTS[v]}: `,
         el('strong', { text: String(counts[v]) }),
       ),
     ),
   )
-  if (state.period !== 'thesis') {
-    const comparable = tiles.filter((t) => t.comparable).length
-    const differs = tiles.filter((t) => t.differs).length
-    summaryEl.append(
-      el(
-        'span',
-        {},
-        'Не совпадает с работой 2016: ',
-        el('strong', { text: `${differs} из ${comparable}` }),
-      ),
-    )
-  }
 }
 
 root.append(
@@ -266,7 +241,7 @@ root.append(
   }),
   el('p', {
     class: 'lede',
-    text: 'Каждая карточка — показатель из работы 2016 года. Цвет — насколько тесно он следует за ценой Brent в ту сторону, которую ожидает литература; точки — годы. Переключите период и метод: сила связи меняется.',
+    text: 'Каждая карточка — показатель. Цвет — насколько тесно он следует за ценой Brent в ту сторону, которую ожидает литература; точки — годы. Переключите период и метод: сила связи меняется.',
   }),
   el('div', { class: 'controls' }, periodSeg, modeSeg),
   summaryEl,

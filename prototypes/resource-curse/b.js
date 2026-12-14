@@ -1,6 +1,5 @@
 import {
   METHODS,
-  THESIS_WORDS,
   VERDICTS,
   VERDICT_ORDER,
   assess,
@@ -15,7 +14,6 @@ import {
   sourcesList,
   swatch,
   tableTwin,
-  thesisLevel,
 } from './shared.js'
 
 const data = await loadData()
@@ -49,14 +47,10 @@ const modeHead = (m) =>
   )
 matrix.append(
   el('div'),
-  el('div', { class: 'colhead top', text: 'Работа' }),
-  el('div'),
   el('div', { class: 'colhead top span2', text: '2006–2016' }),
   el('div', { class: 'colhead top span2', text: '2016–2025' }),
   el('div', { class: 'colhead stabhead' }),
   el('div', { class: 'colhead left', text: 'Показатель' }),
-  el('div', { class: 'colhead', text: '2016' }),
-  el('div'),
   ...METHODS.map(modeHead),
   el('div', { class: 'colhead left stabhead', text: 'Сила связи при смене метода' }),
 )
@@ -76,14 +70,6 @@ for (const ind of data.indicators) {
 
   matrix.append(
     el('div', { class: 'rowlabel', text: ind.label }),
-    cell(
-      ind,
-      thesisLevel(ind),
-      THESIS_WORDS[thesisLevel(ind)],
-      'работа 2016',
-      'вывод по графикам и теории',
-    ),
-    el('div'),
     ...results.map(({ m, a }) =>
       cell(
         ind,
@@ -115,7 +101,7 @@ root.append(
   }),
   el('p', {
     class: 'lede',
-    text: 'Строки — показатели, столбцы — способ счёта: уровни или годовые изменения, первое или второе десятилетие. Первый столбец — вывод работы 2016 года.',
+    text: 'Строки — показатели, столбцы — способ счёта: уровни или годовые изменения, первое или второе десятилетие.',
   }),
   el(
     'div',
@@ -130,9 +116,6 @@ root.append(
     'div',
     { class: 'summary' },
     ...VERDICT_ORDER.map((v) => el('span', { class: 'key' }, swatch(v), VERDICTS[v])),
-    el('span', {
-      text: 'В столбце работы 2016 года те же цвета: показывает, размыто, не показывает',
-    }),
   ),
   matrix,
   caption(),

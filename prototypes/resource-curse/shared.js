@@ -13,10 +13,6 @@ export const VERDICTS = {
 
 export const VERDICT_ORDER = ['strong', 'moderate', 'weak', 'nodata']
 
-// The 2016 work's own verdicts, quoted in its words, placed on the same ramp
-export const THESIS_LEVEL = { shows: 'strong', broad: 'moderate', none: 'weak' }
-export const THESIS_WORDS = { strong: 'Показывает', moderate: 'Размыто', weak: 'Не показывает' }
-export const thesisLevel = (ind) => THESIS_LEVEL[ind.thesis] ?? 'nodata'
 
 export const SUPPORT = {
   supports: 'литература подтверждает знак',
@@ -51,8 +47,8 @@ export async function loadData() {
   const indicators = raw.indicators
     .filter((ind) => ind.role === 'card')
     .map((ind) => ({ ...ind, series: ind.series.KAZ ?? {} }))
-  // Thesis indicators moved out of the cards: no expected sign, shown with the work that explains why
-  const unsigned = raw.indicators.filter((ind) => ind.role === 'context' && ind.thesis)
+  // Indicators kept out of the cards: no expected sign, shown with the work that explains why
+  const unsigned = raw.indicators.filter((ind) => ind.role === 'context' && !ind.sign.p1 && ind.refs.length)
   return { ...raw, indicators, unsigned }
 }
 
@@ -241,7 +237,7 @@ export function caption() {
       `Сила связи с нефтью в сторону, которую ожидает литература: r ≥ ${f(RULE.strong)} — сильная, ${f(RULE.moderate)}–${f(RULE.strong)} — умеренная, меньше — слабая (условные пороги Коэна, 1988); меньше ${RULE.minN} лет — нет данных. ` +
       'Ожидаемый знак у каждого показателя взят из опубликованной работы — список ниже. ' +
       'На период приходится 6–11 точек: это иллюстрация, а не эконометрика. ' +
-      'Данные: Всемирный банк (WDI), FRED (Brent, среднегодовая цена), Transparency International через Our World in Data. Выводы 2016 года — из магистерской работы.',
+      'Данные: Всемирный банк (WDI), FRED (Brent, среднегодовая цена), Transparency International через Our World in Data.',
   })
 }
 
@@ -292,13 +288,11 @@ export function sourcesList(data) {
 export function tableTwin(data) {
   const head = [
     'Показатель',
-    'Работа 2016',
     ...METHODS.map((m) => `${m.short} ${m.years}`),
     'Знак по работе',
   ]
   const rows = data.indicators.map((ind) => [
     ind.label,
-    THESIS_WORDS[thesisLevel(ind)] ?? '—',
     ...METHODS.map((m) => {
       const a = assess(data, ind, m.mode, m.period)
       return a.verdict === 'nodata'
