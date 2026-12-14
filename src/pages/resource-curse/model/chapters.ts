@@ -1,17 +1,29 @@
 import {
   CARD_INDICATORS,
   EVENTS,
+  GOVERNANCE_PAIRS,
   INDICATOR_CHANNEL,
   KZT_LINKS,
   STRENGTH_LABEL,
+  countable,
+  indicator,
   kazSeries,
+  levelOf,
+  method,
+  methodLink,
+  movesWithMethod,
   oilPoint,
   type ChannelId,
   type DataRef,
+  type Indicator,
+  type Level,
+  type MethodId,
 } from '@/entities/resource-curse'
 import { formatNumber, formatSigned, plural } from '@/shared/lib/format'
 import type { ChannelsState } from '@/widgets/channels-diagram'
+import type { GovernanceState } from '@/widgets/governance-slopes'
 import type { BoardState } from '@/widgets/indicator-board'
+import { SHIFT_ROWS, type ShiftState } from '@/widgets/link-shift'
 import type { ChartMarker, OilChartState } from '@/widgets/oil-chart'
 
 export type ChapterId = 'problem' | 'theory' | 'indicators' | 'read' | 'questions' | 'open'
@@ -24,7 +36,7 @@ export const CHAPTERS: Chapter[] = [
   { id: 'theory', name: 'Теория', question: 'Что такое ресурсное проклятие', ready: true },
   { id: 'indicators', name: 'Что смотрим', question: '15 показателей и почему они', ready: true },
   { id: 'read', name: 'Как читать', question: 'Что значит «связь с нефтью»', ready: true },
-  { id: 'questions', name: 'Три вопроса', question: 'Что мы пытаемся понять', ready: false },
+  { id: 'questions', name: 'Три вопроса', question: 'Что мы пытаемся понять', ready: true },
   { id: 'open', name: 'Что открыто', question: 'Чего мы пока не знаем', ready: false },
 ]
 
@@ -51,7 +63,22 @@ export type BoardStep = StepBase & {
   highlight?: string[]
 }
 export type ReadStep = StepBase & { chapter: 'read'; state: OilChartState }
-export type Step = OilStep | TheoryStep | BoardStep | ReadStep
+/** Chapter 5 asks three questions, each with its own graphic. */
+export type MethodStep = StepBase & {
+  chapter: 'questions'
+  graphic: 'method'
+  state: BoardState
+  method: MethodId
+  compare?: MethodId
+}
+export type ShiftStep = StepBase & { chapter: 'questions'; graphic: 'shift'; state: ShiftState }
+export type GovernanceStep = StepBase & {
+  chapter: 'questions'
+  graphic: 'governance'
+  state: GovernanceState
+}
+export type QuestionStep = MethodStep | ShiftStep | GovernanceStep
+export type Step = OilStep | TheoryStep | BoardStep | ReadStep | QuestionStep
 
 const DATA = {
   brent: {
@@ -117,6 +144,43 @@ export const MARKERS: ChartMarker[] = [
   { year: 2022, label: 'Протесты' },
   { year: 2025, label: 'Рекорд добычи', row: 1 },
 ]
+
+/* ---------- helpers for chapter 5, used by STEPS below ---------- */
+
+const DATA_WDI: DataRef = {
+  provider: 'Всемирный банк',
+  label: 'WDI',
+  url: 'https://databank.worldbank.org/source/world-development-indicators',
+}
+const DATA_WGI: DataRef = {
+  provider: 'Всемирный банк',
+  label: 'индикаторы госуправления',
+  url: 'https://www.worldbank.org/en/publication/worldwide-governance-indicators',
+}
+
+/** How an indicator is named inside a sentence. */
+const IN_TEXT: Record<string, string> = { gdppc: 'ВВП на душу' }
+
+function named(ind: Indicator) {
+  const label = IN_TEXT[ind.id] ?? ind.label
+  // «Рост ВВП» → «рост ВВП», but «ВВП» stays
+  return label[1] === label[1].toLowerCase() ? label[0].toLowerCase() + label.slice(1) : label
+}
+
+/** «a», «a и b», «a, b и c» */
+function list(items: string[]) {
+  return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} и ${items.at(-1)}`
+}
+
+/** «у 6 показателей», «у 1 показателя» */
+const of = (k: number) => `${k} ${plural(k, 'показателя', 'показателей', 'показателей')}`
+
+const LEVEL_WORD: Record<Level, string> = {
+  strong: 'сильная',
+  moderate: 'умеренная',
+  weak: 'слабая',
+  nodata: 'нет данных',
+}
 
 export const STEPS: Step[] = [
   {
@@ -204,6 +268,9 @@ export const STEPS: Step[] = [
   },
   ...boardSteps(),
   ...readSteps(),
+  ...methodSteps(),
+  ...shiftSteps(),
+  ...governanceSteps(),
 ]
 
 export const chapterIndex = (id: ChapterId) => CHAPTERS.findIndex((c) => c.id === id)
@@ -291,7 +358,144 @@ function readSteps(): ReadStep[] {
       chapter: 'read',
       state: 'changes-p2',
       title: 'После 2016-го — в ту же сторону, но слабо',
-      text: `В ${L.changes.p2.label} годах r = ${r('changes', 'p2')}. Направление теперь ожидаемое: нефть дешевеет — тенге слабеет. Но связь слабая. Один показатель, два способа счёта, разные ответы. Сколько таких среди пятнадцати — первый вопрос главы 5, она в работе.`,
+      text: `В ${L.changes.p2.label} годах r = ${r('changes', 'p2')}. Направление теперь ожидаемое: нефть дешевеет — тенге слабеет. Но связь слабая. Один показатель, два способа счёта, разные ответы. Сколько таких среди пятнадцати — первый вопрос главы 5.`,
+    },
+  ]
+}
+
+/* ---------- chapter 5: the three questions ---------- */
+
+function methodSteps(): MethodStep[] {
+  const cards = CARD_INDICATORS
+  const count = (m: MethodId, l: Level) => cards.filter((i) => levelOf(i.id, m) === l)
+  const first = 'levels-p1' satisfies MethodId
+  const second = 'changes-p1' satisfies MethodId
+  const missing = count(first, 'nodata')
+
+  const changed = cards.filter((i) => {
+    const a = levelOf(i.id, first)
+    const b = levelOf(i.id, second)
+    return a !== 'nodata' && b !== 'nodata' && a !== b
+  })
+  const comparable = cards.filter(
+    (i) => levelOf(i.id, first) !== 'nodata' && levelOf(i.id, second) !== 'nodata',
+  ).length
+  const gdppc = (m: MethodId) => formatSigned(methodLink('gdppc', m).r ?? 0)
+
+  const withData = cards.filter((i) => countable(i.id))
+  const moving = withData.filter((i) => movesWithMethod(i.id))
+  const stable = withData.filter((i) => !movesWithMethod(i.id))
+  const stableBy = (['strong', 'moderate', 'weak'] as Level[])
+    .map((l) => ({
+      l,
+      names: stable
+        .filter((i) => levelOf(i.id, first) === l || levelOf(i.id, 'levels-p2') === l)
+        .map(named),
+    }))
+    .filter((g) => g.names.length)
+    .map((g) => `${list(g.names)} — всегда ${LEVEL_WORD[g.l]}`)
+
+  return [
+    {
+      id: 'q1-levels',
+      chapter: 'questions',
+      graphic: 'method',
+      state: 'method',
+      method: first,
+      title: 'Вопрос 1. Зависит ли ответ от способа счёта?',
+      text: `Посчитаем все ${cards.length} показателей тем же правилом, что курс тенге в главе 4. Сначала на уровнях, ${method(first).years} годы: сильная связь с нефтью у ${of(count(first, 'strong').length)}, умеренная у ${count(first, 'moderate').length}, слабая у ${count(first, 'weak').length}. Данных не хватает у ${missing.length}: ${list(missing.map(named))}.`,
+      data: [DATA_WDI],
+    },
+    {
+      id: 'q1-changes',
+      chapter: 'questions',
+      graphic: 'method',
+      state: 'method',
+      method: second,
+      compare: first,
+      title: 'Те же годы — на изменениях',
+      text: `Теперь годовые изменения, ${method(second).years} годы. Сила связи другая у ${changed.length} из ${comparable}: ${list(changed.map(named))}. Например, у ВВП на душу на уровнях r = ${gdppc(first)}, а на изменениях ${gdppc(second)}.`,
+      works: ['granger_newbold1974'],
+    },
+    {
+      id: 'q1-matrix',
+      chapter: 'questions',
+      graphic: 'method',
+      state: 'matrix',
+      method: second,
+      title: 'Добавим второе десятилетие',
+      text: `Четыре способа счёта рядом: уровни и изменения, до и после 2016 года. Сила связи меняется хотя бы раз у ${moving.length} из ${withData.length} показателей. Одинакова у ${stable.length}: ${stableBy.join('; ')}. Значит, на вопрос «связан ли показатель с нефтью» нет ответа без уточнения, как считали.`,
+    },
+  ]
+}
+
+function shiftSteps(): ShiftStep[] {
+  const rows = SHIFT_ROWS
+  const delta = (r: (typeof rows)[number]) => r.after.aligned! - r.before.aligned!
+  const weaker = rows.filter((r) => delta(r) < 0)
+  const stronger = rows.filter((r) => delta(r) > 0)
+  const biggest = [...weaker].sort((a, b) => delta(a) - delta(b)).slice(0, 3)
+  const kzt = rows.find((r) => r.ind.id === 'kzt')!
+  const v = (x: number | null) => formatSigned(x ?? 0)
+  return [
+    {
+      id: 'q2-before',
+      chapter: 'questions',
+      graphic: 'shift',
+      state: 'before',
+      title: 'Вопрос 2. Ослабла ли связь после 2016 года?',
+      text: `Возьмём изменения за год: на них общий тренд меньше выдаёт себя за связь (глава 4). Кружок — сила связи в 2007–2016 годах. Чем правее, тем теснее показатель шёл за нефтью в ожидаемую сторону. На графике ${rows.length} показателей из ${CARD_INDICATORS.length}: у остальных в одном из десятилетий меньше шести лет данных.`,
+      works: ['granger_newbold1974'],
+    },
+    {
+      id: 'q2-after',
+      chapter: 'questions',
+      graphic: 'shift',
+      state: 'after',
+      title: `После 2016-го связь ослабла у ${weaker.length} из ${rows.length}`,
+      text: `Точки сдвинулись к 2017–2025 годам. Сильнее всего упала связь: ${list(biggest.map((r) => named(r.ind)))}. Курс тенге, пример из главы 4, — с ${v(kzt.before.aligned)} до ${v(kzt.after.aligned)}. Усилилась у ${stronger.length}: ${list(stronger.map((r) => named(r.ind)))}. Почему, данные сами не говорят; это один из вопросов главы 6.`,
+    },
+  ]
+}
+
+function governanceSteps(): GovernanceStep[] {
+  const wgi = (id: string, geo: string, year: number) =>
+    formatSigned(indicator(id).series[geo][String(year)])
+  const raw = (id: string, geo: string, year: number) => indicator(id).series[geo][String(year)]
+  const latest = Math.max(...Object.keys(indicator('wgi_ge').series.KAZ).map(Number))
+  const all = GOVERNANCE_PAIRS.flatMap((p) => p.indicators)
+  const norHigh = all.filter((i) => raw(i.id, 'NOR', latest) > 1.5).length
+  const norShift = Math.max(
+    ...all.map((i) => Math.abs(raw(i.id, 'NOR', latest) - raw(i.id, 'NOR', 2006))),
+  )
+  const voiceLower = raw('wgi_va', 'KAZ', latest) < raw('wgi_va', 'KAZ', 2006)
+  return [
+    {
+      id: 'q3-2016',
+      chapter: 'questions',
+      graphic: 'governance',
+      state: 'kaz-2016',
+      title: 'Вопрос 3. Что с институтами?',
+      text: 'Нефть вредит там, где институты выгодны тем, кто делит ренту, а не тем, кто производит. Институты меряют шестью индикаторами госуправления Всемирного банка в трёх парах; 0 — среднее по миру. С 2006 по 2016 год у Казахстана выросли способность правительства и уважение к институтам, а выбор и контроль власти — нет.',
+      works: ['mehlum2006', 'kkm2010'],
+      data: [DATA_WGI],
+    },
+    {
+      id: 'q3-latest',
+      chapter: 'questions',
+      graphic: 'governance',
+      state: 'kaz-latest',
+      title: 'Способность растёт, голос — нет',
+      text: `К ${latest} году эффективность правительства и качество регулирования поднялись до среднего по миру: ${wgi('wgi_ge', 'KAZ', latest)} и ${wgi('wgi_rq', 'KAZ', latest)}. Контроль коррупции — с ${wgi('wgi_cc', 'KAZ', 2006)} до ${wgi('wgi_cc', 'KAZ', latest)}. Право голоса и подотчётность — ${wgi('wgi_va', 'KAZ', latest)}, ${voiceLower ? 'ниже' : 'не выше'}, чем в 2006 году (${wgi('wgi_va', 'KAZ', 2006)}).`,
+    },
+    {
+      id: 'q3-compare',
+      chapter: 'questions',
+      graphic: 'governance',
+      state: 'compare',
+      title: 'Рядом Азербайджан и Норвегия',
+      text: `Азербайджан прошёл похожий путь: эффективность правительства выросла с ${wgi('wgi_ge', 'AZE', 2006)} до ${wgi('wgi_ge', 'AZE', latest)}, право голоса упало с ${wgi('wgi_va', 'AZE', 2006)} до ${wgi('wgi_va', 'AZE', latest)}. У Норвегии ${norHigh} оценок из ${all.length} выше +1,5, и ни одна не сдвинулась больше чем на ${formatNumber(norShift, 2)}. Это мнения экспертов и опросы, и они могут идти за ростом, а не вести его. Что из этого следует для проклятия — вопрос главы 6.`,
+      works: ['glaeser2004'],
     },
   ]
 }

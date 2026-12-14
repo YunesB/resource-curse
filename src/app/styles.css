@@ -19,6 +19,7 @@
   --band-weak: #cfd9e6;
   --band-moderate: #7fa2cd;
   --band-strong: var(--tenge);
+  --on-strong: #ffffff;
   --stratum-done: #9aa5ab;
   /* older chart kit, still used by the sources table and unused charts */
   --series-1: #1f4f8f;
@@ -53,6 +54,7 @@
     --band-weak: #2c3a4c;
     --band-moderate: #4f77ab;
     --band-strong: var(--tenge);
+    --on-strong: #121618;
     --stratum-done: #5c676d;
     --series-1: #86b0ea;
     --series-2: #e39a45;

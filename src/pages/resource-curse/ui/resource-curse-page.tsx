@@ -3,7 +3,9 @@ import { RefsLine, SOURCES, source, sourceAnchor } from '@/entities/resource-cur
 import { useActiveStep } from '@/shared/lib/use-active-step'
 import { ChannelsDiagram, type ChannelsState } from '@/widgets/channels-diagram'
 import { CoreSample } from '@/widgets/core-sample'
+import { GovernanceSlopes, type GovernanceState } from '@/widgets/governance-slopes'
 import { IndicatorBoard, type BoardState } from '@/widgets/indicator-board'
+import { LinkShift, type ShiftState } from '@/widgets/link-shift'
 import { OilChart, type OilChartState } from '@/widgets/oil-chart'
 import { SourcesTable } from '@/widgets/sources-table'
 import { StoryList } from '@/widgets/story-list'
@@ -18,6 +20,9 @@ import {
   chapterIndex,
   type BoardStep,
   type ChapterId,
+  type GovernanceStep,
+  type MethodStep,
+  type ShiftStep,
   type Step,
 } from '../model/chapters'
 import './resource-curse-page.css'
@@ -41,13 +46,16 @@ const PRINCIPLES = [
 /** Works cited by the chapters on the page, in order of first mention. */
 const CITED = [...new Set(STEPS.flatMap((s) => s.works ?? []))]
 
-/** The state a chapter's graphic shows: its active step's, the last one once read, nothing before. */
-function stateOf<S extends Step>(steps: S[], active: number): S['state'] | null {
+/** The step a chapter's graphic shows: the active one, the last once read, none before. */
+function stepOf<S extends Step>(steps: S[], active: number): S | null {
   const first = STEPS.indexOf(steps[0])
   const last = STEPS.indexOf(steps[steps.length - 1])
   if (active < first) return null
-  return STEPS[Math.min(active, last)].state as S['state']
+  return STEPS[Math.min(active, last)] as S
 }
+
+const stateOf = <S extends Step>(steps: S[], active: number): S['state'] | null =>
+  stepOf(steps, active)?.state ?? null
 
 export function ResourceCursePage() {
   const [active, register] = useActiveStep(STEPS.length)
@@ -62,6 +70,19 @@ export function ResourceCursePage() {
   const boardStep = boardSteps.find((s) => s.state === boardState)
   const readSteps = STEPS.filter((s) => s.chapter === 'read')
   const readState = (stateOf(readSteps, active) ?? 'blank') as OilChartState
+  const methodSteps = STEPS.filter(
+    (s): s is MethodStep => s.chapter === 'questions' && s.graphic === 'method',
+  )
+  const methodStep = stepOf(methodSteps, active)
+  const methodState = methodStep?.state ?? null
+  const shiftSteps = STEPS.filter(
+    (s): s is ShiftStep => s.chapter === 'questions' && s.graphic === 'shift',
+  )
+  const shiftState = stateOf(shiftSteps, active) as ShiftState | null
+  const governanceSteps = STEPS.filter(
+    (s): s is GovernanceStep => s.chapter === 'questions' && s.graphic === 'governance',
+  )
+  const governanceState = stateOf(governanceSteps, active) as GovernanceState | null
 
   const renderSteps = (steps: Step[]) =>
     steps.map((step) => {
@@ -85,17 +106,14 @@ export function ResourceCursePage() {
           <h1 className="rc-title display">{STORY.title}</h1>
           <p className="rc-lede">{STORY.lede}</p>
           <p className="rc-cue">
-            Листайте вниз. Готовы первые четыре главы из шести, остальные в работе.
+            Листайте вниз. Готовы первые пять глав из шести, последняя в работе.
           </p>
         </div>
         <CoreSample />
       </section>
 
       <div className="rc-story">
-        <aside
-          className="rc-progress"
-          style={{ gridRow: `1 / span ${CHAPTERS.filter((c) => c.ready).length}` }}
-        >
+        <aside className="rc-progress" style={{ gridRow: `1 / span ${SECTIONS}` }}>
           <StoryProgress chapters={CHAPTERS} current={current} />
         </aside>
 
@@ -117,6 +135,33 @@ export function ResourceCursePage() {
 
         <Chapter id="read" graphic={<OilChart state={readState} />}>
           {renderSteps(readSteps)}
+        </Chapter>
+
+        <Chapter
+          id="questions"
+          graphic={
+            <IndicatorBoard
+              state={methodState ?? 'channels'}
+              method={methodStep?.method ?? methodSteps[0].method}
+              compare={methodStep?.compare}
+            />
+          }
+          kind="board"
+        >
+          {renderSteps(methodSteps)}
+        </Chapter>
+
+        <Chapter id="questions" part={2} graphic={<LinkShift state={shiftState} />} kind="board">
+          {renderSteps(shiftSteps)}
+        </Chapter>
+
+        <Chapter
+          id="questions"
+          part={3}
+          graphic={<GovernanceSlopes state={governanceState} />}
+          kind="board"
+        >
+          {renderSteps(governanceSteps)}
         </Chapter>
       </div>
 
@@ -216,19 +261,25 @@ export function ResourceCursePage() {
   )
 }
 
+/** Story sections in the grid: one per chapter, three for chapter 5. */
+const SECTIONS = 7
+
 function Chapter({
   id,
+  part,
   graphic,
   kind = 'chart',
   children,
 }: {
   id: ChapterId
+  /** A chapter with several graphics is split into parts; the first keeps the chapter's id. */
+  part?: number
   graphic: ReactNode
   kind?: 'chart' | 'diagram' | 'board'
   children: ReactNode
 }) {
   return (
-    <section id={id} className="rc-chapter" aria-labelledby={`${id}-name`}>
+    <section id={part ? `${id}-${part}` : id} className="rc-chapter" aria-labelledby={`${id}-name`}>
       <div className="rc-steps">{children}</div>
       <div className="rc-graphic-wrap">
         <div className={`rc-graphic is-${kind}`}>{graphic}</div>

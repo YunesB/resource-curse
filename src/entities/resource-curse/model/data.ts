@@ -159,6 +159,68 @@ export function linkOf(id: string, mode: Mode, period: PeriodId): Link {
   return { ...base, r, aligned, strength, slope, intercept }
 }
 
+/* ---------- four ways of counting, and the governance indicators ---------- */
+
+export type MethodId = 'levels-p1' | 'changes-p1' | 'levels-p2' | 'changes-p2'
+
+export type Method = { id: MethodId; mode: Mode; period: PeriodId; years: string; how: string }
+
+/** Levels or yearly changes, first or second decade: the four ways chapter 5 compares. */
+export const METHODS: Method[] = (['p1', 'p2'] as PeriodId[]).flatMap((period) =>
+  (['levels', 'changes'] as Mode[]).map((mode) => {
+    const [from, to] = RANGES[period][mode]
+    return {
+      id: `${mode}-${period}` as MethodId,
+      mode,
+      period,
+      years: `${from}–${to}`,
+      how: mode === 'levels' ? 'уровни' : 'изменения',
+    }
+  }),
+)
+
+export const method = (id: MethodId) => METHODS.find((m) => m.id === id)!
+
+const links = new Map<string, Link>()
+
+/** linkOf by method, cached: the board and the matrix ask for the same links many times. */
+export function methodLink(id: string, methodId: MethodId) {
+  const key = `${id}:${methodId}`
+  let found = links.get(key)
+  if (!found) {
+    const m = method(methodId)
+    found = linkOf(id, m.mode, m.period)
+    links.set(key, found)
+  }
+  return found
+}
+
+/** Strength of a link under one way of counting, or 'nodata' when it can't be counted. */
+export type Level = Strength | 'nodata'
+
+export const levelOf = (id: string, m: MethodId): Level => methodLink(id, m).strength ?? 'nodata'
+
+/** The strength differs between at least two ways of counting that have data. */
+export function movesWithMethod(id: string) {
+  const levels = new Set(METHODS.map((m) => levelOf(id, m.id)).filter((l) => l !== 'nodata'))
+  return levels.size > 1
+}
+
+/** Has data under at least one way of counting. */
+export const countable = (id: string) => METHODS.some((m) => levelOf(id, m.id) !== 'nodata')
+
+export const COUNTRIES = raw.countries as Record<string, string>
+
+/** World Bank governance indicators, in three pairs (Kaufmann, Kraay & Mastruzzi 2010). */
+export const GOVERNANCE_PAIRS = [
+  'Способность правительства',
+  'Уважение к институтам',
+  'Выбор и контроль власти',
+].map((name) => ({
+  name,
+  indicators: indicators.filter((i) => i.role === 'wgi' && i.group === name),
+}))
+
 /* ---------- Brent × tenge: the worked example of «link with oil» ---------- */
 
 export type OilPoint = {
