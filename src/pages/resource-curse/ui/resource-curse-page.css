@@ -211,6 +211,32 @@
   color: var(--ink-2);
 }
 
+.rc-downloads {
+  display: grid;
+  gap: 12px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rc-downloads li {
+  display: grid;
+  gap: 2px;
+  padding-left: 14px;
+  border-left: 2px solid var(--gold);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.rc-downloads a {
+  font-weight: 600;
+  justify-self: start;
+}
+
+.rc-downloads span {
+  color: var(--ink-2);
+}
+
 /* ---- after the story ---- */
 
 .rc-section {

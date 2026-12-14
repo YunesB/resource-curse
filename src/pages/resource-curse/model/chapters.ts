@@ -1,18 +1,23 @@
 import {
   CARD_INDICATORS,
   EVENTS,
+  RANGES,
+  SOURCES,
   GOVERNANCE_PAIRS,
   INDICATOR_CHANNEL,
   KZT_LINKS,
   STRENGTH_LABEL,
   countable,
+  decidingYears,
   indicator,
   kazSeries,
+  kazYears,
   levelOf,
   method,
   methodLink,
   movesWithMethod,
   oilPoint,
+  withoutEachYear,
   type ChannelId,
   type DataRef,
   type Indicator,
@@ -21,6 +26,7 @@ import {
 } from '@/entities/resource-curse'
 import { formatNumber, formatSigned, plural } from '@/shared/lib/format'
 import type { ChannelsState } from '@/widgets/channels-diagram'
+import type { CoverageState } from '@/widgets/data-coverage'
 import type { GovernanceState } from '@/widgets/governance-slopes'
 import type { BoardState } from '@/widgets/indicator-board'
 import { SHIFT_ROWS, type ShiftState } from '@/widgets/link-shift'
@@ -37,7 +43,7 @@ export const CHAPTERS: Chapter[] = [
   { id: 'indicators', name: 'Что смотрим', question: '15 показателей и почему они', ready: true },
   { id: 'read', name: 'Как читать', question: 'Что значит «связь с нефтью»', ready: true },
   { id: 'questions', name: 'Три вопроса', question: 'Что мы пытаемся понять', ready: true },
-  { id: 'open', name: 'Что открыто', question: 'Чего мы пока не знаем', ready: false },
+  { id: 'open', name: 'Что открыто', question: 'Чего мы пока не знаем', ready: true },
 ]
 
 export const STORY = {
@@ -52,7 +58,7 @@ type StepBase = {
   works?: string[]
   data?: DataRef[]
   /** Extra block under the text. */
-  extra?: 'figures' | 'events'
+  extra?: 'figures' | 'events' | 'downloads'
 }
 
 export type OilStep = StepBase & { chapter: 'problem'; state: OilChartState }
@@ -78,7 +84,8 @@ export type GovernanceStep = StepBase & {
   state: GovernanceState
 }
 export type QuestionStep = MethodStep | ShiftStep | GovernanceStep
-export type Step = OilStep | TheoryStep | BoardStep | ReadStep | QuestionStep
+export type OpenStep = StepBase & { chapter: 'open'; state: CoverageState }
+export type Step = OilStep | TheoryStep | BoardStep | ReadStep | QuestionStep | OpenStep
 
 const DATA = {
   brent: {
@@ -271,6 +278,7 @@ export const STEPS: Step[] = [
   ...methodSteps(),
   ...shiftSteps(),
   ...governanceSteps(),
+  ...openSteps(),
 ]
 
 export const chapterIndex = (id: ChapterId) => CHAPTERS.findIndex((c) => c.id === id)
@@ -496,6 +504,104 @@ function governanceSteps(): GovernanceStep[] {
       title: 'Рядом Азербайджан и Норвегия',
       text: `Азербайджан прошёл похожий путь: эффективность правительства выросла с ${wgi('wgi_ge', 'AZE', 2006)} до ${wgi('wgi_ge', 'AZE', latest)}, право голоса упало с ${wgi('wgi_va', 'AZE', 2006)} до ${wgi('wgi_va', 'AZE', latest)}. У Норвегии ${norHigh} оценок из ${all.length} выше +1,5, и ни одна не сдвинулась больше чем на ${formatNumber(norShift, 2)}. Это мнения экспертов и опросы, и они могут идти за ростом, а не вести его. Что из этого следует для проклятия — вопрос главы 6.`,
       works: ['glaeser2004'],
+    },
+  ]
+}
+
+/* ---------- chapter 6: what stays open ---------- */
+
+/** The files every number on the page is counted from (public/data). */
+export const DOWNLOADS = [
+  {
+    href: '/data/resource-curse-series.csv',
+    name: 'Ряды по годам',
+    text: 'показатели и индикаторы госуправления: Казахстан, Азербайджан, Норвегия',
+  },
+  {
+    href: '/data/resource-curse-brent.csv',
+    name: 'Brent',
+    text: 'средняя цена барреля за год, FRED',
+  },
+  {
+    href: '/data/resource-curse-events.csv',
+    name: 'События 2016–2026',
+    text: 'лента из главы 1, у каждого события ссылка',
+  },
+  {
+    href: '/data/resource-curse-sources.csv',
+    name: 'Источники',
+    text: `${Object.keys(SOURCES).length} работ и наборов данных и что из каждой взято`,
+  },
+]
+
+function openSteps(): OpenStep[] {
+  const weaker = SHIFT_ROWS.filter((r) => r.after.aligned! < r.before.aligned!).length
+  const [b1, b2] = RANGES.p1.changes
+  const [a1, a2] = RANGES.p2.changes
+  const nBefore = b2 - b1 + 1
+  const nAfter = a2 - a1 + 1
+  const years = (n: number) => `${n} ${plural(n, 'год', 'года', 'лет')}`
+
+  const tax = kazYears('tax')
+  const taxCode = EVENTS.find((e) => e.year === 2026)
+
+  // one year out: which links change strength, and the largest jump of r
+  const counted = CARD_INDICATORS.filter((i) => methodLink(i.id, 'changes-p2').strength !== null)
+  const moved = counted.filter((i) => decidingYears(i.id, 'changes-p2').length > 0)
+  const maxPoints = Math.max(...counted.map((i) => methodLink(i.id, 'changes-p2').points.length))
+  const example = counted
+    .flatMap((ind) => {
+      const base = methodLink(ind.id, 'changes-p2')
+      return withoutEachYear(ind.id, 'changes-p2')
+        .filter((d) => d.link.r !== null)
+        .map((d) => ({
+          ind,
+          base,
+          year: d.year,
+          without: d.link,
+          jump: Math.abs(d.link.r! - base.r!),
+        }))
+    })
+    .sort((a, b) => b.jump - a.jump)[0]
+
+  return [
+    {
+      id: 'open-why',
+      chapter: 'open',
+      state: 'periods',
+      title: 'Почему связь ослабла?',
+      text: `В главе 5 связь с нефтью после 2016 года ослабла у ${weaker} из ${SHIFT_ROWS.length} показателей. Данные не говорят почему, но работы подсказывают, где искать. Около трети развивающихся стран со временем перестали тратить в такт сырьевому буму, и объясняет это качество институтов. В Казахстане между нефтью и бюджетом стоит Нацфонд: дефицит бюджета без нефти закрывают его переводы. Это ли ослабило связь, на рядах в ${nBefore} и ${years(nAfter)} не проверить.`,
+      works: ['frankel2013', 'imf2025_art4'],
+    },
+    {
+      id: 'open-fund',
+      chapter: 'open',
+      state: 'fund',
+      title: 'Нацфонд и налоги',
+      text: `По Россу, государство, которое живёт на нефтяную ренту, меньше зависит от налогов граждан. В Казахстане рента идёт через Нацфонд, и с 2024 года из него забирают почти в полтора раза больше, чем в него поступает. С января 2026 года НДС — 16% вместо 12%. Начало ли государство опираться на налоги граждан, покажут поступления и изъятия Нацфонда по годам. Они есть в отчётах Минфина и Нацбанка, но в ряд мы их ещё не собрали. А налоговые доходы у Всемирного банка есть только за ${tax[0]}–${tax[tax.length - 1]} годы.`,
+      works: ['ross2001', 'kursiv2026'],
+      data: [
+        DATA_WDI,
+        ...(taxCode
+          ? [{ provider: 'Tengrinews', label: 'Налоговый кодекс 2026', url: taxCode.url }]
+          : []),
+      ],
+    },
+    {
+      id: 'open-limits',
+      chapter: 'open',
+      state: 'fragile',
+      title: 'Связь — не причина',
+      text: `r показывает, что ряды двигались вместе, но не что одно двигало другое. И лет мало: на изменениях ${a1}–${a2} годов у показателя не больше ${maxPoints} точек. Достаточно убрать один год, чтобы сила связи сменилась у ${moved.length} из ${counted.length} показателей. ${IN_TEXT[example.ind.id] ?? example.ind.label}: со всеми годами r = ${formatSigned(example.base.r!)}, без ${example.year} года ${formatSigned(example.without.r!)}. С институтами то же: индексы — это оценки, и по ним не сказать, что было раньше, институты или рост. Поэтому здесь нет вердикта «проклятие есть» или «нет», только сила связи и работы под каждым знаком.`,
+      works: ['glaeser2004'],
+    },
+    {
+      id: 'open-data',
+      chapter: 'open',
+      state: 'all',
+      title: 'Всё можно проверить',
+      text: 'Каждое число на этой странице посчитано из открытых рядов, и их можно скачать. Под каждым графиком есть таблица с его данными, а в конце страницы — работы, на которые опираются главы.',
+      extra: 'downloads',
     },
   ]
 }

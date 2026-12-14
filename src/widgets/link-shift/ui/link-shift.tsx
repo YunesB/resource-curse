@@ -1,21 +1,12 @@
 import { scaleLinear } from 'd3-scale'
 import type { CSSProperties } from 'react'
-import { ChannelMark, RULE, STRENGTH_LABEL, type Link } from '@/entities/resource-curse'
+import { ChannelMark, RULE, STRENGTH_LABEL, shortLabel, type Link } from '@/entities/resource-curse'
 import { formatNumber } from '@/shared/lib/format'
 import { useSize } from '@/shared/lib/use-size'
 import { SHIFT_ROWS } from '../model/rows'
 import './link-shift.css'
 
 export type ShiftState = 'before' | 'after'
-
-/** Labels short enough for a phone. */
-const SHORT: Record<string, string> = {
-  gdppc: 'ВВП на душу',
-  fdi: 'Прямые инвест.',
-  tax: 'Налоги',
-  cpi: 'Коррупция (ИВК)',
-  mil: 'Военные расх.',
-}
 
 const TICKS = [-1, -0.5, 0, RULE.moderate, RULE.strong, 1]
 
@@ -148,9 +139,7 @@ export function LinkShift({ state }: { state: ShiftState | null }) {
               aria-label={`${row.ind.label}: 2007–2016 — ${value(row.before)}; 2017–2025 — ${value(row.after)}`}
             >
               <ChannelMark channel={row.channel} size={compact ? 8 : 10} />
-              <span aria-hidden>
-                {compact ? (SHORT[row.ind.id] ?? row.ind.label) : row.ind.label}
-              </span>
+              <span aria-hidden>{compact ? shortLabel(row.ind) : row.ind.label}</span>
             </li>
           ))}
         </ul>

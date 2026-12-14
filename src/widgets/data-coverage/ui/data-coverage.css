@@ -1,0 +1,191 @@
+.dc {
+  width: 100%;
+}
+
+.dc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin: 0 0 8px;
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.dc-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: opacity 0.4s;
+}
+
+.dc-key.is-hidden {
+  opacity: 0;
+}
+
+.dc-sw {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  box-sizing: border-box;
+  background: var(--cell);
+}
+
+.dc-sw.is-missing {
+  background: none;
+  border: 1.5px dashed var(--axis);
+}
+
+.dc-sw.is-deciding {
+  background: var(--oil);
+}
+
+.dc-plot {
+  position: relative;
+}
+
+.dc-svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  font-family: var(--font-sans);
+}
+
+.dc-window {
+  transition: opacity 0.4s;
+}
+
+.dc-window-band {
+  fill: var(--ink);
+  opacity: 0.05;
+}
+
+.dc-bracket {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.25;
+}
+
+.dc-window-label {
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--ink);
+  text-anchor: middle;
+}
+
+.dc-row {
+  transition: opacity 0.4s;
+}
+
+.dc-cell {
+  fill: var(--cell);
+  transition: fill 0.3s;
+}
+
+.dc-cell.is-oil {
+  fill: var(--oil);
+}
+
+.dc-cell.is-deciding {
+  fill: var(--oil);
+}
+
+.dc-missing {
+  fill: none;
+  stroke: var(--axis);
+  stroke-width: 1.25;
+  stroke-dasharray: 3 3;
+}
+
+.dc-missing-text {
+  font-size: 10.5px;
+  fill: var(--ink-2);
+  dominant-baseline: central;
+}
+
+.dc-count {
+  font-size: 11px;
+  fill: var(--ink-2);
+  text-anchor: end;
+  dominant-baseline: central;
+  font-variant-numeric: tabular-nums;
+}
+
+.dc-count.is-head {
+  dominant-baseline: auto;
+}
+
+.dc-tick {
+  font-size: 11px;
+  fill: var(--ink-2);
+  text-anchor: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+.dc-head {
+  position: absolute;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  transition: opacity 0.4s;
+}
+
+.dc-labels {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dc-labels li {
+  position: absolute;
+  left: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: opacity 0.4s;
+}
+
+.dc-labels li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dc.is-compact .dc-legend {
+  gap: 2px 10px;
+  font-size: 0.75rem;
+}
+
+.dc.is-compact .dc-head {
+  gap: 5px;
+  font-size: 0.6875rem;
+}
+
+.dc.is-compact .dc-labels li {
+  font-size: 0.6875rem;
+}
+
+.dc.is-compact .dc-missing-text,
+.dc.is-compact .dc-count,
+.dc.is-compact .dc-tick,
+.dc.is-compact .dc-window-label {
+  font-size: 9.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-key,
+  .dc-window,
+  .dc-row,
+  .dc-cell,
+  .dc-head,
+  .dc-labels li {
+    transition: none;
+  }
+}

@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
-import { RefsLine, SOURCES, source, sourceAnchor } from '@/entities/resource-curse'
+import { CARD_INDICATORS, RefsLine, SOURCES, source, sourceAnchor } from '@/entities/resource-curse'
 import { useActiveStep } from '@/shared/lib/use-active-step'
+import { ChartTable, type ChartTableData } from '@/shared/ui/chart'
 import { ChannelsDiagram, type ChannelsState } from '@/widgets/channels-diagram'
 import { CoreSample } from '@/widgets/core-sample'
+import { DataCoverage, type CoverageState } from '@/widgets/data-coverage'
 import { GovernanceSlopes, type GovernanceState } from '@/widgets/governance-slopes'
 import { IndicatorBoard, type BoardState } from '@/widgets/indicator-board'
 import { LinkShift, type ShiftState } from '@/widgets/link-shift'
@@ -12,6 +14,7 @@ import { StoryList } from '@/widgets/story-list'
 import { StoryProgress } from '@/widgets/story-progress'
 import {
   CHAPTERS,
+  DOWNLOADS,
   FIGURES,
   MARKERS,
   STEPS,
@@ -22,9 +25,19 @@ import {
   type ChapterId,
   type GovernanceStep,
   type MethodStep,
+  type OpenStep,
   type ShiftStep,
   type Step,
 } from '../model/chapters'
+import {
+  BOARD_TABLE,
+  COVERAGE_TABLE,
+  GOVERNANCE_TABLE,
+  METHOD_TABLE,
+  OIL_TABLE,
+  READ_TABLE,
+  SHIFT_TABLE,
+} from '../model/tables'
 import './resource-curse-page.css'
 
 /** Carried over from the former home page. */
@@ -43,8 +56,15 @@ const PRINCIPLES = [
   },
 ]
 
-/** Works cited by the chapters on the page, in order of first mention. */
-const CITED = [...new Set(STEPS.flatMap((s) => s.works ?? []))]
+/** Works cited on the page, in order of first mention: the steps, and the cards of chapter 3. */
+const CITED = [
+  ...new Set(
+    STEPS.flatMap((s) => [
+      ...(s.works ?? []),
+      ...(s.chapter === 'indicators' ? CARD_INDICATORS.flatMap((i) => i.refs) : []),
+    ]),
+  ),
+]
 
 /** The step a chapter's graphic shows: the active one, the last once read, none before. */
 function stepOf<S extends Step>(steps: S[], active: number): S | null {
@@ -83,6 +103,8 @@ export function ResourceCursePage() {
     (s): s is GovernanceStep => s.chapter === 'questions' && s.graphic === 'governance',
   )
   const governanceState = stateOf(governanceSteps, active) as GovernanceState | null
+  const openSteps = STEPS.filter((s): s is OpenStep => s.chapter === 'open')
+  const coverageState = stateOf(openSteps, active) as CoverageState | null
 
   const renderSteps = (steps: Step[]) =>
     steps.map((step) => {
@@ -105,9 +127,7 @@ export function ResourceCursePage() {
           <p className="eyebrow">Керн · экономика Казахстана в открытых данных</p>
           <h1 className="rc-title display">{STORY.title}</h1>
           <p className="rc-lede">{STORY.lede}</p>
-          <p className="rc-cue">
-            Листайте вниз. Готовы первые пять глав из шести, последняя в работе.
-          </p>
+          <p className="rc-cue">Листайте вниз: шесть глав, и график меняется с каждым шагом.</p>
         </div>
         <CoreSample />
       </section>
@@ -117,7 +137,11 @@ export function ResourceCursePage() {
           <StoryProgress chapters={CHAPTERS} current={current} />
         </aside>
 
-        <Chapter id="problem" graphic={<OilChart state={oilState} markers={MARKERS} />}>
+        <Chapter
+          id="problem"
+          graphic={<OilChart state={oilState} markers={MARKERS} />}
+          table={OIL_TABLE}
+        >
           {renderSteps(oilSteps)}
         </Chapter>
 
@@ -129,11 +153,12 @@ export function ResourceCursePage() {
           id="indicators"
           graphic={<IndicatorBoard state={boardState} highlight={boardStep?.highlight} />}
           kind="board"
+          table={BOARD_TABLE}
         >
           {renderSteps(boardSteps)}
         </Chapter>
 
-        <Chapter id="read" graphic={<OilChart state={readState} />}>
+        <Chapter id="read" graphic={<OilChart state={readState} />} table={READ_TABLE}>
           {renderSteps(readSteps)}
         </Chapter>
 
@@ -147,11 +172,18 @@ export function ResourceCursePage() {
             />
           }
           kind="board"
+          table={METHOD_TABLE}
         >
           {renderSteps(methodSteps)}
         </Chapter>
 
-        <Chapter id="questions" part={2} graphic={<LinkShift state={shiftState} />} kind="board">
+        <Chapter
+          id="questions"
+          part={2}
+          graphic={<LinkShift state={shiftState} />}
+          kind="board"
+          table={SHIFT_TABLE}
+        >
           {renderSteps(shiftSteps)}
         </Chapter>
 
@@ -160,24 +192,36 @@ export function ResourceCursePage() {
           part={3}
           graphic={<GovernanceSlopes state={governanceState} />}
           kind="board"
+          table={GOVERNANCE_TABLE}
         >
           {renderSteps(governanceSteps)}
         </Chapter>
+
+        <Chapter
+          id="open"
+          graphic={<DataCoverage state={coverageState} />}
+          kind="board"
+          table={COVERAGE_TABLE}
+        >
+          {renderSteps(openSteps)}
+        </Chapter>
       </div>
 
-      <section id="next" className="rc-section">
-        <h2 className="rc-h2 display">Что дальше в этой истории</h2>
-        <ol className="rc-upcoming">
-          {CHAPTERS.filter((c) => !c.ready).map((c) => (
-            <li key={c.id}>
-              <b>
-                {chapterIndex(c.id) + 1}. {c.name}
-              </b>
-              <span>{c.question}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
+      {CHAPTERS.some((c) => !c.ready) && (
+        <section id="next" className="rc-section">
+          <h2 className="rc-h2 display">Что дальше в этой истории</h2>
+          <ol className="rc-upcoming">
+            {CHAPTERS.filter((c) => !c.ready).map((c) => (
+              <li key={c.id}>
+                <b>
+                  {chapterIndex(c.id) + 1}. {c.name}
+                </b>
+                <span>{c.question}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       <section id="works" className="rc-section">
         <h2 className="rc-h2 display">Работы, на которые опираются главы</h2>
@@ -213,8 +257,8 @@ export function ResourceCursePage() {
           })}
         </ol>
         <p className="rc-section-note">
-          Всего в списке источников истории {Object.keys(SOURCES).length} работ и наборов данных;
-          остальные понадобятся в следующих главах. Таблица целиком —{' '}
+          Здесь {CITED.length} из {Object.keys(SOURCES).length} записей списка источников: на
+          остальные не опирается ни один шаг. Таблица целиком —{' '}
           <a href="/data/resource-curse-sources.csv" className="link" download>
             CSV
           </a>
@@ -262,13 +306,14 @@ export function ResourceCursePage() {
 }
 
 /** Story sections in the grid: one per chapter, three for chapter 5. */
-const SECTIONS = 7
+const SECTIONS = 8
 
 function Chapter({
   id,
   part,
   graphic,
   kind = 'chart',
+  table,
   children,
 }: {
   id: ChapterId
@@ -276,11 +321,16 @@ function Chapter({
   part?: number
   graphic: ReactNode
   kind?: 'chart' | 'diagram' | 'board'
+  /** The graphic's data, folded under the last step. */
+  table?: ChartTableData
   children: ReactNode
 }) {
   return (
     <section id={part ? `${id}-${part}` : id} className="rc-chapter" aria-labelledby={`${id}-name`}>
-      <div className="rc-steps">{children}</div>
+      <div className="rc-steps">
+        {children}
+        {table && <ChartTable table={table} />}
+      </div>
       <div className="rc-graphic-wrap">
         <div className={`rc-graphic is-${kind}`}>{graphic}</div>
       </div>
@@ -315,6 +365,7 @@ function StepCard({
       <p className="rc-step-text">{step.text}</p>
       {step.extra === 'figures' && <Figures />}
       {step.extra === 'events' && <Timeline />}
+      {step.extra === 'downloads' && <Downloads />}
       <RefsLine works={step.works} data={step.data} />
     </article>
   )
@@ -348,5 +399,20 @@ function Timeline() {
         </li>
       ))}
     </ol>
+  )
+}
+
+function Downloads() {
+  return (
+    <ul className="rc-downloads">
+      {DOWNLOADS.map((d) => (
+        <li key={d.href}>
+          <a href={d.href} className="link" download>
+            {d.name}
+          </a>
+          <span>{d.text}</span>
+        </li>
+      ))}
+    </ul>
   )
 }

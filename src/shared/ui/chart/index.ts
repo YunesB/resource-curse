@@ -1,5 +1,6 @@
 export { BarList, type BarRow } from './bar-list'
 export { ChangeColumns, type ChangeColumn } from './change-columns'
+export { ChartTable, type ChartTableData } from './chart-table'
 export { ChartTooltip, TooltipRow, TooltipTitle } from './chart-tooltip'
 export { Figure, type TableView } from './figure'
 export { Horizon, type HorizonColumn } from './horizon'

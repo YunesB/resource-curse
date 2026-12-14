@@ -20,6 +20,8 @@
   --band-moderate: #7fa2cd;
   --band-strong: var(--tenge);
   --on-strong: #ffffff;
+  /* a year with data in the coverage chart; far enough from --oil (ΔE 18) */
+  --cell: #4a555e;
   --stratum-done: #9aa5ab;
   /* older chart kit, still used by the sources table and unused charts */
   --series-1: #1f4f8f;
@@ -55,6 +57,7 @@
     --band-moderate: #4f77ab;
     --band-strong: var(--tenge);
     --on-strong: #121618;
+    --cell: #6f7a80;
     --stratum-done: #5c676d;
     --series-1: #86b0ea;
     --series-2: #e39a45;
@@ -239,6 +242,79 @@ html {
 .data-table th {
   color: var(--ink-2);
   font-weight: 600;
+}
+
+.chart-table {
+  margin-top: 1.5rem;
+  font-size: 0.875rem;
+}
+.chart-table summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  color: var(--ink-2);
+  font-weight: 600;
+  list-style: none;
+}
+.chart-table summary::-webkit-details-marker {
+  display: none;
+}
+.chart-table summary::before {
+  content: '';
+  width: 0;
+  height: 0;
+  border-block: 4.5px solid transparent;
+  border-inline-start: 6px solid currentColor;
+  transition: rotate 0.2s;
+}
+.chart-table[open] summary::before {
+  rotate: 90deg;
+}
+.chart-table summary:hover {
+  color: var(--ink);
+}
+.chart-table-scroll {
+  margin-top: 0.75rem;
+  max-height: 24rem;
+  overflow: auto;
+  border-radius: 0.5rem;
+  background: var(--raised);
+  padding: 0.25rem 0.5rem;
+}
+.chart-table-scroll td {
+  white-space: nowrap;
+}
+.chart-table-scroll td.wrap {
+  min-width: 14rem;
+  white-space: normal;
+}
+/* the row's name stays in view while the table scrolls sideways */
+.chart-table-scroll th[scope='row'] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 8rem;
+  max-width: 12rem;
+  background: var(--raised);
+  color: var(--ink);
+  font-weight: 500;
+}
+.chart-table-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--raised);
+  vertical-align: bottom;
+}
+.chart-table-scroll thead th:first-child {
+  left: 0;
+  z-index: 3;
+}
+.chart-table-files {
+  margin-top: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--ink-2);
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -11,6 +11,7 @@ import {
   method as methodOf,
   methodLink,
   movesWithMethod,
+  shortLabel,
   source,
   type ChannelId,
   type Indicator,
@@ -47,17 +48,6 @@ const LEVEL_WORD: Record<Level, string> = {
 const BY_CHANNEL = CHANNELS.flatMap((c) =>
   CARD_INDICATORS.filter((i) => INDICATOR_CHANNEL[i.id] === c),
 )
-
-/** Labels short enough for a phone card. */
-const SHORT: Record<string, string> = {
-  gdppc: 'ВВП на душу',
-  fdi: 'Прямые инвест.',
-  wages: 'Зарплаты',
-  tax: 'Налоги',
-  pit: 'Ставка ИПН',
-  cpi: 'Коррупция (ИВК)',
-  mil: 'Военные расх.',
-}
 
 const ARROW = (sign: number | null) => (sign === null ? '' : sign > 0 ? '↑' : '↓')
 const MOVE = (sign: number | null) =>
@@ -387,9 +377,7 @@ export function IndicatorBoard({ state, highlight = [], method, compare }: Indic
             >
               <span className="ib-label" aria-hidden>
                 {sorted && <ChannelMark channel={channel} size={compact ? 8 : 10} />}
-                <span className="ib-label-text">
-                  {compact ? (SHORT[ind.id] ?? ind.label) : ind.label}
-                </span>
+                <span className="ib-label-text">{compact ? shortLabel(ind) : ind.label}</span>
               </span>
               <span className="ib-sign" aria-hidden style={{ opacity: showSigns ? 1 : 0 }}>
                 {signText(ind)}

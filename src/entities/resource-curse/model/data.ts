@@ -47,6 +47,31 @@ export const CARD_INDICATORS = indicators.filter((i) => i.role === 'card')
 export const RULE = raw.rule as { strong: number; moderate: number; minYears: number }
 export const SOURCES = raw.sources as unknown as Record<string, Source>
 
+/** Labels short enough for a phone. */
+const SHORT_LABEL: Record<string, string> = {
+  gdppc: 'ВВП на душу',
+  fdi: 'Прямые инвест.',
+  wages: 'Зарплаты',
+  tax: 'Налоги',
+  pit: 'Ставка ИПН',
+  cpi: 'Коррупция (ИВК)',
+  mil: 'Военные расх.',
+}
+
+export const shortLabel = (ind: Indicator) => SHORT_LABEL[ind.id] ?? ind.label
+
+/** The years the story looks at: both decades together. */
+export const STORY_YEARS = { from: 2006, to: 2025 }
+
+/** Years with a value for Kazakhstan within the story's years. */
+export function kazYears(id: string) {
+  const series = indicator(id).series.KAZ ?? {}
+  return Object.keys(series)
+    .map(Number)
+    .filter((y) => y >= STORY_YEARS.from && y <= STORY_YEARS.to && series[y] != null)
+    .sort((a, b) => a - b)
+}
+
 /** Anchor of a work in the list at the end of the story. */
 export const sourceAnchor = (id: string) => `src-${id}`
 export const EVENTS = raw.events as StoryEvent[]
@@ -70,7 +95,7 @@ export const STRENGTH_LABEL: Record<Strength, string> = {
 /* ---------- link with oil: one rule for every indicator ---------- */
 
 /** Years in each period. A change needs the year before, so changes start a year later. */
-const RANGES: Record<PeriodId, Record<Mode, [number, number]>> = {
+export const RANGES: Record<PeriodId, Record<Mode, [number, number]>> = {
   p1: { levels: [2006, 2016], changes: [2007, 2016] },
   p2: { levels: [2016, 2025], changes: [2017, 2025] },
 }
@@ -134,8 +159,9 @@ const BRENT_CHANGES = yearOnYear(BRENT, 'dlog')
  * Kazakhstan's link with oil for one indicator: Pearson r against Brent over
  * the period, on levels or on yearly changes, read as strong / moderate / weak
  * in the direction the cited works expect (Cohen 1988 thresholds).
+ * `skip` leaves one year out, to see how much that year decides.
  */
-export function linkOf(id: string, mode: Mode, period: PeriodId): Link {
+export function linkOf(id: string, mode: Mode, period: PeriodId, skip?: number): Link {
   const ind = indicator(id)
   const [from, to] = RANGES[period][mode]
   const own = byYear(ind.series.KAZ ?? {})
@@ -145,7 +171,7 @@ export function linkOf(id: string, mode: Mode, period: PeriodId): Link {
   for (let year = from; year <= to; year++) {
     const x = xs.get(year)
     const y = ys.get(year)
-    if (x !== undefined && y !== undefined) points.push({ year, x, y })
+    if (x !== undefined && y !== undefined && year !== skip) points.push({ year, x, y })
   }
   const sign = ind.sign[period]
   const base = { period, mode, from, to, label: `${from}–${to}`, points, sign }
@@ -208,6 +234,24 @@ export function movesWithMethod(id: string) {
 
 /** Has data under at least one way of counting. */
 export const countable = (id: string) => METHODS.some((m) => levelOf(id, m.id) !== 'nodata')
+
+/** Years without which the link's strength would be different. */
+export function decidingYears(id: string, methodId: MethodId) {
+  const level = methodLink(id, methodId).strength
+  if (!level) return []
+  return withoutEachYear(id, methodId)
+    .filter((d) => d.link.strength !== null && d.link.strength !== level)
+    .map((d) => d.year)
+}
+
+/** The link counted again without each of its years in turn. */
+export function withoutEachYear(id: string, methodId: MethodId) {
+  const m = method(methodId)
+  return methodLink(id, methodId).points.map((p) => ({
+    year: p.year,
+    link: linkOf(id, m.mode, m.period, p.year),
+  }))
+}
 
 export const COUNTRIES = raw.countries as Record<string, string>
 
