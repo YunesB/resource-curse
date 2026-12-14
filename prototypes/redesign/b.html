@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Редизайн B · Кадры</title>
+  </head>
+  <body class="b">
+    <nav class="proto-nav" aria-label="Прототипы">
+      <span>Прототипы редизайна</span>
+      <a href="a.html">A · Керн</a>
+      <a href="b.html" aria-current="page">B · Кадры</a>
+      <a href="c.html">C · Поля</a>
+    </nav>
+    <div class="b-progress" id="progress" aria-hidden="true"></div>
+
+    <div class="b-stage"><div class="b-chart" id="chart"></div></div>
+    <main class="b-frames" id="frames">
+      <section class="b-frame b-hero" data-state="hero">
+        <div class="b-hero-text">
+          <p class="b-kicker">Керн · история о нефти</p>
+          <h1 id="title"></h1>
+          <p class="b-lede" id="lede"></p>
+        </div>
+        <p class="b-cue">Прокрутите — каждый экран один кадр</p>
+      </section>
+    </main>
+    <footer class="b-foot">Прототип: показаны главы 1 и 4 из шести.</footer>
+    <script type="module" src="./b.js"></script>
+  </body>
+</html>

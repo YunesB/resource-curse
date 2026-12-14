@@ -1,0 +1,385 @@
+/* C · Поля: white paper, graphite data, blue-pencil notes and sources in the margin. */
+.c {
+  --page: #ffffff;
+  --ink: #1c1c21;
+  --ink-2: #5f5f68;
+  --rule: #e4e4e8;
+  --pencil: #2350c8;
+  --display: 'Geologica Variable', system-ui, sans-serif;
+
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family: 'Golos Text Variable', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.proto-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 14px 32px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.proto-nav a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.proto-nav a[aria-current] {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* hero */
+.c-hero {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 9vh 32px 6vh;
+  box-sizing: border-box;
+}
+
+.c-kicker {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.c h1 {
+  max-width: 16ch;
+  margin: 20px 0 0;
+  font-family: var(--display);
+  font-size: clamp(42px, 6vw, 92px);
+  font-weight: 320;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+}
+
+.c-u {
+  position: relative;
+  white-space: nowrap;
+}
+
+.c-u svg {
+  position: absolute;
+  left: 0;
+  bottom: -0.04em;
+  width: 100%;
+  height: 0.14em;
+  overflow: visible;
+}
+
+.c-u path {
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 3;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: c-pencil 1.1s 0.5s ease-out forwards;
+}
+
+@keyframes c-pencil {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.c-lede {
+  max-width: 36em;
+  margin: 34px 0 0;
+  font-size: 20px;
+  line-height: 1.55;
+}
+
+.c-stance {
+  max-width: 38em;
+  margin: 16px 0 0;
+  padding-left: 16px;
+  border-left: 2px solid var(--pencil);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.c-toc {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 28px;
+  max-width: 980px;
+  margin: 48px 0 0;
+  padding: 24px 0 0 20px;
+  border-top: 1px solid var(--rule);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.c-toc li::marker {
+  font-family: var(--display);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.c-toc b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.c-toc li:not(.is-shown) {
+  opacity: 0.55;
+}
+
+.c-toc small {
+  display: block;
+  font-size: 12px;
+}
+
+/* story */
+.c-story {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+.c-chart-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 58vh;
+  padding-top: 2vh;
+  box-sizing: border-box;
+  background: var(--page);
+  border-bottom: 1px solid var(--rule);
+}
+
+.c-chart {
+  height: 100%;
+  --sc-page: var(--page);
+  --sc-ink: var(--ink);
+  --sc-ink-2: var(--ink-2);
+  --sc-rule: var(--rule);
+  --sc-display: var(--display);
+  --sc-r-bg: var(--page);
+  --sc-r-radius: 0;
+  --c-brent: var(--ink);
+  --c-kzt: var(--ink);
+  --c-emph: var(--pencil);
+  --c-muted: #c3c3c9;
+  --c-pencil: var(--pencil);
+  --c-weak: #dce3f5;
+  --c-moderate: #8fa6e3;
+  --c-strong: var(--pencil);
+  --c-against: var(--pencil);
+}
+
+.c-chart .sc-brent {
+  stroke-dasharray: none;
+}
+
+.c-chart .sc-kzt {
+  stroke: #6d6d76;
+}
+
+.c-chart .sc-r {
+  border-width: 0 0 0 2px;
+  border-color: var(--pencil);
+}
+
+.c-steps {
+  padding: 6vh 0 50vh;
+}
+
+.c-step {
+  display: grid;
+  grid-template-columns: minmax(0, 600px) 280px;
+  justify-content: space-between;
+  gap: 48px;
+  min-height: 62vh;
+  padding-top: 4vh;
+  opacity: 0.3;
+  transition: opacity 0.5s;
+}
+
+.c-step.is-active {
+  opacity: 1;
+}
+
+.c-chapter {
+  margin: 0 0 22px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ink);
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.c-chapter span {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.c-step h2 {
+  margin: 0 0 12px;
+  font-family: var(--display);
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+}
+
+.c-step p {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.62;
+}
+
+.c-step sup {
+  margin-left: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--pencil);
+}
+
+.c-figs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 28px;
+  margin: 26px 0 0;
+}
+
+.c-figs dt {
+  font-family: var(--display);
+  font-size: 40px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.c-figs dd {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.c-figs small {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.c-notes {
+  padding-top: 40px;
+}
+
+.c-note {
+  margin: 0 0 18px !important;
+  font-size: 13px !important;
+  line-height: 1.5 !important;
+  color: var(--ink-2);
+}
+
+.c-note .n {
+  display: inline-block;
+  min-width: 18px;
+  font-weight: 700;
+  color: var(--pencil);
+}
+
+.c-note b {
+  color: var(--ink);
+}
+
+.c-note em {
+  display: block;
+  margin-top: 4px;
+  font-style: normal;
+  font-family: var(--display);
+  font-variation-settings: 'slnt' -8;
+  color: var(--pencil);
+}
+
+.c-refs {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 40px 32px 80px;
+  box-sizing: border-box;
+  border-top: 1px solid var(--ink);
+}
+
+.c-refs h2 {
+  margin: 0 0 16px;
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.c-refs ol {
+  margin: 0;
+  padding-left: 22px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.c-refs a {
+  color: var(--pencil);
+}
+
+.c-foot {
+  margin-top: 30px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+@media (max-width: 900px) {
+  .c-hero,
+  .c-story,
+  .c-refs,
+  .proto-nav {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+
+  .c-toc {
+    grid-template-columns: 1fr;
+  }
+
+  .c-chart-wrap {
+    height: 52vh;
+  }
+
+  .c-step {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .c-notes {
+    padding-top: 0;
+  }
+
+  .c-step h2 {
+    font-size: 24px;
+  }
+
+  .c-step p {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c-u path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .c-step {
+    transition: none;
+  }
+}

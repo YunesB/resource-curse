@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Редизайн A · Керн</title>
+  </head>
+  <body class="a">
+    <nav class="proto-nav" aria-label="Прототипы">
+      <span>Прототипы редизайна</span>
+      <a href="a.html" aria-current="page">A · Керн</a>
+      <a href="b.html">B · Кадры</a>
+      <a href="c.html">C · Поля</a>
+    </nav>
+
+    <header class="a-hero">
+      <div class="a-hero-text">
+        <p class="a-eyebrow">Керн · экономика Казахстана в открытых данных</p>
+        <h1 id="title"></h1>
+        <p class="a-lede" id="lede"></p>
+        <p class="a-cue">Листайте вниз — шесть глав, около десяти минут</p>
+      </div>
+      <figure class="a-core">
+        <div
+          class="a-core-layers"
+          id="core"
+          role="img"
+          aria-label="Керн лет: каждый слой — год с 2006 по 2025, чем темнее слой, тем дороже была нефть"
+        ></div>
+        <figcaption>
+          Керн двадцати лет: сверху 2025-й, снизу 2006-й. Чем темнее слой, тем дороже была нефть.
+        </figcaption>
+      </figure>
+    </header>
+
+    <main class="a-story">
+      <div class="a-progress" aria-hidden="true">
+        <div class="a-strata" id="strata"><i class="a-marker" id="marker"></i></div>
+      </div>
+      <div class="a-steps" id="steps"></div>
+      <div class="a-chart-wrap"><div class="a-chart" id="chart"></div></div>
+    </main>
+
+    <footer class="a-foot">Прототип: показаны главы 1 и 4 из шести.</footer>
+    <script type="module" src="./a.js"></script>
+  </body>
+</html>

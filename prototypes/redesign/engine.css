@@ -1,0 +1,346 @@
+/* Chart internals. Each layout sets the colour and font variables. */
+.sc {
+  --ease: cubic-bezier(0.22, 0.7, 0.2, 1);
+  position: relative;
+  color: var(--sc-ink);
+}
+
+.sc-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transition: opacity 0.6s ease;
+}
+
+.sc-svg g,
+.sc-svg path,
+.sc-svg circle,
+.sc-svg text {
+  transition:
+    transform 0.9s var(--ease),
+    opacity 0.6s ease,
+    d 0.9s var(--ease),
+    r 0.6s ease,
+    fill 0.4s ease,
+    stroke 0.4s ease;
+}
+
+.sc-svg path.is-drawing {
+  transition:
+    stroke-dashoffset 1.8s ease-in-out,
+    opacity 0.6s ease;
+}
+
+.is-dim .sc-svg {
+  opacity: 0.16;
+}
+
+.sc-ticklabel {
+  font-size: 12px;
+  fill: var(--sc-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.sc-grid {
+  stroke: var(--sc-rule);
+  stroke-width: 1;
+}
+
+.sc-title {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--sc-ink);
+}
+
+.sc-line {
+  fill: none;
+  stroke-width: var(--sc-line, 2.25px);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.sc-brent {
+  stroke: var(--c-brent);
+}
+
+.sc-kzt {
+  stroke: var(--c-kzt);
+}
+
+.sc-dot .v {
+  fill: var(--c-kzt);
+  stroke: var(--sc-page);
+  stroke-width: 1.5;
+}
+
+.sc-dot.is-emph .v {
+  fill: var(--c-emph);
+}
+
+.sc-dot.is-muted .v {
+  fill: var(--c-muted);
+}
+
+.sc-dotlabel {
+  font-size: 11.5px;
+  fill: var(--sc-ink-2);
+  opacity: 0;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.sc-dot.has-label .sc-dotlabel {
+  opacity: 1;
+}
+
+.sc-dot.is-muted .sc-dotlabel {
+  opacity: 0.45;
+}
+
+.sc-hit {
+  fill: transparent;
+  cursor: crosshair;
+}
+
+.sc-dot.is-off .sc-hit {
+  pointer-events: none;
+}
+
+.sc-traj {
+  fill: none;
+  stroke: var(--c-muted);
+  stroke-width: 1.25;
+  transition-delay: 0.35s;
+}
+
+.sc-trend {
+  fill: none;
+  stroke: var(--c-emph);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+}
+
+/* callouts */
+.sc-callout {
+  animation: sc-in 0.5s 0.45s both;
+}
+
+@keyframes sc-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.sc-callout .pin {
+  stroke: var(--sc-page);
+  stroke-width: 2;
+}
+
+.sc-callout.is-brent .pin {
+  fill: var(--c-brent);
+}
+
+.sc-callout.is-kzt .pin {
+  fill: var(--c-kzt);
+}
+
+.sc-callout .lbl {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--sc-ink);
+  paint-order: stroke;
+  stroke: var(--sc-page);
+  stroke-width: 4px;
+}
+
+.sc-callout .ring {
+  fill: none;
+  stroke-width: 2;
+}
+
+.sc-callout.is-brent .ring {
+  stroke: var(--c-brent);
+}
+
+.sc-callout.is-kzt .ring {
+  stroke: var(--c-kzt);
+}
+
+.sc-callout .big {
+  font-size: 20px;
+  font-weight: 700;
+  fill: var(--sc-ink);
+  font-family: var(--sc-display, inherit);
+  paint-order: stroke;
+  stroke: var(--sc-page);
+  stroke-width: 5px;
+}
+
+.sc-pencil {
+  fill: none;
+  stroke: var(--c-pencil);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: sc-draw 0.9s 0.4s ease-out forwards;
+}
+
+@keyframes sc-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.sc-callout .note {
+  font-family: var(--sc-display, inherit);
+  font-size: 15px;
+  font-variation-settings: 'slnt' -10;
+  fill: var(--c-pencil);
+  paint-order: stroke;
+  stroke: var(--sc-page);
+  stroke-width: 4px;
+}
+
+/* hover */
+.sc-tip {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  gap: 2px;
+  min-width: 130px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--sc-tip-bg, var(--sc-page));
+  border: 1px solid var(--sc-rule);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--sc-ink);
+  pointer-events: none;
+}
+
+.sc-tip[hidden] {
+  display: none;
+}
+
+.sc-tip span {
+  color: var(--sc-ink-2);
+}
+
+/* link-strength readout */
+.sc-r {
+  position: absolute;
+  width: 260px;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border-radius: var(--sc-r-radius, 10px);
+  background: var(--sc-r-bg, var(--sc-page));
+  border: 1px solid var(--sc-rule);
+  font-size: 12px;
+  color: var(--sc-ink-2);
+  animation: sc-in 0.5s 0.5s both;
+}
+
+.sc-r-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.sc-r-val {
+  font-family: var(--sc-display, inherit);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--sc-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.sc-r-bar {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin-top: 10px;
+}
+
+.sc-r-bar .b {
+  border-radius: 2px;
+}
+
+.sc-r-bar .weak {
+  background: var(--c-weak);
+}
+
+.sc-r-bar .moderate {
+  background: var(--c-moderate);
+}
+
+.sc-r-bar .strong {
+  background: var(--c-strong);
+}
+
+.sc-r-bar .mark {
+  position: absolute;
+  top: -5px;
+  width: 3px;
+  height: 18px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--sc-ink);
+  box-shadow: 0 0 0 2px var(--sc-r-bg, var(--sc-page));
+}
+
+.sc-r-bar .mark.is-against {
+  background: var(--c-against, var(--sc-ink));
+}
+
+.sc-r-scale {
+  position: relative;
+  height: 14px;
+  margin-top: 4px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sc-r-scale span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.sc-r-scale span:first-child {
+  transform: none;
+}
+
+.sc-r-scale span:last-child {
+  transform: translateX(-100%);
+}
+
+.sc-r-word {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--sc-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-svg,
+  .sc-svg g,
+  .sc-svg path,
+  .sc-svg circle,
+  .sc-svg text,
+  .sc-svg path.is-drawing {
+    transition: none !important;
+  }
+
+  .sc-callout,
+  .sc-r {
+    animation: none;
+  }
+
+  .sc-pencil {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
