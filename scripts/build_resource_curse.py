@@ -65,13 +65,22 @@ def site_data(tables, tidy):
     indicators = []
     for ind in tables['indicators']:
         code = ind['code']
+        if ind['role'] not in ('card', 'context', 'wgi'):
+            raise ValueError(f'Unexpected role for {ind["id"]}')
+        if (ind['role'] == 'wgi') != (ind['source'] == 'wgi'):
+            raise ValueError(f'WGI role/source mismatch for {ind["id"]}')
+        if ind['transform'] not in ('', 'diff', 'dlog'):
+            raise ValueError(f'Unknown transform for {ind["id"]}')
+        if ind['role'] == 'card' and ind['sign_support'] != 'planned':
+            if not ind['transform'] or not series.get(code, {}).get('KAZ'):
+                raise ValueError(f'Missing transform or Kazakhstan series for {ind["id"]}')
         signs = (ind['sign_2006_2016'], ind['sign_2016_2025'])
         if ind['sign_support'] not in ('', 'indirect', 'context', 'planned'):
             raise ValueError(f'Unexpected sign support for {ind["id"]}')
         if not set(signs) <= {'', '1', '-1'}:
             raise ValueError(f'Unexpected sign for {ind["id"]}')
-        if ind['sign_support'] in ('context', 'planned') and any(signs):
-            raise ValueError(f'Sign without hypothesis for {ind["id"]}')
+        if (ind['sign_support'] == 'indirect') != any(signs):
+            raise ValueError(f'Sign and hypothesis disagree for {ind["id"]}')
         if ind['source'] not in (*snapshot.BUCKETS, 'taldau', 'law', 'undp'):
             raise ValueError(f'Unknown data source for {ind["id"]}')
         item = {

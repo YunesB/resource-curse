@@ -19,7 +19,7 @@ import {
   type Link,
 } from '@/entities/resource-curse'
 import finance from '@/shared/data/finance.json'
-import { formatChange, formatNumber, formatSigned } from '@/shared/lib/format'
+import { formatLogChange, formatNumber, formatSigned } from '@/shared/lib/format'
 import type { ChartTableData } from '@/shared/ui/chart'
 import { COVERAGE_ROWS } from '@/widgets/data-coverage'
 import { SHIFT_ROWS } from '@/widgets/link-shift'
@@ -89,8 +89,6 @@ export const BOARD_TABLE: ChartTableData = {
   files: [METADATA, SOURCES_CSV],
 }
 
-const change = (d: number | undefined) => (d === undefined ? '—' : formatChange(Math.exp(d) - 1))
-
 export const READ_TABLE: ChartTableData = {
   caption: 'Brent и курс тенге: уровни и изменения за год',
   columns: [
@@ -106,8 +104,8 @@ export const READ_TABLE: ChartTableData = {
     p.year,
     formatNumber(p.brent, 1),
     formatNumber(p.kzt, 1),
-    change(p.dBrent),
-    change(p.dKzt),
+    formatLogChange(p.dBrent),
+    formatLogChange(p.dKzt),
     p.dBrent === undefined ? '—' : formatSigned(p.dBrent, 4),
     p.dKzt === undefined ? '—' : formatSigned(p.dKzt, 4),
   ]),

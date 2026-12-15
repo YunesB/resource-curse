@@ -1,0 +1,5 @@
+# The snapshot hashes and release tests compare these files byte for byte.
+data/**/*.csv text eol=lf
+data/tidy/manifest.json text eol=lf
+public/data/*.csv text eol=lf
+src/shared/data/*.json text eol=lf

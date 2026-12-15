@@ -1,7 +1,7 @@
 """Check published totals before converting the six source tables to billion KZT."""
 import csv
 import json
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,10 +22,17 @@ def read(name, years, monthly=False):
             year = int(row.pop('year'))
             key = (year, int(row.pop('month'))) if monthly else year
             require(key not in data and row['source'].startswith('https://'), f'{name}: {key}')
-            data[key] = {
-                k: v if k in ('source', 'excel_cells', 'instrument') else Decimal(v)
-                for k, v in row.items()
-            }
+            for field, value in row.items():
+                if field in ('source', 'excel_cells', 'instrument'):
+                    continue
+                error = f'{name}: {key} invalid {field}'
+                try:
+                    number = Decimal(value)
+                except (InvalidOperation, TypeError, ValueError) as exc:
+                    raise ValueError(error) from exc
+                require(number.is_finite(), error)
+                row[field] = number
+            data[key] = row
     expected = {(y, m) for y in years for m in range(1, 13)} if monthly else set(years)
     require(data.keys() == expected, f'{name}: check year/month coverage')
     return data
@@ -118,7 +125,8 @@ def build():
     (PUBLIC / 'resource-curse-monthly.csv').write_bytes((INPUT / 'fund_monthly.csv').read_bytes())
     tables['monthlyYears'] = sorted({y for y, _ in monthly})
     (ROOT / 'src/shared/data/finance.json').write_text(
-        json.dumps(tables, ensure_ascii=False, indent=2, allow_nan=False) + '\n', encoding='utf-8')
+        json.dumps(tables, ensure_ascii=False, indent=2, allow_nan=False) + '\n',
+        encoding='utf-8', newline='\n')
     print(f'Finance: {len(rows)} values, {len(monthly)} months, annual identities verified.')
 
 

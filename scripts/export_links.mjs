@@ -1,5 +1,5 @@
 /** Use the exact estimator and samples from the page. No values copied from the prose. */
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
 import {
   CARD_INDICATORS,
@@ -12,6 +12,8 @@ import {
   rateLink,
 } from '../src/entities/resource-curse/model/data.ts'
 
+const checkOnly = process.argv.includes('--check')
+
 function csv(name, rows) {
   const field = (v) => {
     const s = String(v ?? '')
@@ -19,7 +21,12 @@ function csv(name, rows) {
   }
   const body = rows.map((row) => row.map(field).join(',')).join('\n')
   const file = new URL(`../public/data/resource-curse-${name}.csv`, import.meta.url)
-  writeFileSync(file, '\ufeff' + body + '\n')
+  const content = '\ufeff' + body + '\n'
+  if (checkOnly) {
+    assert(readFileSync(file, 'utf8') === content, `Stale ${name} CSV. Run npm run data.`)
+  } else {
+    writeFileSync(file, content)
+  }
 }
 
 const results = [
@@ -131,4 +138,6 @@ csv('results', results)
 csv('pairs', pairs)
 csv('omissions', sensitivity)
 csv('boundaries', split)
-console.log(`Exported ${results.length - 1} specifications and ${pairs.length - 1} pairs.`)
+console.log(
+  `${checkOnly ? 'Verified' : 'Exported'} ${results.length - 1} specifications and ${pairs.length - 1} pairs.`,
+)

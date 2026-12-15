@@ -13,6 +13,7 @@ from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import build_finance as finance  # noqa: E402
 import build_resource_curse as story  # noqa: E402
 import build_wages as wages  # noqa: E402
 import snapshot  # noqa: E402
@@ -125,6 +126,16 @@ class Data(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'unknown source'):
             story.refs('missing', self.data['sources'], 'test')
 
+    def test_malformed_indicator_definitions_stop_the_build(self):
+        for change in [
+            {'role': 'crad'}, {'role': 'wgi'}, {'transform': 'dif'}, {'transform': ''},
+            {'code': 'MISSING'}, {'sign_support': 'indirect'}, {'sign_2006_2016': '1'},
+        ]:
+            indicators = [dict(i, **change) if i['id'] == 'growth' else i
+                          for i in self.tables['indicators']]
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, 'growth'):
+                story.site_data({**self.tables, 'indicators': indicators}, self.tidy)
+
     def test_currencies_ppp_and_country_coverage(self):
         rows = snapshot.read_csv(self.outputs[story.OUT_CSV_DIR / 'resource-curse-series.csv'])
         for row in rows:
@@ -151,6 +162,30 @@ class Data(unittest.TestCase):
                     self.assertNotIn('2001', series)
             else:
                 self.assertNotIn('intervals', item)
+
+
+class Finance(unittest.TestCase):
+    def test_finance_exports_match_the_manual_tables(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            public = root / 'public/data'
+            public.mkdir(parents=True)
+            (root / 'src/shared/data').mkdir(parents=True)
+            with patch.object(finance, 'ROOT', root), patch.object(finance, 'PUBLIC', public), \
+                    redirect_stdout(io.StringIO()):
+                finance.build()
+            for name in ('src/shared/data/finance.json', 'public/data/resource-curse-finance.csv',
+                         'public/data/resource-curse-monthly.csv'):
+                self.assertEqual((root / name).read_bytes(), (story.ROOT / name).read_bytes(), name)
+
+    def test_invalid_months_fail_even_without_an_annual_report(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(finance, 'INPUT', Path(temp)):
+            path = Path(temp) / 'fund_monthly.csv'
+            for invalid in ('NaN', 'Infinity', '-Infinity', '', '575?'):
+                path.write_text('year,month,transfer_billion_kzt,source\n'
+                                f'2020,1,{invalid},https://example.org/\n', encoding='utf-8')
+                with self.subTest(value=invalid), self.assertRaisesRegex(ValueError, 'transfer_billion_kzt'):
+                    finance.read('fund_monthly', [2020], monthly=True)
 
 
 class ArchivedWages(unittest.TestCase):

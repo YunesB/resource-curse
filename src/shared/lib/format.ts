@@ -28,6 +28,16 @@ export function formatChange(value: number, digits = 1) {
   return `${sign}${formatDecimal(Math.abs(value) * 100, digits)}%`
 }
 
+/** Display a log return as an ordinary percentage in both chart tooltips and tables. */
+export function formatLogChange(delta: number | undefined) {
+  if (delta === undefined) return '—'
+  const change = Math.expm1(delta)
+  if (change !== 0 && Math.abs(change) < 0.0005) {
+    return change < 0 ? 'снижение < 0,1%' : 'рост < 0,1%'
+  }
+  return formatChange(change)
+}
+
 const numberFormats = new Map<number, Intl.NumberFormat>()
 
 /** Russian number with a true minus sign: −0,56; 1 234. */

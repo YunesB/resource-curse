@@ -12,7 +12,7 @@ import {
   type Link,
   type OilPoint,
 } from '@/entities/resource-curse'
-import { formatNumber, formatSigned } from '@/shared/lib/format'
+import { formatLogChange, formatNumber, formatSigned } from '@/shared/lib/format'
 import { useSize } from '@/shared/lib/use-size'
 import { DESCRIBE, STATES, type OilChartState, type StateSpec } from '../model/states'
 import './oil-chart.css'
@@ -366,13 +366,13 @@ export function OilChart({ state, markers = [] }: OilChartProps) {
           <span>
             Brent ${formatNumber(hover.brent, 1)}
             {mode === 'changes' && hover.dBrent !== undefined && (
-              <> ({pctLabel(Math.exp(hover.dBrent) - 1)})</>
+              <> ({formatLogChange(hover.dBrent)})</>
             )}
           </span>
           <span>
             {formatNumber(hover.kzt)} ₸ за $
             {mode === 'changes' && hover.dKzt !== undefined && (
-              <> ({pctLabel(Math.exp(hover.dKzt) - 1)})</>
+              <> ({formatLogChange(hover.dKzt)})</>
             )}
           </span>
         </div>

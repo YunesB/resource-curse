@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { formatLogChange } from '../src/shared/lib/format.ts'
 import {
   CARD_INDICATORS,
   KZT_LINKS,
@@ -19,6 +20,17 @@ import {
 
 const periods = ['p1', 'p2']
 const years = (link) => link.points.map((p) => p.year)
+
+test('small annual changes keep their direction in the table and tooltip', () => {
+  const point = (year) => OIL_POINTS.find((p) => p.year === year)
+  assert.equal(formatLogChange(point(2010).dKzt), '−0,1%')
+  assert.equal(formatLogChange(point(2011).dKzt), '−0,5%')
+  assert.equal(formatLogChange(point(2012).dBrent), '+0,3%')
+  assert.equal(formatLogChange(0), '0,0%')
+  assert.equal(formatLogChange(-0.00001), 'снижение < 0,1%')
+  assert.equal(formatLogChange(0.00001), 'рост < 0,1%')
+  assert.equal(formatLogChange(undefined), '—')
+})
 
 test('chapter 4 retains the overlapping level windows and 19 distinct changes', () => {
   assert.deepEqual(
