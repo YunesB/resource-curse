@@ -1,42 +1,104 @@
-import { scaleLinear } from 'd3-scale'
-import { OIL_POINTS } from '@/entities/resource-curse'
-import { formatNumber } from '@/shared/lib/format'
+import { useLayoutEffect, useRef } from 'react'
+import { oilPoint, OIL_POINTS } from '@/entities/resource-curse'
+import { formatChange, formatNumber, formatShare } from '@/shared/lib/format'
+import { mountScene } from './scene'
 import './core-sample.css'
 
-const tone = scaleLinear<string>([40, 75, 112], ['#efdcb6', '#c4873a', '#55300a'])
-const LABELLED = new Set([2025, 2022, 2020, 2016, 2014, 2008])
+const start = OIL_POINTS[0].year
+const end = OIL_POINTS.at(-1)!.year
+const drop = oilPoint(2016).brent / oilPoint(2014).brent - 1
 
-/**
- * A drill core of twenty years: the youngest layer on top, each layer's tone
- * the year's average Brent price. The site's name, drawn from its data.
- */
-export function CoreSample() {
-  const layers = [...OIL_POINTS].reverse()
+/** The same twenty observations are accessible in the first chapter's data table. */
+export function CoreSample({ title, lede }: { title: string; lede: string }) {
+  const ref = useRef<HTMLElement>(null)
+  useLayoutEffect(() => mountScene(ref.current!), [])
+  function advance() {
+    const section = ref.current!
+    const run =
+      section.offsetHeight - section.querySelector<HTMLElement>('.core-frame')!.offsetHeight
+    const toDrop = section.getBoundingClientRect().top + run * 0.48
+    if (run && toDrop > run * 0.1) {
+      window.scrollBy({ top: toDrop, behavior: 'smooth' })
+    } else {
+      document.getElementById('problem')?.scrollIntoView({ behavior: run ? 'smooth' : 'instant' })
+    }
+  }
+
   return (
-    <figure className="core">
-      <div
-        className="core-layers"
-        role="img"
-        aria-label="Керн двадцати лет: каждый слой — год с 2006 по 2025, чем темнее слой, тем дороже была нефть"
-      >
-        {layers.map((p, i) => (
-          <div
-            key={p.year}
-            className="core-layer"
-            style={{ background: tone(p.brent), animationDelay: `${120 + i * 45}ms` }}
-          >
-            {LABELLED.has(p.year) && (
-              <span className="core-label">
-                <b>{p.year}</b> ${formatNumber(p.brent)}
-              </span>
-            )}
+    <>
+      <section ref={ref} className="core" aria-labelledby="core-title">
+        <div className="core-frame">
+          <div className="core-sky" aria-hidden>
+            <svg viewBox="0 0 1600 900" preserveAspectRatio="none">
+              {Array.from({ length: 36 }, (_, i) => (
+                <path
+                  key={i}
+                  transform={`translate(0 ${i * 12})`}
+                  d={`M -20 ${700 - i * 3}
+                C 360 ${630 - i * 5}, 520 ${850 - i * 3}, 795 ${570 - i * 5}
+                S 1060 ${265 - i * 4}, 1270 ${275 - i * 4} S 1480 ${30 - i * 7}, 1660 ${-65 - i * 6}`}
+                />
+              ))}
+            </svg>
           </div>
-        ))}
-      </div>
-      <figcaption>
-        Керн двадцати лет: сверху 2025-й, снизу 2006-й. Чем темнее слой, тем дороже была нефть
-        Brent.
-      </figcaption>
-    </figure>
+          <div className="core-layout">
+            <div className="core-heading">
+              <p className="core-kicker">
+                Казахстан <span>/</span> {start} — {end}
+              </p>
+              <h1 id="core-title" className="display">
+                {title}
+                <span>.</span>
+              </h1>
+              <p className="core-lede">
+                Как за двадцать лет изменилась зависимость экономики Казахстана от нефти?
+              </p>
+            </div>
+            <div className="core-insight">
+              <p className="core-kicker">
+                Цена Brent <span>/</span> 2014 — 2016
+              </p>
+              <p className="core-stat display">{formatChange(drop, 0)}</p>
+              <p className="core-lede">{lede}</p>
+            </div>
+            <div
+              className="core-specimen"
+              role="slider"
+              tabIndex={0}
+              aria-label="Среднегодовая цена нефти Brent. Выберите год"
+              aria-orientation="vertical"
+              aria-valuemin={start}
+              aria-valuemax={end}
+              aria-valuenow={2014}
+              aria-valuetext={`2014 год, ${formatNumber(oilPoint(2014).brent, 2)} доллара за баррель`}
+            />
+            <div className="core-bottom">
+              <button type="button" className="core-next" onClick={advance}>
+                <span>
+                  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
+                    <path d="M10 2V17M4 11L10 17L16 11" stroke="currentColor" strokeWidth="1.4" />
+                  </svg>
+                </span>
+                <span>Листайте вниз</span>
+              </button>
+              <p className="core-key">
+                <span aria-hidden>
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                Один слой — один год. Чем темнее слой, тем дороже баррель Brent.
+              </p>
+            </div>
+          </div>
+          <canvas aria-hidden />
+        </div>
+      </section>
+      <p className="core-plain">
+        С 2014 по 2016 год средняя цена барреля Brent снизилась на {formatShare(-drop)}. {lede}
+      </p>
+    </>
   )
 }

@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 
 export function SiteHeader() {
   return (
-    <header className="mx-auto flex max-w-[1240px] items-center justify-between gap-6 px-5 pt-6 min-[901px]:px-10">
+    <header className="site-header mx-auto flex max-w-[1240px] items-center justify-between gap-6 px-5 pt-6 min-[901px]:px-10">
       <Link to="/" className="flex items-center gap-2.5" aria-label="Керн — на главную">
         <Wordmark />
       </Link>
@@ -21,24 +21,23 @@ export function SiteHeader() {
   )
 }
 
-/** A short drill core: five layers, darker where oil was dearer — the site's hero, as a mark. */
 function Wordmark() {
-  const layers = ['#efdcb6', '#c4873a', '#55300a', '#c4873a', '#e3c28c']
   return (
     <>
-      <svg width="14" height="24" viewBox="0 0 14 24" aria-hidden>
-        <defs>
-          <clipPath id="core-mark">
-            <rect width="14" height="24" rx="3" />
-          </clipPath>
-        </defs>
-        <g clipPath="url(#core-mark)">
-          {layers.map((fill, i) => (
-            <rect key={i} y={i * 4.9} width={14} height={4.3} fill={fill} />
+      <svg width="25" height="32" viewBox="0 0 25 32" aria-hidden>
+        <g fill="#eeb46c" transform="rotate(18 12 16)">
+          <ellipse cx="12" cy="5" rx="8.5" ry="3.5" />
+          {[7.2, 14.4, 21.6].map((y, i) => (
+            <path
+              key={y}
+              opacity={1 - i * 0.19}
+              transform={`translate(12 ${y})`}
+              d="M-8.5 0C-6 4.7 6 4.7 8.5 0V5.2C6 10 -6 10 -8.5 5.2Z"
+            />
           ))}
         </g>
       </svg>
-      <span className="display text-xl font-bold">Керн</span>
+      <span className="display text-2xl font-bold">Керн</span>
     </>
   )
 }

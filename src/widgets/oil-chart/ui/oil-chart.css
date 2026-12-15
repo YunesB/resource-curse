@@ -59,6 +59,51 @@
   stroke: var(--oil);
 }
 
+/* Keep the path, its fill and the incoming core layers together during a resize. */
+.oc-svg.is-explorable g,
+.oc-svg.is-explorable path {
+  transition: none;
+}
+
+.oc-years .oc-year {
+  stroke: var(--page);
+  stroke-width: 1.5;
+  fill: var(--oil);
+  transition: r 0.12s ease-out;
+}
+
+.oc-halo {
+  fill: var(--oil);
+  fill-opacity: 0.16;
+}
+
+.oc-guide {
+  stroke: var(--oil);
+  stroke-opacity: 0.7;
+  stroke-dasharray: 2 3;
+}
+
+.oc-year-track {
+  cursor: crosshair;
+  touch-action: pan-y pinch-zoom;
+}
+
+.oc-year-tip rect {
+  fill: var(--ink);
+}
+
+.oc-year-tip text {
+  fill: var(--page);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.is-explorable:has(.oc-year-tip) .oc-callout .lbl {
+  opacity: 0;
+  transition-duration: 0.12s;
+}
+
 .oc-kzt {
   stroke: var(--tenge);
 }

@@ -86,7 +86,7 @@ export function ResourceCursePage() {
 
   const oilSteps = STEPS.filter((s) => s.chapter === 'problem')
   const theorySteps = STEPS.filter((s) => s.chapter === 'theory')
-  const oilState = (stateOf(oilSteps, active) ?? 'blank') as OilChartState
+  const oilState = (stateOf(oilSteps, active) ?? 'brent') as OilChartState
   const theoryState = stateOf(theorySteps, active) as ChannelsState | null
   const boardSteps = STEPS.filter((s): s is BoardStep => s.chapter === 'indicators')
   const boardState = stateOf(boardSteps, active) as BoardState | null
@@ -130,21 +130,7 @@ export function ResourceCursePage() {
 
   return (
     <main>
-      <section className="rc-hero">
-        <div>
-          <p className="eyebrow">Керн · экономика Казахстана в открытых данных</p>
-          <h1 className="rc-title display">{STORY.title}</h1>
-          <p className="rc-lede">{STORY.lede}</p>
-          <p className="rc-cue">
-            Листайте вниз по шести главам или{' '}
-            <a className="link" href="#downloads">
-              перейдите к данным
-            </a>
-            .
-          </p>
-        </div>
-        <CoreSample />
-      </section>
+      <CoreSample {...STORY} />
 
       <div className="rc-story">
         <aside className="rc-progress" style={{ gridRow: `1 / span ${SECTIONS}` }}>
@@ -153,7 +139,7 @@ export function ResourceCursePage() {
 
         <Chapter
           id="problem"
-          graphic={<OilChart state={oilState} markers={MARKERS} />}
+          graphic={<OilChart fromCore state={oilState} markers={MARKERS} />}
           table={OIL_TABLE}
         >
           {renderSteps(oilSteps)}

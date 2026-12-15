@@ -1,58 +1,3 @@
-/* ---- hero: the question on the left, the twenty-year core on the right ---- */
-
-.rc-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.65fr);
-  gap: 56px;
-  align-items: center;
-  max-width: 1240px;
-  min-height: calc(100svh - 72px);
-  margin: 0 auto;
-  padding: 40px 40px 64px;
-  box-sizing: border-box;
-}
-
-.rc-title {
-  margin: 18px 0 0;
-  font-size: clamp(2.5rem, 1.2rem + 4.6vw, 5.5rem);
-  font-weight: 760;
-  line-height: 0.98;
-  letter-spacing: -0.028em;
-  text-wrap: balance;
-}
-
-.rc-lede {
-  max-width: 34em;
-  margin: 28px 0 0;
-  font-size: clamp(1.0625rem, 0.95rem + 0.4vw, 1.1875rem);
-  line-height: 1.55;
-  color: var(--ink-2);
-  text-wrap: pretty;
-}
-
-.rc-cue {
-  margin: 40px 0 0;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.rc-cue::after {
-  content: ' ↓';
-  display: inline-block;
-  animation: rc-nudge 2.2s 1.6s ease-in-out infinite;
-}
-
-@keyframes rc-nudge {
-  0%,
-  60%,
-  100% {
-    transform: none;
-  }
-  30% {
-    transform: translateY(4px);
-  }
-}
-
 /* ---- the story: chapter strata | steps | sticky graphic ---- */
 
 .rc-story {
@@ -346,13 +291,6 @@
 /* ---- phones: the graphic sticks to the top, the strata become a strip ---- */
 
 @media (max-width: 900px) {
-  .rc-hero {
-    grid-template-columns: 1fr;
-    gap: 36px;
-    min-height: auto;
-    padding: 32px 20px 56px;
-  }
-
   .rc-story {
     display: block;
     padding: 0 20px;
@@ -416,10 +354,6 @@
 @media (prefers-reduced-motion: reduce) {
   .rc-step {
     transition: none;
-  }
-
-  .rc-cue::after {
-    animation: none;
   }
 }
 
