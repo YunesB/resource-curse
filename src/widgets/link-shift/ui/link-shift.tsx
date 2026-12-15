@@ -1,35 +1,50 @@
 import { scaleLinear } from 'd3-scale'
 import type { CSSProperties } from 'react'
-import { ChannelMark, RULE, STRENGTH_LABEL, shortLabel, type Link } from '@/entities/resource-curse'
-import { formatNumber } from '@/shared/lib/format'
+import {
+  ChannelMark,
+  RULE,
+  STRENGTH_LABEL,
+  shortLabel,
+  pairYears,
+  formatAgreement,
+  method,
+  type EstimatedLink,
+} from '@/entities/resource-curse'
+import { formatNumber, formatSigned } from '@/shared/lib/format'
+import { NARROW_QUERY } from '@/shared/lib/use-active-step'
 import { useSize } from '@/shared/lib/use-size'
 import { SHIFT_ROWS } from '../model/rows'
 import './link-shift.css'
 
 export type ShiftState = 'before' | 'after'
 
-const TICKS = [-1, -0.5, 0, RULE.moderate, RULE.strong, 1]
+const TICKS = [0, RULE.moderate, RULE.strong, 1]
 
-const value = (link: Link) =>
-  `${formatNumber(link.aligned!, 2)}, ${link.aligned! < 0 ? 'против ожидаемого' : STRENGTH_LABEL[link.strength!]}`
+function description(link: EstimatedLink) {
+  return `${pairYears(link)}, n = ${link.points.length}, r = ${formatSigned(link.r)}, ${STRENGTH_LABEL[link.strength]}, ${formatAgreement(link)}`
+}
 
-/**
- * Chapter 5, question 2: each indicator's link with oil on yearly changes,
- * read in the expected direction. A ring marks 2007–2016; the dot slides from
- * it to 2017–2025.
- */
+/** The horizontal position shows |r|. The numbers retain the direction of each link. */
 export function LinkShift({ state }: { state: ShiftState | null }) {
-  const [ref, { width: W }] = useSize<HTMLDivElement>()
-  const compact = (W || 600) < 520
+  const [ref, { width: W, height: H }] = useSize<HTMLDivElement>()
   const width = W || 600
-  const labelW = compact ? 100 : 176
-  const rowH = compact ? 24 : 32
-  const groupGap = compact ? 6 : 10
-  const top = 34
+  const compact =
+    width < 520 ||
+    (typeof window !== 'undefined' &&
+      window.matchMedia(`${NARROW_QUERY}, (max-height: 600px)`).matches)
+  const groupGap = compact ? 4 : 10
+  const top = compact ? 29 : 34
+  const gaps = SHIFT_ROWS.filter(
+    (row, i) => i > 0 && SHIFT_ROWS[i - 1].channel !== row.channel,
+  ).length
+  const space = (H || 520) - top - 26 - gaps * groupGap
+  const rowH = Math.max(16, Math.floor(space / Math.max(SHIFT_ROWS.length, 1)))
+  const inline = rowH < 25
+  const labelW = inline ? Math.min(174, width - 110) : compact ? 109 : 180
   const after = state === 'after'
 
   const x = scaleLinear()
-    .domain([-1, 1])
+    .domain([0, 1])
     .range([labelW + 10, width - 10])
 
   const rows: ((typeof SHIFT_ROWS)[number] & { cy: number })[] = []
@@ -40,26 +55,29 @@ export function LinkShift({ state }: { state: ShiftState | null }) {
     y += rowH
   }
   const plotBottom = y + 4
-  const height = plotBottom + (compact ? 40 : 44)
+  const height = plotBottom + 22
 
   const bands = [
-    { from: -1, to: RULE.moderate, cls: 'lv-weak' },
+    { from: 0, to: RULE.moderate, cls: 'lv-weak' },
     { from: RULE.moderate, to: RULE.strong, cls: 'lv-moderate' },
     { from: RULE.strong, to: 1, cls: 'lv-strong' },
   ]
 
   return (
-    <div className="ls" data-state={state ?? 'none'}>
+    <div
+      className={`ls${compact ? ' is-compact' : ''}${inline ? ' is-inline' : ''}`}
+      data-state={state ?? 'none'}
+    >
       <p className="ls-legend">
         <span className="ls-key">
-          <i className="ls-ring" aria-hidden /> 2007–2016
+          <i className="ls-ring" aria-hidden /> {method('changes-p1').years}
         </span>
         <span className={`ls-key${after ? '' : ' is-dim'}`}>
-          <i className="ls-dot" aria-hidden /> 2017–2025
+          <i className="ls-dot" aria-hidden /> {method('changes-p2').years}
         </span>
-        <span className="ls-note">изменения за год</span>
+        <span className="ls-note">годовые изменения</span>
       </p>
-      <div ref={ref} className="ls-plot" style={{ height }}>
+      <div ref={ref} className="ls-plot">
         <svg className="ls-svg" width={width} height={height} aria-hidden>
           {/* strength bands, as on the readout of chapter 4 */}
           {bands.map((b) => (
@@ -73,11 +91,11 @@ export function LinkShift({ state }: { state: ShiftState | null }) {
               rx={1}
             />
           ))}
-          <text className="ls-zone" x={(x(-1) + x(RULE.moderate)) / 2} y={top - 20}>
-            слабая
+          <text className="ls-axis" x={0} y={top - 20}>
+            {compact ? 'Значения r' : 'Значения r (число пар)'}
           </text>
-          <text className="ls-zone" x={(x(RULE.strong) + x(1)) / 2} y={top - 20}>
-            сильная
+          <text className="ls-zone" x={(x(0) + x(1)) / 2} y={top - 20}>
+            Сила связи |r|
           </text>
           {TICKS.map((t) => (
             <g key={t}>
@@ -88,23 +106,15 @@ export function LinkShift({ state }: { state: ShiftState | null }) {
                 y1={top - 4}
                 y2={plotBottom}
               />
-              {(!compact || (t !== -0.5 && t !== RULE.moderate)) && (
-                <text className="ls-tick" x={x(t)} y={plotBottom + 16}>
-                  {formatNumber(t, t === 0 || Math.abs(t) === 1 ? 0 : 1)}
-                </text>
-              )}
+
+              <text className="ls-tick" x={x(t)} y={plotBottom + 16}>
+                {formatNumber(t, t === 0 || Math.abs(t) === 1 ? 0 : 1)}
+              </text>
             </g>
           ))}
-          <text className="ls-axis" x={x(-1)} y={plotBottom + 34} textAnchor="start">
-            {compact ? '← против' : '← против ожидаемого'}
-          </text>
-          <text className="ls-axis" x={x(1)} y={plotBottom + 34} textAnchor="end">
-            в ожидаемую сторону →
-          </text>
-
           {rows.map((row, i) => {
-            const x1 = x(row.before.aligned!)
-            const x2 = x(row.after.aligned!)
+            const x1 = x(row.before.magnitude)
+            const x2 = x(row.after.magnitude)
             const to = after ? x2 : x1
             const trail: CSSProperties = {
               x: Math.min(x1, to),
@@ -131,17 +141,39 @@ export function LinkShift({ state }: { state: ShiftState | null }) {
           })}
         </svg>
 
-        <ul className="ls-labels" aria-label="Сила связи с нефтью до и после 2016 года">
-          {rows.map((row) => (
-            <li
-              key={row.ind.id}
-              style={{ top: row.cy - rowH / 2, height: rowH, width: labelW }}
-              aria-label={`${row.ind.label}: 2007–2016 — ${value(row.before)}; 2017–2025 — ${value(row.after)}`}
-            >
-              <ChannelMark channel={row.channel} size={compact ? 8 : 10} />
-              <span aria-hidden>{compact ? shortLabel(row.ind) : row.ind.label}</span>
-            </li>
-          ))}
+        <ul
+          className="ls-labels"
+          aria-label="Корреляция годовых изменений показателей и цены Brent"
+        >
+          {rows.map(({ ind, channel, before, after: next, cy }) => {
+            const text = [ind.label, description(before), after && description(next)]
+              .filter(Boolean)
+              .join('. ')
+            const value = (link: EstimatedLink) =>
+              compact ? formatSigned(link.r) : `${formatSigned(link.r)} (${link.points.length})`
+            return (
+              <li
+                key={ind.id}
+                style={{ top: cy - rowH / 2, height: rowH, width: labelW }}
+                aria-label={text}
+                title={text}
+              >
+                <ChannelMark channel={channel} size={compact ? 8 : 10} />
+                <span aria-hidden>
+                  <span>{shortLabel(ind, 'changes')}</span>
+                  <small>
+                    {value(before)}
+                    {after && (
+                      <>
+                        {inline ? '→' : ' → '}
+                        {value(next)}
+                      </>
+                    )}
+                  </small>
+                </span>
+              </li>
+            )
+          })}
         </ul>
       </div>
     </div>

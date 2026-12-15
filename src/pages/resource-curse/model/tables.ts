@@ -3,15 +3,22 @@ import {
   CHANNEL_NAME,
   COUNTRIES,
   GOVERNANCE_PAIRS,
+  GOVERNANCE_YEARS,
+  formatAgreement,
+  formatReason,
+  pairYears,
   INDICATOR_CHANNEL,
   METHODS,
   OIL_POINTS,
   RANGES,
   methodLink,
+  rateLink,
+  shortLabel,
   source,
   type ChannelId,
   type Link,
 } from '@/entities/resource-curse'
+import finance from '@/shared/data/finance.json'
 import { formatChange, formatNumber, formatSigned } from '@/shared/lib/format'
 import type { ChartTableData } from '@/shared/ui/chart'
 import { COVERAGE_ROWS } from '@/widgets/data-coverage'
@@ -23,6 +30,12 @@ const SERIES = { href: '/data/resource-curse-series.csv', label: 'ряды по 
 const BRENT = { href: '/data/resource-curse-brent.csv', label: 'Brent' }
 const SOURCES_CSV = { href: '/data/resource-curse-sources.csv', label: 'источники' }
 
+const RESULTS = { href: '/data/resource-curse-results.csv', label: 'коэффициенты' }
+const PAIRS = { href: '/data/resource-curse-pairs.csv', label: 'пары' }
+const FINANCE = { href: '/data/resource-curse-finance.csv', label: 'бюджет и фонд' }
+const MONTHLY = { href: '/data/resource-curse-monthly.csv', label: 'месяцы' }
+const WGI_CSV = { href: '/data/resource-curse-wgi.csv', label: 'интервалы WGI' }
+const METADATA = { href: '/data/resource-curse-indicators.csv', label: 'словарь' }
 const CHANNELS: ChannelId[] = ['economy', 'tax', 'institutions']
 const BY_CHANNEL = CHANNELS.flatMap((c) =>
   CARD_INDICATORS.filter((i) => INDICATOR_CHANNEL[i.id] === c),
@@ -31,9 +44,9 @@ const BY_CHANNEL = CHANNELS.flatMap((c) =>
 const LEVEL = { strong: 'сильная', moderate: 'умеренная', weak: 'слабая' }
 
 function linkCell(link: Link) {
-  if (link.r === null) return link.points.length ? `мало лет: ${link.points.length}` : 'нет ряда'
-  const word = link.aligned! < 0 ? 'против ожидаемого' : LEVEL[link.strength!]
-  return `${formatSigned(link.r)} · ${word}`
+  const sample = `${pairYears(link)}, n = ${link.points.length}`
+  if (link.r === null) return `${formatReason(link)} · ${pairYears(link)}`
+  return `${formatSigned(link.r, 3)} · ${LEVEL[link.strength]} · ${sample} · ${formatAgreement(link)}`
 }
 
 const SIGN = (sign: number | null) => (sign === null ? '—' : sign > 0 ? '↑ растёт' : '↓ падает')
@@ -46,26 +59,34 @@ export const OIL_TABLE: ChartTableData = {
     { label: 'Тенге за доллар', numeric: true },
   ],
   rows: OIL_POINTS.map((p) => [p.year, formatNumber(p.brent, 1), formatNumber(p.kzt, 1)]),
-  files: [BRENT, SERIES],
+  files: [BRENT, SERIES, FINANCE],
 }
 
 export const BOARD_TABLE: ChartTableData = {
-  caption: '15 показателей и как они должны двигаться с нефтью',
+  caption: 'Показатели, гипотезы и единицы',
   columns: [
     { label: 'Показатель' },
     { label: 'Путь' },
-    { label: 'С нефтью, 2006–2016' },
-    { label: 'С нефтью, 2016–2025' },
+    { label: 'Единица' },
+    { label: 'Изменение' },
+    { label: 'Гипотеза при росте Brent' },
+    { label: 'Ограничения', wrap: true },
     { label: 'Работы', wrap: true },
   ],
   rows: BY_CHANNEL.map((ind) => [
     ind.label,
     CHANNEL_NAME[INDICATOR_CHANNEL[ind.id]],
-    SIGN(ind.sign.p1),
-    SIGN(ind.sign.p2),
+    ind.id === 'kzt' ? 'KZT/USD' : (ind.unit ?? '—'),
+    ind.transform === 'dlog' ? 'ln(xₜ / xₜ₋₁)' : ind.transform === 'diff' ? 'xₜ − xₜ₋₁' : '—',
+    ind.signSupport === 'indirect'
+      ? SIGN(ind.sign.p1)
+      : ind.signSupport === 'planned'
+        ? 'нет ряда'
+        : 'без гипотезы',
+    ind.note ?? '—',
     ind.refs.map((id) => source(id).cite).join(', ') || '—',
   ]),
-  files: [SOURCES_CSV],
+  files: [METADATA, SOURCES_CSV],
 }
 
 const change = (d: number | undefined) => (d === undefined ? '—' : formatChange(Math.exp(d) - 1))
@@ -78,6 +99,8 @@ export const READ_TABLE: ChartTableData = {
     { label: 'Тенге за $', numeric: true },
     { label: 'Brent за год', numeric: true },
     { label: 'Курс за год', numeric: true },
+    { label: 'Δ ln Brent', numeric: true },
+    { label: 'Δ ln курса', numeric: true },
   ],
   rows: OIL_POINTS.map((p) => [
     p.year,
@@ -85,65 +108,149 @@ export const READ_TABLE: ChartTableData = {
     formatNumber(p.kzt, 1),
     change(p.dBrent),
     change(p.dKzt),
+    p.dBrent === undefined ? '—' : formatSigned(p.dBrent, 4),
+    p.dKzt === undefined ? '—' : formatSigned(p.dKzt, 4),
   ]),
-  files: [BRENT, SERIES],
+  files: [BRENT, SERIES, RESULTS, PAIRS],
 }
 
 export const METHOD_TABLE: ChartTableData = {
-  caption: 'Связь с нефтью при четырёх способах счёта',
+  caption: 'Корреляции при совпадающих годах внутри периода',
   columns: [
     { label: 'Показатель' },
-    ...METHODS.map((m) => ({ label: `${m.how[0].toUpperCase()}${m.how.slice(1)}, ${m.years}` })),
+    ...METHODS.map((m) => ({
+      label: `${m.how[0].toUpperCase()}${m.how.slice(1)}, ${m.years}`,
+      wrap: true,
+    })),
   ],
   rows: BY_CHANNEL.map((ind) => [
     ind.label,
     ...METHODS.map((m) => linkCell(methodLink(ind.id, m.id))),
   ]),
-  files: [SERIES, BRENT],
+  files: [RESULTS, PAIRS, METADATA],
 }
 
 const [b1, b2] = RANGES.p1.changes
 const [a1, a2] = RANGES.p2.changes
 
 export const SHIFT_TABLE: ChartTableData = {
-  caption: 'Связь на изменениях за год до и после 2016 года, r в ожидаемую сторону',
+  caption: 'Годовые изменения до и после 2016 года',
   columns: [
     { label: 'Показатель' },
-    { label: `${b1}–${b2}`, numeric: true },
-    { label: `${a1}–${a2}`, numeric: true },
-    { label: 'Сдвиг', numeric: true },
+    { label: `${b1}–${b2}`, wrap: true },
+    { label: `${a1}–${a2}`, wrap: true },
+    { label: 'Сдвиг |r|', numeric: true },
   ],
   rows: SHIFT_ROWS.map((row) => [
-    row.ind.label,
-    formatSigned(row.before.aligned!),
-    formatSigned(row.after.aligned!),
-    formatSigned(row.after.aligned! - row.before.aligned!),
+    ['growth', 'infl'].includes(row.ind.id) ? shortLabel(row.ind, 'changes') : row.ind.label,
+    linkCell(row.before),
+    linkCell(row.after),
+    formatSigned(row.after.magnitude - row.before.magnitude, 3),
   ]),
-  files: [SERIES, BRENT],
+  files: [RESULTS, PAIRS, { href: '/data/resource-curse-boundaries.csv', label: 'границы' }],
+}
+
+const alternatives: [string, Link, Link][] = [
+  ['Рост реального ВВП, %', rateLink('growth', 'p1'), rateLink('growth', 'p2')],
+  ['Реальный рост экспорта, %', rateLink('exportGrowth', 'p1'), rateLink('exportGrowth', 'p2')],
+  ['Реальный ВВП, Δ ln', methodLink('realgdp', 'changes-p1'), methodLink('realgdp', 'changes-p2')],
+  [
+    'Реальный ВВП на душу по ППС, Δ ln',
+    methodLink('realpc', 'changes-p1'),
+    methodLink('realpc', 'changes-p2'),
+  ],
+  [
+    'Реальная добавленная стоимость обработки, Δ ln',
+    methodLink('realmanuf', 'changes-p1'),
+    methodLink('realmanuf', 'changes-p2'),
+  ],
+  [
+    'Резервы без золота, Δ ln',
+    methodLink('nonGold', 'changes-p1'),
+    methodLink('nonGold', 'changes-p2'),
+  ],
+]
+export const ALTERNATIVES_TABLE: ChartTableData = {
+  caption: 'Дополнительные сравнения с изменениями Brent',
+  columns: SHIFT_TABLE.columns.slice(0, 3),
+  rows: alternatives.map(([name, first, second]) => [name, linkCell(first), linkCell(second)]),
+  files: [SERIES, RESULTS, PAIRS],
 }
 
 const WGI = GOVERNANCE_PAIRS.flatMap((p) => p.indicators)
-const LATEST = Math.max(...Object.keys(WGI[0].series.KAZ).map(Number))
-const WGI_YEARS = [2006, 2016, LATEST]
-
 export const GOVERNANCE_TABLE: ChartTableData = {
-  caption: `Индикаторы госуправления, ${WGI_YEARS.join(', ')}; 0 — среднее по миру`,
+  caption: 'WGI 2026 · оценка EST, 90%-й интервал и число источников',
   columns: [
     { label: 'Индикатор' },
     { label: 'Страна' },
-    ...WGI_YEARS.map((y) => ({ label: String(y), numeric: true })),
+    ...GOVERNANCE_YEARS.map((y) => ({ label: String(y) })),
   ],
   rows: WGI.flatMap((ind) =>
     Object.keys(COUNTRIES).map((geo) => [
       ind.label,
       COUNTRIES[geo],
-      ...WGI_YEARS.map((y) => {
-        const v = ind.series[geo]?.[y]
-        return v == null ? '—' : formatSigned(v)
+      ...GOVERNANCE_YEARS.map((y) => {
+        const { lower, upper, sources } = ind.intervals![geo][y]
+        return `${formatSigned(ind.series[geo][y], 3)} [${formatSigned(lower, 3)} … ${formatSigned(upper, 3)}] · ${sources}`
       }),
     ]),
   ),
-  files: [SERIES],
+  files: [WGI_CSV],
+}
+
+const { fund, revenue, balance, consolidated, state } = finance
+const bn = (value: number) => formatNumber(value, 1)
+const pct = (value: number) => `${formatNumber(value, 2)}%`
+const years = [2023, 2024, 2025] as const
+
+export const FISCAL_TABLE: ChartTableData = {
+  caption: 'Бюджет и Нацфонд · млрд ₸ и доли',
+  columns: [{ label: 'Показатель' }, ...years.map((y) => ({ label: String(y), numeric: true }))],
+  rows: [
+    ['Фонд · поступления без инвестдохода', ...years.map((y) => bn(fund[y].inflows))],
+    ['Фонд · инвестиционный доход', ...years.map((y) => bn(fund[y].investment_income))],
+    ['Фонд · использование', ...years.map((y) => bn(fund[y].total_uses))],
+    ['Фонд · гарантированный трансферт', ...years.map((y) => bn(fund[y].guaranteed))],
+    ['Фонд · целевые трансферты', ...years.map((y) => bn(fund[y].targeted))],
+    ['Фонд · сумма трансфертов', ...years.map((y) => bn(fund[y].transfers))],
+    ['Фонд · сумма по месяцам НБК', ...years.map((y) => bn(fund[y].monthly_sum))],
+    ['Фонд · изменение остатка', ...years.map((y) => bn(fund[y].balance_change))],
+    [
+      'Республиканский · доходы',
+      '—',
+      bn(revenue[2024].revenue_incl_transfers),
+      bn(revenue[2025].revenue_incl_transfers),
+    ],
+    [
+      'Республиканский · доля Нацфонда',
+      '—',
+      pct(revenue[2024].fund_share_pct),
+      pct(revenue[2025].fund_share_pct),
+    ],
+    ['Республиканский · дефицит', ...years.map((y) => bn(-balance[y].overall_balance))],
+    [
+      'Пошлина на сырую нефть',
+      bn(state[2023].crude_export_duty),
+      '—',
+      bn(state[2025].crude_export_duty),
+    ],
+    ['Республиканский · ненефтяной дефицит', ...years.map((y) => bn(-balance[y].non_oil_balance))],
+    ['ВВП в отчёте ВАП', ...years.map((y) => bn(balance[y].gdp))],
+    ['Консолидированный · налоги', ...years.map((y) => bn(consolidated[y].total_tax))],
+    ['Из них ненефтяные', ...years.map((y) => bn(consolidated[y].nonoil_tax))],
+    [
+      'Их доля в налогах',
+      ...years.map((y) => formatNumber(consolidated[y].nonoil_share_pct, 1) + '%'),
+    ],
+    ['Их отношение к ВВП', ...years.map((y) => pct(consolidated[y].nonoil_gdp_pct))],
+    [
+      'Государственный · доля ИПН в налогах',
+      pct(state[2023].pit_share_pct),
+      '—',
+      pct(state[2025].pit_share_pct),
+    ],
+  ],
+  files: [FINANCE, MONTHLY],
 }
 
 export const COVERAGE_TABLE: ChartTableData = {
@@ -152,7 +259,13 @@ export const COVERAGE_TABLE: ChartTableData = {
   rows: COVERAGE_ROWS.map((row) => [
     row.label,
     row.missing ? '—' : row.years.length,
-    row.missing ?? `${row.years[0]}–${row.years[row.years.length - 1]}`,
+    row.missing ?? row.years.join(', '),
   ]),
-  files: [SERIES, BRENT],
+  files: [
+    SERIES,
+    BRENT,
+    FINANCE,
+    MONTHLY,
+    { href: '/data/resource-curse-omissions.csv', label: 'без одной пары' },
+  ],
 }

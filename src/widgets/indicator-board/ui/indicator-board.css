@@ -2,6 +2,19 @@
   --ease: cubic-bezier(0.22, 0.7, 0.2, 1);
   position: relative;
   width: 100%;
+  height: min(680px, 84vh);
+}
+
+@media (max-width: 900px) {
+  .ib {
+    height: min(436px, 51vh);
+  }
+}
+
+@media (max-height: 610px) and (max-width: 900px), (max-height: 470px) and (min-width: 901px) {
+  .ib {
+    overflow: auto;
+  }
 }
 
 .ib-legend {
@@ -217,6 +230,7 @@
 .ib[data-state='matrix'] .ib-mhead,
 .ib[data-state='matrix'] .ib-cell {
   opacity: 1;
+  pointer-events: auto;
 }
 
 .ib-sign {
@@ -242,20 +256,21 @@
 }
 
 .ib.is-compact .ib-card {
-  padding: 4px 7px;
+  padding: 2px 4px;
   border-radius: 6px;
   justify-content: center;
 }
 
 .ib.is-compact .ib-label {
   gap: 4px;
-  padding-right: 22px;
-  font-size: 0.71875rem;
+  padding-right: 14px;
+  font-size: 0.6875rem;
+  line-height: 1.1;
 }
 
 .ib.is-compact .ib-sign {
   top: 50%;
-  right: 6px;
+  right: 4px;
   font-size: 0.8125rem;
   transform: translateY(-50%);
 }
@@ -263,10 +278,37 @@
 .ib.is-compact .ib-legend,
 .ib.is-compact .ib-head {
   font-size: 0.75rem;
+  line-height: 1.3;
 }
 
 .ib.is-compact .ib-keys {
-  gap: 2px 9px;
+  gap: 2px 8px;
+  font-size: 0.6875rem;
+  line-height: 1.25;
+}
+
+.ib.is-compact .ib-key {
+  gap: 3px;
+}
+
+.ib.is-compact .ib-sw {
+  width: 9px;
+  height: 9px;
+}
+
+.ib.is-compact .ib-cell,
+.ib.is-compact .ib-cite {
+  font-size: 0.65625rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ib.is-compact[data-state='method'] .ib-card {
+  padding: 2px 4px;
+}
+
+.ib[data-state='method'] .ib-label {
+  white-space: nowrap;
 }
 
 .ib.is-compact[data-state='matrix'] .ib-card {
@@ -280,11 +322,33 @@
 
 .ib.is-compact .ib-mhead {
   font-size: 0.6875rem;
+  line-height: 1.1;
 }
 
-/* no arrows while counting: the label may use the whole card */
-.ib[data-state='method'] .ib-label,
-.ib[data-state='matrix'] .ib-label {
+.ib.is-tight .ib-card {
+  padding-block: 0;
+}
+
+.ib.is-tight .ib-label,
+.ib.is-tight .ib-cite {
+  line-height: 1.05;
+  font-size: 0.65625rem;
+}
+
+.ib.is-tight .ib-cell {
+  line-height: 1.05;
+}
+
+@media (max-width: 370px) {
+  .ib.is-compact .ib-label,
+  .ib.is-compact .ib-cite {
+    font-size: 0.625rem;
+    gap: 2px;
+  }
+}
+
+/* Only cards with a directional hypothesis reserve room for an arrow. */
+.ib:not([data-state='signs']) .ib-label {
   padding-right: 0;
 }
 

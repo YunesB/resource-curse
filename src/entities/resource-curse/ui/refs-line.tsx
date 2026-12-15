@@ -4,7 +4,7 @@ import { source, sourceAnchor } from '../model/data'
 /** A dataset: who publishes it, which series, where. */
 export type DataRef = { provider: string; label: string; url: string }
 
-/** «Работы: Cohen 1988 · Данные: FRED» under a story step; works link to the list at the end. */
+/** «Работы: Cohen 1988 · Данные · FRED» under a story step; works link to the list at the end. */
 export function RefsLine({ works = [], data = [] }: { works?: string[]; data?: DataRef[] }) {
   if (!works.length && !data.length) return null
   const providers = new Map<string, DataRef[]>()
@@ -13,7 +13,7 @@ export function RefsLine({ works = [], data = [] }: { works?: string[]; data?: D
     <p className="mt-4 text-[0.8125rem] leading-relaxed text-ink-2">
       {works.length > 0 && (
         <>
-          {works.length > 1 ? 'Работы: ' : 'Работа: '}
+          {works.length > 1 ? 'Источники · ' : 'Источник · '}
           {works.map((id, i) => (
             <Fragment key={id}>
               {i > 0 && ', '}
@@ -27,10 +27,10 @@ export function RefsLine({ works = [], data = [] }: { works?: string[]; data?: D
       {works.length > 0 && data.length > 0 && ' · '}
       {data.length > 0 && (
         <>
-          Данные:{' '}
+          Данные ·{' '}
           {[...providers].map(([provider, refs], i) => (
             <Fragment key={provider}>
-              {i > 0 && '; '}
+              {i > 0 && ' · '}
               {provider} (
               {refs.map((d, j) => (
                 <Fragment key={d.url}>

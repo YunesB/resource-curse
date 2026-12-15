@@ -1,4 +1,4 @@
-import raw from '@/shared/data/resource-curse.json'
+import raw from '../../../shared/data/resource-curse.json' with { type: 'json' }
 
 export type Source = {
   cite: string
@@ -23,9 +23,13 @@ export type Indicator = {
   group: string
   role: 'card' | 'context' | 'wgi'
   unit: string | null
+  code: string | null
+  source: string
+  signSupport: 'indirect' | 'context' | 'planned' | null
+  intervals?: Record<string, Record<string, { lower: number; upper: number; sources: number }>>
   /** How a yearly change is taken: log difference, plain difference, or none (no series to test). */
   transform: 'dlog' | 'diff' | null
-  /** Expected direction of the link with oil per period, from the cited works. */
+  /** Optional directional hypothesis, independent of the descriptive correlation. */
   sign: Record<PeriodId, number | null>
   refs: string[]
   note: string | null
@@ -41,7 +45,7 @@ export function indicator(id: string) {
   return found
 }
 
-/** The fifteen indicators tested for a link with oil, each with a work behind its expected sign. */
+/** The fifteen indicators discussed, including planned series and ones without a sign hypothesis. */
 export const CARD_INDICATORS = indicators.filter((i) => i.role === 'card')
 
 export const RULE = raw.rule as { strong: number; moderate: number; minYears: number }
@@ -49,27 +53,44 @@ export const SOURCES = raw.sources as unknown as Record<string, Source>
 
 /** Labels short enough for a phone. */
 const SHORT_LABEL: Record<string, string> = {
+  gdp: 'ВВП, долл.',
+  growth: 'Рост ВВП',
   gdppc: 'ВВП на душу',
-  fdi: 'Прямые инвест.',
+  kzt: 'Курс ₸/$',
+  res: 'Резервы',
+  debt: 'Долг',
+  imp: 'Импорт',
+  exp: 'Экспорт',
+  infl: 'Инфляция',
+  fdi: 'Приток ПИИ',
   wages: 'Зарплаты',
   tax: 'Налоги',
   pit: 'Ставка ИПН',
-  cpi: 'Коррупция (ИВК)',
+  cpi: 'ИВК',
   mil: 'Военные расх.',
 }
 
-export const shortLabel = (ind: Indicator) => SHORT_LABEL[ind.id] ?? ind.label
+export function shortLabel(ind: Indicator, mode?: Mode) {
+  if (mode === 'changes' && ind.id === 'growth') return 'Δ роста ВВП'
+  if (mode === 'changes' && ind.id === 'infl') return 'Δ инфляции'
+  return SHORT_LABEL[ind.id] ?? ind.label
+}
 
 /** The years the story looks at: both decades together. */
 export const STORY_YEARS = { from: 2006, to: 2025 }
 
-/** Years with a value for Kazakhstan within the story's years. */
-export function kazYears(id: string) {
-  const series = indicator(id).series.KAZ ?? {}
+function storyYears(series: Series) {
   return Object.keys(series)
     .map(Number)
-    .filter((y) => y >= STORY_YEARS.from && y <= STORY_YEARS.to && series[y] != null)
+    .filter((y) => y >= STORY_YEARS.from && y <= STORY_YEARS.to && Number.isFinite(series[y]))
     .sort((a, b) => a - b)
+}
+
+export const brentYears = storyYears(brent)
+
+/** Years with a value for Kazakhstan within the story's years. */
+export function kazYears(id: string) {
+  return storyYears(indicator(id).series.KAZ ?? {})
 }
 
 /** Anchor of a work in the list at the end of the story. */
@@ -102,7 +123,7 @@ export const RANGES: Record<PeriodId, Record<Mode, [number, number]>> = {
 
 export type LinkPoint = { year: number; x: number; y: number }
 
-export type Link = {
+type Sample = {
   period: PeriodId
   mode: Mode
   from: number
@@ -110,18 +131,62 @@ export type Link = {
   label: string
   /** x is Brent (or its yearly change), y the indicator (or its yearly change). */
   points: LinkPoint[]
-  r: number | null
   sign: number | null
-  /** r turned so that positive means «in the expected direction». */
-  aligned: number | null
-  strength: Strength | null
+}
+
+export type EstimatedLink = Sample & {
+  r: number
+  magnitude: number
+  strength: Strength
+  agreement: 'matches' | 'opposite' | 'zero' | null
+  reason: null
   slope: number
   intercept: number
 }
 
+export type Link =
+  | EstimatedLink
+  | (Sample & {
+      r: null
+      magnitude: null
+      strength: null
+      agreement: null
+      reason: 'missing' | 'few' | 'constant'
+      slope: null
+      intercept: null
+    })
+
+/** Actual end years of the pairs, preserving any gaps within the nominal window. */
+export function pairYears(link: Link) {
+  const spans: [number, number][] = []
+  for (const { year } of link.points) {
+    const last = spans.at(-1)
+    if (last && last[1] + 1 === year) last[1] = year
+    else spans.push([year, year])
+  }
+  return spans.map(([a, b]) => (a === b ? String(a) : `${a}–${b}`)).join(', ') || '—'
+}
+
+export function formatAgreement(link: Link) {
+  if (link.r === null) return 'нет оценки'
+  if (link.agreement === 'matches') return 'знак совпал с ожидаемым'
+  if (link.agreement === 'opposite') return 'знак противоположен ожидаемому'
+  if (link.agreement === 'zero') return 'корреляция равна нулю'
+  return 'нет гипотезы о знаке'
+}
+
+export function formatReason(link: Link) {
+  if (link.reason === 'constant') return 'нет вариации'
+  if (link.reason === 'few') return `мало пар (n = ${link.points.length})`
+  if (link.reason === 'missing') return 'нет ряда'
+  return ''
+}
+
 function byYear(series: Series) {
   const out = new Map<number, number>()
-  for (const [year, value] of Object.entries(series)) out.set(Number(year), value)
+  for (const [year, value] of Object.entries(series)) {
+    if (Number.isFinite(value)) out.set(Number(year), value)
+  }
   return out
 }
 
@@ -136,8 +201,25 @@ function yearOnYear(series: Map<number, number>, transform: 'dlog' | 'diff') {
   return out
 }
 
-function fit(points: LinkPoint[]) {
+function estimate(sample: Sample, hasSeries: boolean): Link {
+  const { points, sign } = sample
   const n = points.length
+  const unavailable = (reason: 'missing' | 'few' | 'constant'): Link => ({
+    ...sample,
+    reason,
+    r: null,
+    magnitude: null,
+    strength: null,
+    agreement: null,
+    slope: null,
+    intercept: null,
+  })
+  if (!hasSeries) return unavailable('missing')
+  if (n < RULE.minYears) return unavailable('few')
+  // Exact equality also catches identical decimals when their floating-point mean drifts.
+  if (points.every((p) => p.x === points[0].x) || points.every((p) => p.y === points[0].y)) {
+    return unavailable('constant')
+  }
   const mx = points.reduce((s, p) => s + p.x, 0) / n
   const my = points.reduce((s, p) => s + p.y, 0) / n
   let sxy = 0
@@ -148,41 +230,92 @@ function fit(points: LinkPoint[]) {
     sxx += (p.x - mx) ** 2
     syy += (p.y - my) ** 2
   }
+  if (sxx === 0 || syy === 0) return unavailable('constant')
   const slope = sxy / sxx
-  return { r: sxy / Math.sqrt(sxx * syy), slope, intercept: my - slope * mx }
+  const r = Math.max(-1, Math.min(1, sxy / Math.sqrt(sxx * syy)))
+  const magnitude = Math.abs(r)
+  const strength =
+    magnitude >= RULE.strong ? 'strong' : magnitude >= RULE.moderate ? 'moderate' : 'weak'
+  const agreement =
+    sign === null ? null : r === 0 ? 'zero' : Math.sign(r) === sign ? 'matches' : 'opposite'
+  return {
+    ...sample,
+    r,
+    magnitude,
+    strength,
+    agreement,
+    reason: null,
+    slope,
+    intercept: my - slope * mx,
+  }
 }
 
 const BRENT = byYear(brent)
 const BRENT_CHANGES = yearOnYear(BRENT, 'dlog')
 
 /**
- * Kazakhstan's link with oil for one indicator: Pearson r against Brent over
- * the period, on levels or on yearly changes, read as strong / moderate / weak
- * in the direction the cited works expect (Cohen 1988 thresholds).
- * `skip` leaves one year out, to see how much that year decides.
+ * The worked example uses all observed levels. For a comparison of methods we
+ * keep levels only for years where both changes can also be calculated.
  */
-export function linkOf(id: string, mode: Mode, period: PeriodId, skip?: number): Link {
+function sampleFor(
+  id: string,
+  mode: Mode,
+  period: PeriodId,
+  options: {
+    matched?: boolean
+    skip?: number
+    range?: [number, number]
+  } = {},
+) {
   const ind = indicator(id)
-  const [from, to] = RANGES[period][mode]
+  const { matched, skip, range } = options
+  const [from, to] = range ?? RANGES[period][matched ? 'changes' : mode]
   const own = byYear(ind.series.KAZ ?? {})
+  const changes = ind.transform ? yearOnYear(own, ind.transform) : new Map<number, number>()
   const xs = mode === 'levels' ? BRENT : BRENT_CHANGES
-  const ys = mode === 'levels' || !ind.transform ? own : yearOnYear(own, ind.transform)
+  const ys = mode === 'levels' ? own : changes
   const points: LinkPoint[] = []
   for (let year = from; year <= to; year++) {
+    if (year === skip || (matched && (!BRENT_CHANGES.has(year) || !changes.has(year)))) continue
     const x = xs.get(year)
     const y = ys.get(year)
-    if (x !== undefined && y !== undefined && year !== skip) points.push({ year, x, y })
+    if (x !== undefined && y !== undefined) points.push({ year, x, y })
   }
-  const sign = ind.sign[period]
-  const base = { period, mode, from, to, label: `${from}–${to}`, points, sign }
-  if (!ind.transform || sign === null || points.length < RULE.minYears) {
-    return { ...base, r: null, aligned: null, strength: null, slope: 0, intercept: 0 }
+  const sample = { period, mode, from, to, label: `${from}–${to}`, points, sign: ind.sign[period] }
+  return estimate(sample, !!ind.transform && own.size > 0)
+}
+
+/** Growth rates already measure one year of change. Do not difference them a second time. */
+export function rateLink(id: 'growth' | 'exportGrowth', period: PeriodId): Link {
+  const [from, to] = RANGES[period].changes
+  const rates = kazSeries(id)
+  const points: LinkPoint[] = []
+  for (let year = from; year <= to; year++) {
+    const x = BRENT_CHANGES.get(year)
+    if (x !== undefined && Number.isFinite(rates[year])) points.push({ year, x, y: rates[year] })
   }
-  const { r, slope, intercept } = fit(points)
-  const aligned = r * sign
-  const strength: Strength =
-    aligned >= RULE.strong ? 'strong' : aligned >= RULE.moderate ? 'moderate' : 'weak'
-  return { ...base, r, aligned, strength, slope, intercept }
+  return estimate(
+    { period, mode: 'changes', from, to, label: `${from}–${to}`, points, sign: null },
+    Object.keys(rates).length > 0,
+  )
+}
+
+/** Original windows in chapter 4. Skip drops a single pair, leaving adjacent changes intact. */
+export function linkOf(id: string, mode: Mode, period: PeriodId, skip?: number): Link {
+  return sampleFor(id, mode, period, { skip })
+}
+
+/** The boundary is the last end year on the left. No annual change is counted twice. */
+export function splitLinks(id: string, boundary: number) {
+  const first = STORY_YEARS.from + 1
+  const last = STORY_YEARS.to
+  if (!Number.isInteger(boundary) || boundary < first || boundary >= last) {
+    throw new RangeError(`Invalid split year: ${boundary}`)
+  }
+  return {
+    before: sampleFor(id, 'changes', 'p1', { range: [first, boundary] }),
+    after: sampleFor(id, 'changes', 'p2', { range: [boundary + 1, last] }),
+  }
 }
 
 /* ---------- four ways of counting, and the governance indicators ---------- */
@@ -194,7 +327,7 @@ export type Method = { id: MethodId; mode: Mode; period: PeriodId; years: string
 /** Levels or yearly changes, first or second decade: the four ways chapter 5 compares. */
 export const METHODS: Method[] = (['p1', 'p2'] as PeriodId[]).flatMap((period) =>
   (['levels', 'changes'] as Mode[]).map((mode) => {
-    const [from, to] = RANGES[period][mode]
+    const [from, to] = RANGES[period].changes
     return {
       id: `${mode}-${period}` as MethodId,
       mode,
@@ -209,13 +342,13 @@ export const method = (id: MethodId) => METHODS.find((m) => m.id === id)!
 
 const links = new Map<string, Link>()
 
-/** linkOf by method, cached: the board and the matrix ask for the same links many times. */
+/** Chapter 5. Within each indicator and period both methods use the same end years. */
 export function methodLink(id: string, methodId: MethodId) {
   const key = `${id}:${methodId}`
   let found = links.get(key)
   if (!found) {
     const m = method(methodId)
-    found = linkOf(id, m.mode, m.period)
+    found = sampleFor(id, m.mode, m.period, { matched: true })
     links.set(key, found)
   }
   return found
@@ -226,14 +359,21 @@ export type Level = Strength | 'nodata'
 
 export const levelOf = (id: string, m: MethodId): Level => methodLink(id, m).strength ?? 'nodata'
 
-/** The strength differs between at least two ways of counting that have data. */
-export function movesWithMethod(id: string) {
-  const levels = new Set(METHODS.map((m) => levelOf(id, m.id)).filter((l) => l !== 'nodata'))
-  return levels.size > 1
+const PERIODS: PeriodId[] = ['p1', 'p2']
+
+/** Compare levels and changes only within a given period. */
+export function movesWithMethod(id: string, period?: PeriodId): boolean {
+  if (!period) return PERIODS.some((p) => movesWithMethod(id, p))
+  const a = levelOf(id, `levels-${period}`)
+  const b = levelOf(id, `changes-${period}`)
+  return a !== 'nodata' && b !== 'nodata' && a !== b
 }
 
-/** Has data under at least one way of counting. */
-export const countable = (id: string) => METHODS.some((m) => levelOf(id, m.id) !== 'nodata')
+/** At least one period in which both estimates are available. */
+export const countable = (id: string) =>
+  PERIODS.some(
+    (p) => levelOf(id, `levels-${p}`) !== 'nodata' && levelOf(id, `changes-${p}`) !== 'nodata',
+  )
 
 /** Years without which the link's strength would be different. */
 export function decidingYears(id: string, methodId: MethodId) {
@@ -249,7 +389,7 @@ export function withoutEachYear(id: string, methodId: MethodId) {
   const m = method(methodId)
   return methodLink(id, methodId).points.map((p) => ({
     year: p.year,
-    link: linkOf(id, m.mode, m.period, p.year),
+    link: sampleFor(id, m.mode, m.period, { matched: true, skip: p.year }),
   }))
 }
 
@@ -279,15 +419,19 @@ export type OilPoint = {
 const KZT = byYear(indicator('kzt').series.KAZ)
 const KZT_CHANGES = yearOnYear(KZT, 'dlog')
 
-export const OIL_POINTS: OilPoint[] = Array.from({ length: 20 }, (_, i) => {
-  const year = 2006 + i
-  return {
-    year,
-    brent: BRENT.get(year)!,
-    kzt: KZT.get(year)!,
-    dBrent: BRENT_CHANGES.get(year),
-    dKzt: KZT_CHANGES.get(year),
-  }
+export const OIL_POINTS: OilPoint[] = kazYears('kzt').flatMap((year) => {
+  const oil = BRENT.get(year)
+  const kzt = KZT.get(year)
+  if (oil === undefined || kzt === undefined) return []
+  return [
+    {
+      year,
+      brent: oil,
+      kzt,
+      dBrent: year === STORY_YEARS.from ? undefined : BRENT_CHANGES.get(year),
+      dKzt: year === STORY_YEARS.from ? undefined : KZT_CHANGES.get(year),
+    },
+  ]
 })
 
 export function oilPoint(year: number) {

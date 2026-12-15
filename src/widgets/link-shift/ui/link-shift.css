@@ -1,6 +1,21 @@
 .ls {
   --ease: cubic-bezier(0.22, 0.7, 0.2, 1);
   width: 100%;
+  height: min(550px, 84vh);
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 900px) {
+  .ls {
+    height: min(436px, 51vh);
+  }
+}
+
+@media (max-height: 600px) and (max-width: 900px), (max-height: 380px) and (min-width: 901px) {
+  .ls {
+    overflow: auto;
+  }
 }
 
 .ls-legend {
@@ -45,6 +60,7 @@
 }
 
 .ls-plot {
+  flex: 1;
   position: relative;
 }
 
@@ -148,15 +164,41 @@
   text-overflow: ellipsis;
 }
 
-@media (max-width: 520px) {
-  .ls-legend {
-    font-size: 0.75rem;
-  }
+.ls-labels small {
+  display: block;
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+}
 
-  .ls-labels li {
-    gap: 4px;
-    font-size: 0.71875rem;
-  }
+.ls.is-compact .ls-legend {
+  font-size: 0.75rem;
+  gap: 2px 10px;
+  line-height: 1.15;
+}
+
+.ls.is-compact .ls-labels li {
+  gap: 4px;
+  font-size: 0.6875rem;
+  line-height: 1.1;
+}
+
+.ls.is-compact .ls-labels small {
+  font-size: 0.65625rem;
+}
+
+.ls.is-inline .ls-labels li > span {
+  display: flex;
+  flex: 1;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.65625rem;
+}
+
+.ls.is-inline .ls-labels small {
+  flex-shrink: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

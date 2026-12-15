@@ -1,11 +1,13 @@
 import {
   CARD_INDICATORS,
   INDICATOR_CHANNEL,
-  OIL_POINTS,
+  brentYears,
   kazYears,
   shortLabel,
   type ChannelId,
 } from '@/entities/resource-curse'
+
+import finance from '@/shared/data/finance.json'
 
 export type CoverageGroup = 'oil' | ChannelId | 'fund'
 
@@ -22,19 +24,14 @@ export type CoverageRow = {
 
 const CHANNELS: ChannelId[] = ['economy', 'tax', 'institutions']
 
-/**
- * What the story counts on, year by year: Brent, the fifteen indicators by
- * channel, and the National Fund's inflows and withdrawals. The fund's rows
- * are not in the data yet: the Ministry of Finance and the National Bank
- * publish them in reports, not as a series (docs/story-resource-curse.md).
- */
+/** Observations in the current release. Annual totals and monthly transfers are distinct. */
 export const COVERAGE_ROWS: CoverageRow[] = [
   {
     id: 'brent',
     label: 'Brent',
     short: 'Brent',
     group: 'oil',
-    years: OIL_POINTS.map((p) => p.year),
+    years: brentYears,
   },
   ...CHANNELS.flatMap((channel) =>
     CARD_INDICATORS.filter((i) => INDICATOR_CHANNEL[i.id] === channel).map((ind) => {
@@ -45,7 +42,7 @@ export const COVERAGE_ROWS: CoverageRow[] = [
         short: shortLabel(ind),
         group: channel,
         years,
-        missing: years.length ? undefined : 'ряда нет',
+        missing: years.length ? undefined : ind.id === 'pit' ? 'в хронологии' : 'мера не выбрана',
       }
     }),
   ),
@@ -54,15 +51,20 @@ export const COVERAGE_ROWS: CoverageRow[] = [
     label: 'Поступления в Нацфонд',
     short: 'В Нацфонд',
     group: 'fund',
-    years: [],
-    missing: 'в отчётах, ряд не собран',
+    years: Object.keys(finance.fund).map(Number),
   },
   {
-    id: 'fund-out',
-    label: 'Изъятия из Нацфонда',
-    short: 'Из Нацфонда',
+    id: 'fund-use',
+    label: 'Использование Нацфонда',
+    short: 'Использование',
     group: 'fund',
-    years: [],
-    missing: 'в отчётах, ряд не собран',
+    years: Object.keys(finance.fund).map(Number),
+  },
+  {
+    id: 'fund-monthly',
+    label: 'Трансферты по месяцам',
+    short: 'Трансферты',
+    group: 'fund',
+    years: finance.monthlyYears,
   },
 ]

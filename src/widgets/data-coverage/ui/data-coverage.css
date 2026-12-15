@@ -1,5 +1,24 @@
 .dc {
   width: 100%;
+  height: min(84svh, 595px);
+  display: flex;
+  flex-direction: column;
+}
+
+.dc-panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+@media (max-width: 900px) {
+  .dc {
+    height: min(50svh, 485px);
+  }
+  .dc-legend {
+    line-height: 1.15;
+  }
 }
 
 .dc-legend {
@@ -20,7 +39,7 @@
 }
 
 .dc-key.is-hidden {
-  opacity: 0;
+  display: none;
 }
 
 .dc-sw {

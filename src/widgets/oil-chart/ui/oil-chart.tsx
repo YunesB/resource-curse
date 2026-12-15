@@ -6,11 +6,13 @@ import {
   OIL_POINTS,
   RULE,
   STRENGTH_LABEL,
-  oilPoint,
+  formatAgreement,
+  formatReason,
+  pairYears,
   type Link,
   type OilPoint,
 } from '@/entities/resource-curse'
-import { formatNumber, formatSigned, plural } from '@/shared/lib/format'
+import { formatNumber, formatSigned } from '@/shared/lib/format'
 import { useSize } from '@/shared/lib/use-size'
 import { DESCRIBE, STATES, type OilChartState, type StateSpec } from '../model/states'
 import './oil-chart.css'
@@ -25,8 +27,6 @@ type OilChartProps = {
 }
 
 const READOUT_W = 260
-/** Above the plot the readout runs the chart's full width, so its header fits one line. */
-const READOUT_ABOVE = 184
 const PANEL_GAP = 64
 const LABELLED: Record<'levels' | 'changes', Set<number>> = {
   levels: new Set([2006, 2008, 2014, 2016, 2020, 2022, 2025]),
@@ -35,7 +35,7 @@ const LABELLED: Record<'levels' | 'changes', Set<number>> = {
 /** Yearly changes are log differences; the axes are labelled in plain percent. */
 const CHANGE_X_TICKS = [-0.4, -0.2, 0, 0.2, 0.5]
 const CHANGE_Y_TICKS = [0, 0.2, 0.4]
-const toLog = (pct: number) => Math.log(1 + pct)
+const toLog = (pct: number) => Math.log1p(pct)
 const pctLabel = (pct: number) =>
   pct === 0 ? '0' : `${pct > 0 ? '+' : '−'}${formatNumber(Math.abs(pct) * 100)}%`
 
@@ -46,21 +46,23 @@ const pathStyle = (d: string, opacity: number): CSSProperties =>
 
 function geometry(spec: StateSpec, W: number, H: number) {
   const narrow = W < 560
-  const m = { t: 40, r: narrow ? 16 : 24, b: 48, l: narrow ? 44 : 56 }
+  const short = H < 455
+  const time = spec.mode === 'time'
+  const m = { t: time ? 40 : 32, r: narrow ? 16 : 24, b: time ? 28 : 48, l: narrow ? 44 : 56 }
   // the scatters keep room for the link-strength readout: beside them when wide, above when narrow
-  const side = W >= 760
-  if (spec.mode !== 'time') {
+  const side = W >= 760 || (H < 285 && W >= 590)
+  if (!time) {
     if (side) m.r += READOUT_W + 28
-    else m.t += READOUT_ABOVE
+    else m.t += short ? 118 : 164
   }
   const x0 = m.l
   const x1 = W - m.r
   const y0 = m.t
   const y1 = H - m.b
   const split = y0 + (y1 - y0 - PANEL_GAP) * 0.42
-  const time = spec.mode === 'time'
   return {
     side,
+    short,
     x0,
     x1,
     y0,
@@ -73,6 +75,19 @@ function geometry(spec: StateSpec, W: number, H: number) {
     yKzt: scaleLinear([100, 550], time ? [y1, split + PANEL_GAP] : [y1, y0]),
     yChange: scaleLinear([toLog(-0.1), toLog(0.65)], [y1, y0]),
   }
+}
+
+// A missing observation breaks the trajectory instead of joining unrelated years.
+const runs: OilPoint[][] = []
+for (const point of OIL_POINTS) {
+  const last = runs.at(-1)
+  if (last && last[last.length - 1].year + 1 === point.year) last.push(point)
+  else runs.push([point])
+}
+
+function trajectory(x: (point: OilPoint) => number, y: (point: OilPoint) => number) {
+  const path = line<OilPoint>().x(x).y(y)
+  return runs.map((run) => path(run)).join('')
 }
 
 /**
@@ -129,19 +144,22 @@ export function OilChart({ state, markers = [] }: OilChartProps) {
     return [xChange(p.dBrent), yChange(p.dKzt)]
   }
 
-  const brentD = line<OilPoint>()
-    .x((p) => xTime(p.year))
-    .y((p) => yBrent(p.brent))(OIL_POINTS)!
-  const kztD = line<OilPoint>()
-    .x((p) => xTime(p.year))
-    .y((p) => yKzt(p.kzt))(OIL_POINTS)!
-  const trajD = line<OilPoint>()
-    .x((p) => xBrent(p.brent))
-    .y((p) => yKzt(p.kzt))(OIL_POINTS)!
+  const brentD = trajectory(
+    (p) => xTime(p.year),
+    (p) => yBrent(p.brent),
+  )
+  const kztD = trajectory(
+    (p) => xTime(p.year),
+    (p) => yKzt(p.kzt),
+  )
+  const trajD = trajectory(
+    (p) => xBrent(p.brent),
+    (p) => yKzt(p.kzt),
+  )
 
   const link: Link | null = spec.emph && mode !== 'time' ? KZT_LINKS[mode][spec.emph] : null
   let trendD = 'M0,0'
-  if (link) {
+  if (link && link.r !== null) {
     const xs = link.points.map((p) => p.x)
     const a = Math.min(...xs)
     const b = Math.max(...xs)
@@ -186,11 +204,15 @@ export function OilChart({ state, markers = [] }: OilChartProps) {
     </g>
   )
 
-  const kztTitle = mode === 'changes' ? 'Тенге за доллар: изменение за год' : 'Тенге за доллар'
+  const kztTitle = mode === 'changes' ? 'Изменение курса тенге к доллару' : 'Тенге за доллар'
   const hoverPos = hover ? place(hover) : null
 
   return (
-    <div ref={ref} className={`oil-chart${spec.dim ? ' is-dim' : ''}`} data-state={state}>
+    <div
+      ref={ref}
+      className={`oil-chart${spec.dim ? ' is-dim' : ''}${g.short ? ' is-short' : ''}`}
+      data-state={state}
+    >
       <svg className="oc-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={DESCRIBE[state]}>
         {yTicks([0, 40, 80, 120], yBrent, (v) => `$${v}`, showBrent)}
         {yTicks([200, 300, 400, 500], yKzt, (v) => formatNumber(v), showKzt && mode !== 'changes')}
@@ -228,7 +250,7 @@ export function OilChart({ state, markers = [] }: OilChartProps) {
           textAnchor="end"
           style={{ ...move(g.x1, g.y1 + 40), opacity: time ? 0 : 1 }}
         >
-          {mode === 'changes' ? 'Brent: изменение за год →' : 'Brent, $ за баррель →'}
+          {mode === 'changes' ? 'Изменение цены Brent за год →' : 'Brent, $ за баррель →'}
         </text>
 
         <g style={{ opacity: spec.markers ? 1 : 0 }} aria-hidden>
@@ -237,7 +259,7 @@ export function OilChart({ state, markers = [] }: OilChartProps) {
               <line className="oc-marker" y1={g.y0 - 6} y2={g.y1} />
               <text
                 className="oc-marker-label"
-                y={g.y0 - 12 - (m.row ?? 0) * 16}
+                y={g.y0 - 12 - (m.row ?? 0) * 14}
                 textAnchor={m.year >= 2024 ? 'end' : 'middle'}
               >
                 {m.label}
@@ -251,7 +273,7 @@ export function OilChart({ state, markers = [] }: OilChartProps) {
           d={trajD}
           style={pathStyle(trajD, mode === 'levels' ? (link ? 0.25 : 0.6) : 0)}
         />
-        <path className="oc-trend" d={trendD} style={{ opacity: link ? 1 : 0 }} />
+        <path className="oc-trend" d={trendD} style={{ opacity: link?.r != null ? 1 : 0 }} />
         <path
           ref={brentRef}
           className="oc-line oc-brent"
@@ -273,11 +295,18 @@ export function OilChart({ state, markers = [] }: OilChartProps) {
             .filter(Boolean)
             .join(' ')
           const [x, y] = at ?? [xChange(0), yChange(0)]
+          const labelLeft = x > g.x1 - 36
           return (
             <g key={p.year} className={cls} style={{ ...move(x, y), opacity: visible ? 1 : 0 }}>
               <circle className="v" style={{ r: time ? 2.5 : 6 } as CSSProperties} />
-              {!time && LABELLED[mode].has(p.year) && (
-                <text key={mode} className="oc-dot-label" x={9} y={-8}>
+              {!time && LABELLED[mode].has(p.year) && !(g.short && muted) && (
+                <text
+                  key={mode}
+                  className="oc-dot-label"
+                  x={labelLeft ? -9 : 9}
+                  y={-8}
+                  textAnchor={labelLeft ? 'end' : 'start'}
+                >
                   {p.year}
                 </text>
               )}
@@ -293,7 +322,8 @@ export function OilChart({ state, markers = [] }: OilChartProps) {
 
         <g key={state} aria-hidden>
           {spec.callouts?.map((c) => {
-            const p = oilPoint(c.year)
+            const p = OIL_POINTS.find((point) => point.year === c.year)
+            if (!p) return null
             const y = c.series === 'brent' ? yBrent(p.brent) : yKzt(p.kzt)
             const text =
               c.series === 'brent'
@@ -320,7 +350,7 @@ export function OilChart({ state, markers = [] }: OilChartProps) {
           key={state}
           link={link}
           width={g.side ? READOUT_W : Math.min(W, 420)}
-          style={{ left: g.side ? g.x1 + 28 : 0, top: g.side ? g.y0 : g.y0 - READOUT_ABOVE }}
+          style={{ left: g.side ? g.x1 + 28 : 0, top: g.side ? g.y0 : 4 }}
         />
       )}
 
@@ -360,7 +390,7 @@ function Readout({
   width: number
   style: CSSProperties
 }) {
-  if (!link || link.r === null || link.aligned === null || !link.strength) {
+  if (!link || link.r === null) {
     return (
       <div className="oc-readout" style={{ ...style, width }}>
         <div className="oc-readout-head">
@@ -368,26 +398,25 @@ function Readout({
           <span>коэффициент корреляции</span>
         </div>
         <p className="oc-readout-word">
-          Насколько точки ложатся на одну прямую: 0 — никак, ±1 — точно. Знак говорит, в какую
-          сторону наклон.
+          {link
+            ? `${link.label} · ${formatReason(link)}`
+            : 'Знак указывает направление связи. При |r| = 1 точки лежат на одной прямой. При r = 0 линейной связи нет.'}
         </p>
       </div>
     )
   }
-  const against = link.aligned < 0
-  const pos = Math.max(0, Math.min(1, link.aligned)) * 100
+  const pos = link.magnitude * 100
   return (
     <div className="oc-readout" style={{ ...style, width }}>
       <div className="oc-readout-head">
         <span className="oc-readout-r">r = {formatSigned(link.r)}</span>
         <span>
-          {link.label} · {link.points.length}{' '}
-          {link.mode === 'changes'
-            ? plural(link.points.length, 'изменение', 'изменения', 'изменений')
-            : plural(link.points.length, 'год', 'года', 'лет')}
+          {pairYears(link)} · n = {link.points.length}
         </span>
       </div>
-      <p className="oc-bar-cap">сила связи в ожидаемую сторону</p>
+      <p className="oc-bar-cap">
+        {STRENGTH_LABEL[link.strength]} · |r| = {formatNumber(link.magnitude, 2)}
+      </p>
       <div className="oc-bar" aria-hidden>
         <span className="b weak" style={{ width: `${RULE.moderate * 100}%` }} />
         <span className="b moderate" style={{ width: `${(RULE.strong - RULE.moderate) * 100}%` }} />
@@ -400,8 +429,9 @@ function Readout({
         <span style={{ left: `${RULE.strong * 100}%` }}>{formatNumber(RULE.strong, 1)}</span>
         <span style={{ left: '100%' }}>1</span>
       </div>
-      <p className="oc-readout-word">
-        {against ? 'знак против ожидаемого: связь слабая' : STRENGTH_LABEL[link.strength]}
+      <p className="oc-readout-word">{formatAgreement(link)}</p>
+      <p className="oc-method">
+        {link.mode === 'changes' ? 'Δ ln за год · шкалы в процентах' : 'Среднегодовые уровни'}
       </p>
     </div>
   )

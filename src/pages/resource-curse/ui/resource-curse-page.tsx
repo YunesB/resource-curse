@@ -23,6 +23,7 @@ import {
   chapterIndex,
   type BoardStep,
   type ChapterId,
+  type FiscalStep,
   type GovernanceStep,
   type MethodStep,
   type OpenStep,
@@ -30,29 +31,31 @@ import {
   type Step,
 } from '../model/chapters'
 import {
+  ALTERNATIVES_TABLE,
   BOARD_TABLE,
   COVERAGE_TABLE,
+  FISCAL_TABLE,
   GOVERNANCE_TABLE,
   METHOD_TABLE,
   OIL_TABLE,
   READ_TABLE,
   SHIFT_TABLE,
 } from '../model/tables'
+import { FiscalChart } from './fiscal-chart'
 import './resource-curse-page.css'
 
-/** Carried over from the former home page. */
 const PRINCIPLES = [
   {
-    title: 'Рамка',
-    text: 'Каждая история начинается с теории: голландская болезнь, рентное государство, конвергенция. Данные её подтверждают — или нет, и это тоже результат.',
+    title: 'Что измеряем',
+    text: 'Рост цены нефти, объём добычи и доля нефтяных доходов в бюджете отвечают на разные вопросы. Для каждого сравнения указываем единицы и период.',
   },
   {
-    title: 'Район, а не область',
-    text: 'Статистика есть по двумстам районам, а рисуют обычно двадцать регионов. Внутри одной области разница бывает больше, чем между областями.',
+    title: 'Где граница вывода',
+    text: 'Совместное движение двух рядов может объясняться курсом, инфляцией или внешним шоком. Причины требуют отдельной проверки.',
   },
   {
-    title: 'Открытая кухня',
-    text: 'Под каждым графиком — источник, таблица и CSV. Цифры пересчитываются скриптом из открытых данных, их можно проверить.',
+    title: 'Как перепроверить',
+    text: 'В таблицах под графиками видны годы и значения. Исходные ряды, пары для расчёта и проверки устойчивости можно скачать в CSV.',
   },
 ]
 
@@ -103,7 +106,12 @@ export function ResourceCursePage() {
     (s): s is GovernanceStep => s.chapter === 'questions' && s.graphic === 'governance',
   )
   const governanceState = stateOf(governanceSteps, active) as GovernanceState | null
-  const openSteps = STEPS.filter((s): s is OpenStep => s.chapter === 'open')
+  const fiscalSteps = STEPS.filter(
+    (s): s is FiscalStep => s.chapter === 'open' && s.graphic === 'finance',
+  )
+  const openSteps = STEPS.filter(
+    (s): s is OpenStep => s.chapter === 'open' && s.graphic === 'coverage',
+  )
   const coverageState = stateOf(openSteps, active) as CoverageState | null
 
   const renderSteps = (steps: Step[]) =>
@@ -127,7 +135,13 @@ export function ResourceCursePage() {
           <p className="eyebrow">Керн · экономика Казахстана в открытых данных</p>
           <h1 className="rc-title display">{STORY.title}</h1>
           <p className="rc-lede">{STORY.lede}</p>
-          <p className="rc-cue">Листайте вниз: шесть глав, и график меняется с каждым шагом.</p>
+          <p className="rc-cue">
+            Листайте вниз по шести главам или{' '}
+            <a className="link" href="#downloads">
+              перейдите к данным
+            </a>
+            .
+          </p>
         </div>
         <CoreSample />
       </section>
@@ -185,6 +199,7 @@ export function ResourceCursePage() {
           table={SHIFT_TABLE}
         >
           {renderSteps(shiftSteps)}
+          <ChartTable table={ALTERNATIVES_TABLE} />
         </Chapter>
 
         <Chapter
@@ -199,6 +214,15 @@ export function ResourceCursePage() {
 
         <Chapter
           id="open"
+          graphic={<FiscalChart state={stepOf(fiscalSteps, active)?.state ?? 'income'} />}
+          kind="board"
+          table={FISCAL_TABLE}
+        >
+          {renderSteps(fiscalSteps)}
+        </Chapter>
+        <Chapter
+          id="open"
+          part={2}
           graphic={<DataCoverage state={coverageState} />}
           kind="board"
           table={COVERAGE_TABLE}
@@ -223,11 +247,21 @@ export function ResourceCursePage() {
         </section>
       )}
 
-      <section id="works" className="rc-section">
-        <h2 className="rc-h2 display">Работы, на которые опираются главы</h2>
+      <section id="downloads" className="rc-section">
+        <h2 className="rc-h2 display">Данные и расчёты</h2>
         <p className="rc-section-lede">
-          Каждое утверждение на этой странице взято из опубликованной работы. Здесь они все, с
-          ссылками и тем, что именно мы из них берём.
+          В CSV с результатами выберите показатель (id), метод (mode), период (period) и раздел
+          (scope). В файле с парами найдите ту же комбинацию и посчитайте корреляцию Пирсона по
+          столбцам x и y. Пустой коэффициент означает, что оценка недоступна.
+        </p>
+        <Downloads />
+      </section>
+
+      <section id="works" className="rc-section">
+        <h2 className="rc-h2 display">Исследования и документы</h2>
+        <p className="rc-section-lede">
+          Ссылки ведут к работам, законам и отчётам, на которые опирается история. Корреляции,
+          сравнения периодов и долю Нацфонда в доходах бюджета рассчитал Керн.
         </p>
         <ol className="rc-works">
           {CITED.map((id) => {
@@ -257,8 +291,8 @@ export function ResourceCursePage() {
           })}
         </ol>
         <p className="rc-section-note">
-          Здесь {CITED.length} из {Object.keys(SOURCES).length} записей списка источников: на
-          остальные не опирается ни один шаг. Таблица целиком —{' '}
+          В тексте использовано {CITED.length} из {Object.keys(SOURCES).length} записей. Полный
+          список доступен в{' '}
           <a href="/data/resource-curse-sources.csv" className="link" download>
             CSV
           </a>
@@ -269,8 +303,7 @@ export function ResourceCursePage() {
       <section id="stories" className="rc-section">
         <h2 className="rc-h2 display">Дальше в Керне</h2>
         <p className="rc-section-lede">
-          Одна история — один вопрос и одна теория из опубликованных работ. Данные для них уже
-          найдены.
+          Вопросы для следующих историй и возможные источники данных.
         </p>
         <div className="mt-8">
           <StoryList />
@@ -294,8 +327,8 @@ export function ResourceCursePage() {
       <section id="data" className="rc-section">
         <h2 className="rc-h2 display">Откуда данные</h2>
         <p className="rc-section-lede">
-          Основу дают Талдау и World Bank: оба открыты, глубоки и обновляются сами. Остальное —
-          точечно, под конкретные истории.
+          Годовые ряды, отчёты и решения, использованные в этой истории. При обновлении сверяем даты
+          выпусков и пересчитываем результаты.
         </p>
         <div className="mt-8">
           <SourcesTable />
@@ -305,8 +338,8 @@ export function ResourceCursePage() {
   )
 }
 
-/** Story sections in the grid: one per chapter, three for chapter 5. */
-const SECTIONS = 8
+/** Chapter 5 has three graphics and chapter 6 has two. */
+const SECTIONS = 9
 
 function Chapter({
   id,
@@ -365,7 +398,11 @@ function StepCard({
       <p className="rc-step-text">{step.text}</p>
       {step.extra === 'figures' && <Figures />}
       {step.extra === 'events' && <Timeline />}
-      {step.extra === 'downloads' && <Downloads />}
+      {step.extra === 'downloads' && (
+        <a className="link mt-4" href="#downloads">
+          Скачать данные и расчёты
+        </a>
+      )}
       <RefsLine works={step.works} data={step.data} />
     </article>
   )

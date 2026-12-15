@@ -1,30 +1,42 @@
-"""FRED (fred.stlouisfed.org): daily series as CSV, open, no key."""
+"""Arithmetic means of observed daily Brent quotes for complete calendar years."""
 
 import csv
-import os
+import io
+import math
 import statistics
-import urllib.request
+from collections import defaultdict
+from datetime import date
 
-RAW_DIR = os.path.join(os.path.dirname(__file__), '..', '..', 'data', 'raw')
+CODE = 'DCOILBRENTEU'
+URL = f'https://fred.stlouisfed.org/graph/fredgraph.csv?id={CODE}'
+# In 2001 and 2002, FRED reports 194 non-missing quotes across 12 months.
+MIN_DAYS = 180
 
 
-def raw_path(series_id: str) -> str:
-    return os.path.join(RAW_DIR, f'fred_{series_id}.csv')
-
-
-def annual_mean(series_id: str) -> dict:
-    """{year: mean of the daily observations} — e.g. DCOILBRENTEU for Brent."""
-    os.makedirs(RAW_DIR, exist_ok=True)
-    path = raw_path(series_id)
-    if not os.path.exists(path):
-        print(f'  downloading fred {series_id} …')
-        url = f'https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}'
-        with urllib.request.urlopen(url, timeout=120) as resp, open(path, 'wb') as out:
-            out.write(resp.read())
-    by_year: dict = {}
-    with open(path, encoding='utf-8') as f:
-        for row in csv.DictReader(f):
-            value = row.get(series_id)
-            if value and value != '.':
-                by_year.setdefault(int(row['observation_date'][:4]), []).append(float(value))
-    return {year: statistics.mean(values) for year, values in by_year.items()}
+def annual_means(body, start, end):
+    rows = csv.DictReader(io.StringIO(body.decode('utf-8-sig')))
+    if rows.fieldnames != ['observation_date', CODE]:
+        raise ValueError('FRED: missing date or price column')
+    years = defaultdict(list)
+    seen, months = set(), defaultdict(set)
+    for row in rows:
+        day = date.fromisoformat(row['observation_date'])
+        if not start <= day.year <= end:
+            continue
+        if day in seen or None in row:
+            raise ValueError(f'FRED: duplicate date or extra field on {day}')
+        seen.add(day)
+        if row[CODE] in ('', '.'):
+            continue  # weekends and public holidays
+        price = float(row[CODE])
+        if not math.isfinite(price) or price <= 0:
+            raise ValueError(f'FRED: invalid price on {day}')
+        years[day.year].append(price)
+        months[day.year].add(day.month)
+    result = {}
+    for year in range(start, end + 1):
+        prices = years[year]
+        if len(months[year]) != 12 or len(prices) < MIN_DAYS:
+            raise ValueError(f'FRED: incomplete year {year} ({len(prices)} daily quotes)')
+        result[year] = round(statistics.mean(prices), 2), len(prices)
+    return result

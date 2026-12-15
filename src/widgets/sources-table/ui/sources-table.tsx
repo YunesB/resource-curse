@@ -13,10 +13,10 @@ export function SourcesTable() {
               Что даёт
             </th>
             <th scope="col" className="border-b border-rule py-2 pr-4 font-semibold">
-              Как скачать
+              Формат
             </th>
             <th scope="col" className="border-b border-rule py-2 font-semibold">
-              Доступ
+              Как собрали
             </th>
           </tr>
         </thead>

@@ -1,4 +1,4 @@
-export type SourceStatus = 'open' | 'partial' | 'closed'
+export type SourceStatus = 'series' | 'report'
 
 export type DataSource = {
   name: string
@@ -8,76 +8,73 @@ export type DataSource = {
   status: SourceStatus
 }
 
-/** Checked by script on 10.12.2026 — see docs/concept.md. */
 export const sources: DataSource[] = [
   {
-    name: 'Талдау',
-    url: 'https://taldau.stat.gov.kz',
-    gives:
-      'Почти вся официальная статистика, часто до района: зарплаты, доходы, бедность, цены, миграция',
-    access: 'JSON API без ключа',
-    status: 'open',
+    name: 'Всемирный банк · WDI',
+    url: 'https://databank.worldbank.org/source/world-development-indicators',
+    gives: 'Курс, ВВП, экспорт, цены, налоги и резервы',
+    access: 'API, база 2',
+    status: 'series',
   },
   {
-    name: 'World Bank',
-    url: 'https://data.worldbank.org/country/kazakhstan',
-    gives: 'Макроэкономика, курс, инфляция, бедность; индексы качества госуправления (WGI)',
-    access: 'JSON API без ключа',
-    status: 'open',
-  },
-  {
-    name: 'FRED',
+    name: 'FRED · EIA',
     url: 'https://fred.stlouisfed.org/series/DCOILBRENTEU',
-    gives: 'Цена Brent по дням и мировые ряды',
-    access: 'CSV без ключа',
-    status: 'open',
+    gives: 'Дневные котировки Brent для годового среднего',
+    access: 'CSV',
+    status: 'series',
   },
   {
-    name: 'Нацбанк РК',
-    url: 'https://nationalbank.kz',
-    gives: 'Курсы на любую дату; отчёты Нацфонда',
-    access: 'Курсы — XML; Нацфонд — файлы',
-    status: 'partial',
+    name: 'Всемирный банк · WGI',
+    url: 'https://www.worldbank.org/en/publication/worldwide-governance-indicators',
+    gives: 'Шесть оценок госуправления, стандартные ошибки и число источников',
+    access: 'API, база 3',
+    status: 'series',
   },
   {
-    name: 'Our World in Data',
-    url: 'https://ourworldindata.org',
-    gives: 'Нефть, энергетика, индекс человеческого развития',
-    access: 'CSV без ключа',
-    status: 'open',
+    name: 'Transparency International',
+    url: 'https://www.transparency.org/en/cpi/2025/index/kaz',
+    gives: 'Индекс восприятия коррупции, выпуск за 2025 год',
+    access: 'XLSX',
+    status: 'series',
   },
   {
-    name: 'World Inequality Database',
-    url: 'https://wid.world',
-    gives: 'Доли топ-10% и топ-1% в доходах и богатстве',
-    access: 'Архив целиком',
-    status: 'open',
+    name: 'Нацбанк',
+    url: 'https://nationalbank.kz/ru/news/national-fund-operations/rubrics/1992',
+    gives: 'Ежемесячные трансферты из Нацфонда',
+    access: 'Таблицы по месяцам',
+    status: 'report',
   },
   {
-    name: 'UN Comtrade',
-    url: 'https://comtradeplus.un.org',
-    gives: 'Торговля по странам и товарам',
-    access: 'Открытый предпросмотр; полный — по бесплатному ключу',
-    status: 'partial',
+    name: 'Минфин',
+    url: 'https://www.gov.kz/org/minfin/documents/details/1032986?lang=ru',
+    gives: 'Годовые отчёты Нацфонда и исполнение государственного бюджета',
+    access: 'PDF и электронные таблицы',
+    status: 'report',
   },
   {
-    name: 'ЦИК',
-    url: 'https://www.election.gov.kz',
-    gives: 'Итоги выборов по регионам',
-    access: 'HTML и PDF, нужен парсинг',
-    status: 'partial',
+    name: 'Высшая аудиторская палата',
+    url: 'https://www.gov.kz/api/v1/public/assets/2026/9/28/38ffd5139703ddf13a1214e6ef6c07faa16f378c57263f6c9508d0653571f7f9_original.12430847.pdf',
+    gives: 'Исполнение республиканского бюджета и налоги консолидированного бюджета',
+    access: 'Заключение за 2025 год',
+    status: 'report',
   },
   {
-    name: 'IMF, Energy Institute, EITI',
-    url: 'https://www.imf.org/external/datamapper',
-    gives: 'Прогнозы, мировая энергетика, платежи недропользователей',
-    access: 'Блокируют скрипты, только вручную',
-    status: 'closed',
+    name: 'Бюро национальной статистики',
+    url: 'https://stat.gov.kz/ru/industries/economy/foreign-market/publications/476016/',
+    gives: 'Структура экспорта и статистика добычи',
+    access: 'Годовые публикации',
+    status: 'report',
+  },
+  {
+    name: 'EITI',
+    url: 'https://eiti.org/board-decision/2025-43',
+    gives: 'Сроки раскрытия информации в добывающих отраслях',
+    access: 'Решения правления',
+    status: 'report',
   },
 ]
 
 export const STATUS_LABEL: Record<SourceStatus, { icon: string; text: string; color: string }> = {
-  open: { icon: '✓', text: 'Открыто', color: 'var(--ok)' },
-  partial: { icon: '◐', text: 'Частично', color: 'var(--warn)' },
-  closed: { icon: '✕', text: 'Вручную', color: 'var(--bad)' },
+  series: { icon: '↻', text: 'Загрузка скриптом', color: 'var(--tenge)' },
+  report: { icon: '•', text: 'Ручная сверка', color: 'var(--oil)' },
 }

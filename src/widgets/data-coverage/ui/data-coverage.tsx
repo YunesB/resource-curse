@@ -14,7 +14,7 @@ import './data-coverage.css'
 
 /**
  * periods: the two decades of yearly changes chapter 5 compares;
- * fund: the tax channel and the fund's missing series;
+ * fund: the tax channel and the fund series;
  * fragile: the years without which a link's strength would be different;
  * all: every series, nothing marked.
  */
@@ -52,7 +52,7 @@ function describe(row: CoverageRow, state: CoverageState | null) {
   let text = `${row.label}: ${years(row.years.length)}, ${first}–${last}`
   const deciding = DECIDING.get(row.id) ?? []
   if (state === 'fragile' && deciding.length) {
-    text += `; без ${deciding.join(', ')} сила связи другая`
+    text += `, категория меняется при исключении одной пары изменений за любой из годов ${deciding.join(', ')}`
   }
   return text
 }
@@ -62,15 +62,22 @@ function describe(row: CoverageRow, state: CoverageState | null) {
  * missing series are the limits of everything the story counts.
  */
 export function DataCoverage({ state }: { state: CoverageState | null }) {
-  const [ref, { width: W }] = useSize<HTMLDivElement>()
+  const [ref, { width: W, height: H }] = useSize<HTMLDivElement>()
   const width = W || 600
-  const compact = width < 520
+  const compact = width < 520 || H < 520
   const labelW = compact ? 96 : 206
   const countW = compact ? 22 : 40
-  const rowH = compact ? 12 : 17
-  const rowGap = compact ? 2 : 3
-  const headH = compact ? 17 : 24
-  const top = compact ? 22 : 28
+  const tight = H < 385
+  const rowGap = tight ? 1 : compact ? 2 : 3
+  const headH = tight ? 14 : compact ? 17 : 24
+  const groupGap = tight ? 2 : compact ? 4 : 6
+  const top = tight ? 18 : compact ? 22 : 28
+  const bottom = compact ? 16 : 22
+  const spaceForRows = H - 2 - top - bottom - (headH + groupGap) * Object.keys(GROUP_NAME).length
+  const rowH = Math.max(
+    10,
+    Math.min(compact ? 12 : 17, spaceForRows / COVERAGE_ROWS.length - rowGap),
+  )
   const x0 = labelW + 6
   const colW = (width - x0 - countW) / YEARS.length
   const gap = compact ? 1.5 : 2
@@ -84,7 +91,7 @@ export function DataCoverage({ state }: { state: CoverageState | null }) {
     let head: string | undefined
     let headY: number | undefined
     if (!prev || prev.group !== row.group) {
-      if (prev) y += compact ? 4 : 6
+      if (prev) y += groupGap
       if (GROUP_NAME[row.group]) {
         head = GROUP_NAME[row.group]
         headY = y
@@ -95,7 +102,7 @@ export function DataCoverage({ state }: { state: CoverageState | null }) {
     y += rowH + rowGap
   }
   const plotBottom = y
-  const height = plotBottom + (compact ? 18 : 22)
+  const height = plotBottom + bottom
 
   const lit = (row: CoverageRow) => {
     if (state === 'fund') return row.group === 'tax' || row.group === 'fund'
@@ -113,120 +120,122 @@ export function DataCoverage({ state }: { state: CoverageState | null }) {
           <i className="dc-sw" aria-hidden /> год с данными
         </span>
         <span className="dc-key">
-          <i className="dc-sw is-missing" aria-hidden /> ряда нет
+          <i className="dc-sw is-missing" aria-hidden /> нет ряда для расчёта
         </span>
         <span className={`dc-key${state === 'fragile' ? '' : ' is-hidden'}`}>
-          <i className="dc-sw is-deciding" aria-hidden /> без этого года сила связи другая
+          <i className="dc-sw is-deciding" aria-hidden /> без пары за год меняется категория
         </span>
       </p>
-      <div ref={ref} className="dc-plot" style={{ height }}>
-        <svg className="dc-svg" width={width} height={height} aria-hidden>
-          {/* the two decades of yearly changes */}
-          {WINDOWS.map((w) => (
-            <g
-              key={w.period}
-              className="dc-window"
-              style={{ opacity: showWindow(w.period) ? 1 : 0 }}
-            >
-              <rect
-                className="dc-window-band"
-                x={x(w.from) - gap / 2}
-                y={top - 6}
-                width={x(w.to) - x(w.from) + colW}
-                height={plotBottom - top + 6}
-                rx={3}
-              />
-              <path
-                className="dc-bracket"
-                d={`M${x(w.from)} ${top - 4}V${top - 9}H${x(w.to) + colW - gap}V${top - 4}`}
-              />
-              <text className="dc-window-label" x={(x(w.from) + x(w.to) + colW) / 2} y={top - 13}>
-                {compact ? years(w.n) : `${w.from}–${w.to} · ${years(w.n)}`}
-              </text>
-            </g>
-          ))}
+      <div ref={ref} className="dc-panel">
+        <div className="dc-plot" style={{ height }}>
+          <svg className="dc-svg" width={width} height={height} aria-hidden>
+            {/* the two decades of yearly changes */}
+            {WINDOWS.map((w) => (
+              <g
+                key={w.period}
+                className="dc-window"
+                style={{ opacity: showWindow(w.period) ? 1 : 0 }}
+              >
+                <rect
+                  className="dc-window-band"
+                  x={x(w.from) - gap / 2}
+                  y={top - 6}
+                  width={x(w.to) - x(w.from) + colW}
+                  height={plotBottom - top + 6}
+                  rx={3}
+                />
+                <path
+                  className="dc-bracket"
+                  d={`M${x(w.from)} ${top - 4}V${top - 9}H${x(w.to) + colW - gap}V${top - 4}`}
+                />
+                <text className="dc-window-label" x={(x(w.from) + x(w.to) + colW) / 2} y={top - 13}>
+                  {compact ? years(w.n) : `${w.from}–${w.to} · ${years(w.n)}`}
+                </text>
+              </g>
+            ))}
 
-          {rows.map((row) => (
-            <g key={row.id} className="dc-row" style={{ opacity: lit(row) ? 1 : 0.22 }}>
-              {row.missing ? (
-                <g>
-                  <rect
-                    className="dc-missing"
-                    x={x0}
-                    y={row.y + 0.5}
-                    width={colW * YEARS.length - gap}
-                    height={rowH - 1}
-                    rx={2}
-                  />
-                  <text className="dc-missing-text" x={x0 + 8} y={row.y + rowH / 2}>
-                    {row.missing}
-                  </text>
-                </g>
-              ) : (
-                row.years.map((year) => {
-                  const deciding =
-                    state === 'fragile' && (DECIDING.get(row.id) ?? []).includes(year)
-                  return (
+            {rows.map((row) => (
+              <g key={row.id} className="dc-row" style={{ opacity: lit(row) ? 1 : 0.22 }}>
+                {row.missing ? (
+                  <g>
                     <rect
-                      key={year}
-                      className={`dc-cell${row.group === 'oil' ? ' is-oil' : ''}${deciding ? ' is-deciding' : ''}`}
-                      x={x(year)}
-                      y={row.y}
-                      width={colW - gap}
-                      height={rowH}
-                      rx={compact ? 1.5 : 2}
+                      className="dc-missing"
+                      x={x0}
+                      y={row.y + 0.5}
+                      width={colW * YEARS.length - gap}
+                      height={rowH - 1}
+                      rx={2}
                     />
-                  )
-                })
-              )}
-              <text className="dc-count" x={width} y={row.y + rowH / 2}>
-                {row.missing ? '—' : row.years.length}
-              </text>
-            </g>
-          ))}
+                    <text className="dc-missing-text" x={x0 + 8} y={row.y + rowH / 2}>
+                      {row.missing}
+                    </text>
+                  </g>
+                ) : (
+                  row.years.map((year) => {
+                    const deciding =
+                      state === 'fragile' && (DECIDING.get(row.id) ?? []).includes(year)
+                    return (
+                      <rect
+                        key={year}
+                        className={`dc-cell${row.group === 'oil' ? ' is-oil' : ''}${deciding ? ' is-deciding' : ''}`}
+                        x={x(year)}
+                        y={row.y}
+                        width={colW - gap}
+                        height={rowH}
+                        rx={compact ? 1.5 : 2}
+                      />
+                    )
+                  })
+                )}
+                <text className="dc-count" x={width} y={row.y + rowH / 2}>
+                  {row.missing ? '—' : row.years.length}
+                </text>
+              </g>
+            ))}
 
-          <text className="dc-count is-head" x={width} y={top - 13}>
-            лет
-          </text>
-          {ticks.map((t) => (
-            <text key={t} className="dc-tick" x={x(t) + (colW - gap) / 2} y={plotBottom + 12}>
-              {t}
+            <text className="dc-count is-head" x={width} y={top - 13}>
+              лет
             </text>
-          ))}
-        </svg>
+            {ticks.map((t) => (
+              <text key={t} className="dc-tick" x={x(t) + (colW - gap) / 2} y={plotBottom + 12}>
+                {t}
+              </text>
+            ))}
+          </svg>
 
-        {rows
-          .filter((row) => row.head)
-          .map((row) => (
-            <p
-              key={`head-${row.group}`}
-              className="dc-head"
-              style={{ top: row.headY, height: headH, opacity: lit(row) ? 1 : 0.22 }}
-              aria-hidden
-            >
-              {row.group !== 'fund' && row.group !== 'oil' && (
-                <ChannelMark channel={row.group} size={compact ? 8 : 10} />
-              )}
-              {row.head}
-            </p>
-          ))}
+          {rows
+            .filter((row) => row.head)
+            .map((row) => (
+              <p
+                key={`head-${row.group}`}
+                className="dc-head"
+                style={{ top: row.headY, height: headH, opacity: lit(row) ? 1 : 0.22 }}
+                aria-hidden
+              >
+                {row.group !== 'fund' && row.group !== 'oil' && (
+                  <ChannelMark channel={row.group} size={compact ? 8 : 10} />
+                )}
+                {row.head}
+              </p>
+            ))}
 
-        <ul className="dc-labels" aria-label="Какие годы есть у каждого ряда">
-          {rows.map((row) => (
-            <li
-              key={row.id}
-              style={{
-                top: row.y,
-                height: rowH,
-                width: labelW,
-                opacity: lit(row) ? 1 : 0.22,
-              }}
-              aria-label={describe(row, state)}
-            >
-              <span aria-hidden>{compact ? row.short : row.label}</span>
-            </li>
-          ))}
-        </ul>
+          <ul className="dc-labels" aria-label="Какие годы есть у каждого ряда">
+            {rows.map((row) => (
+              <li
+                key={row.id}
+                style={{
+                  top: row.y,
+                  height: rowH,
+                  width: labelW,
+                  opacity: lit(row) ? 1 : 0.22,
+                }}
+                aria-label={describe(row, state)}
+              >
+                <span aria-hidden>{compact ? row.short : row.label}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </div>
   )

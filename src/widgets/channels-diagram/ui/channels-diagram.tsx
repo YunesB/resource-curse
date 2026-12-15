@@ -8,18 +8,19 @@ const ORDER: ChannelsState[] = ['curse', 'counter', 'economy', 'tax', 'instituti
 const CHANNELS: { id: ChannelId; mechanism: string; cite: string }[] = [
   {
     id: 'economy',
-    mechanism: 'Валюта крепнет, несырьевым отраслям тяжелее; курс следует за ценой сырья',
+    mechanism: 'Реальное укрепление валюты может осложнить конкуренцию другим экспортёрам.',
     cite: 'Corden & Neary 1982 · Chen & Rogoff 2003',
   },
   {
     id: 'tax',
-    mechanism: 'Бюджет наполняют недра, а не налоги — гражданам труднее спросить с власти',
-    cite: 'Ross 2001',
+    mechanism:
+      'Если бюджет меньше зависит от налогов граждан, их влияние на власть может ослабнуть.',
+    cite: 'Ross 2001 · Haber & Menaldo 2011',
   },
   {
     id: 'institutions',
-    mechanism: 'Выгоднее делить ренту, чем производить; растёт коррупция',
-    cite: 'Arezki & Brückner 2011 · Mehlum и др. 2006',
+    mechanism: 'Правила влияют на выбор между вложениями в производство и борьбой за ренту.',
+    cite: 'Mehlum и др. 2006 · Arezki & Brückner 2011',
   },
 ]
 
@@ -30,7 +31,7 @@ const CHANNELS: { id: ChannelId; mechanism: string; cite: string }[] = [
 export function ChannelsDiagram({ state }: { state: ChannelsState | null }) {
   const at = state ? ORDER.indexOf(state) : -1
   const split = at >= 1
-  const decided = at >= ORDER.indexOf('institutions')
+  const institutions = at >= ORDER.indexOf('institutions')
 
   return (
     <div className="cd" data-state={state ?? 'none'}>
@@ -39,7 +40,7 @@ export function ChannelsDiagram({ state }: { state: ChannelsState | null }) {
         <span className="cd-oil-sub">рента от недр</span>
       </div>
 
-      <ol className="cd-channels">
+      <ol className="cd-channels" aria-label="Три гипотезы">
         {CHANNELS.map((c, i) => {
           const reached = at >= 2 + i
           const current = state === c.id || state === 'all'
@@ -52,7 +53,9 @@ export function ChannelsDiagram({ state }: { state: ChannelsState | null }) {
               <span className="cd-branch" />
               <div className="cd-card">
                 <p className="cd-name">
-                  <ChannelMark channel={c.id} size={13} />
+                  <span aria-hidden>
+                    <ChannelMark channel={c.id} size={13} />
+                  </span>
                   {CHANNEL_NAME[c.id]}
                 </p>
                 <p className="cd-mech">{c.mechanism}</p>
@@ -65,16 +68,16 @@ export function ChannelsDiagram({ state }: { state: ChannelsState | null }) {
 
       <div className={`cd-outcome${split ? ' is-split' : ''}`}>
         <p className="cd-decides" aria-hidden={!split}>
-          {decided ? 'Исход решают институты · Mehlum и др. 2006' : 'Что решает исход?'}
+          {institutions ? 'Одно из условий — качество институтов' : 'От чего зависит результат?'}
         </p>
         <div className="cd-outs">
           <div className="cd-out is-curse">
-            <b>Проклятие</b>
-            <span>медленнее рост, хуже управление, реже демократия</span>
+            <b>Риск</b>
+            <span>Более медленный рост</span>
           </div>
           <div className="cd-out is-blessing" aria-hidden={!split}>
-            <b>Благословение</b>
-            <span>Норвегия, Ботсвана</span>
+            <b>Возможность</b>
+            <span>Более быстрый рост</span>
           </div>
         </div>
       </div>

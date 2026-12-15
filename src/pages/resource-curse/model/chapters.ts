@@ -1,30 +1,27 @@
 import {
   CARD_INDICATORS,
   EVENTS,
-  RANGES,
-  SOURCES,
-  GOVERNANCE_PAIRS,
-  INDICATOR_CHANNEL,
+  GOVERNANCE_YEARS,
   KZT_LINKS,
-  STRENGTH_LABEL,
+  RULE,
   countable,
   decidingYears,
   indicator,
   kazSeries,
-  kazYears,
-  levelOf,
-  method,
   methodLink,
   movesWithMethod,
   oilPoint,
+  pairYears,
+  rateLink,
+  splitLinks,
   withoutEachYear,
-  type ChannelId,
   type DataRef,
-  type Indicator,
-  type Level,
+  type Link,
   type MethodId,
 } from '@/entities/resource-curse'
-import { formatNumber, formatSigned, plural } from '@/shared/lib/format'
+import finance from '@/shared/data/finance.json'
+import { formatShare, formatNumber as fmt, formatSigned as signed } from '@/shared/lib/format'
+import type { FiscalState } from './finance'
 import type { ChannelsState } from '@/widgets/channels-diagram'
 import type { CoverageState } from '@/widgets/data-coverage'
 import type { GovernanceState } from '@/widgets/governance-slopes'
@@ -36,19 +33,38 @@ export type ChapterId = 'problem' | 'theory' | 'indicators' | 'read' | 'question
 
 export type Chapter = { id: ChapterId; name: string; question: string; ready: boolean }
 
-/** The six chapters of the approved scenario (docs/redesign.md); `ready` ones are on the page. */
 export const CHAPTERS: Chapter[] = [
-  { id: 'problem', name: 'Проблема', question: 'Почему нефть касается каждого', ready: true },
-  { id: 'theory', name: 'Теория', question: 'Что такое ресурсное проклятие', ready: true },
-  { id: 'indicators', name: 'Что смотрим', question: '15 показателей и почему они', ready: true },
-  { id: 'read', name: 'Как читать', question: 'Что значит «связь с нефтью»', ready: true },
-  { id: 'questions', name: 'Три вопроса', question: 'Что мы пытаемся понять', ready: true },
-  { id: 'open', name: 'Что открыто', question: 'Чего мы пока не знаем', ready: true },
+  {
+    id: 'problem',
+    name: 'Нефть и тенге',
+    question: 'Что произошло в 2014–2016 годах?',
+    ready: true,
+  },
+  { id: 'theory', name: 'Теория', question: 'Как нефть может влиять на развитие?', ready: true },
+  { id: 'indicators', name: 'Показатели', question: 'Что можно измерить?', ready: true },
+  { id: 'read', name: 'Как читать', question: 'Что означает связь с нефтью?', ready: true },
+  {
+    id: 'questions',
+    name: 'Три вопроса',
+    question: 'Что изменилось после 2016 года?',
+    ready: true,
+  },
+  { id: 'open', name: 'Бюджет', question: 'Сколько денег поступает из Нацфонда?', ready: true },
 ]
+export const chapterIndex = (id: ChapterId) => CHAPTERS.findIndex((c) => c.id === id)
+function growth(id: string, start: number, end: number, feminine = false) {
+  const series = kazSeries(id)
+  const delta = series[end] / series[start] - 1
+  if (!Number.isFinite(delta)) throw new Error(`Missing comparison: ${id} ${start}–${end}`)
+  if (delta === 0) return feminine ? 'не изменилась' : 'не изменился'
+  const direction =
+    delta > 0 ? (feminine ? 'выросла' : 'вырос') : feminine ? 'снизилась' : 'снизился'
+  return `${direction} на ${formatShare(Math.abs(delta), 1)}`
+}
 
 export const STORY = {
-  title: 'Ресурсное проклятие: диагноз через десять лет',
-  lede: 'Страны, богатые нефтью, часто растут медленнее и управляются хуже, чем страны без неё. Смотрим, как это выглядит на открытых данных Казахстана, и под каждым шагом ставим работу, на которой он держится.',
+  title: 'Нефть, тенге и бюджет',
+  lede: `С 2014 по 2016 год нефть подешевела больше чем вдвое. За те же два года ВВП Казахстана в текущих долларах ${growth('gdp', 2014, 2016)}, а в постоянных ценах ${growth('realgdp', 2014, 2016)}. Что это говорит о зависимости страны от нефти и как она менялась дальше?`,
 }
 
 type StepBase = {
@@ -84,524 +100,479 @@ export type GovernanceStep = StepBase & {
   state: GovernanceState
 }
 export type QuestionStep = MethodStep | ShiftStep | GovernanceStep
-export type OpenStep = StepBase & { chapter: 'open'; state: CoverageState }
-export type Step = OilStep | TheoryStep | BoardStep | ReadStep | QuestionStep | OpenStep
+export type FiscalStep = StepBase & { chapter: 'open'; graphic: 'finance'; state: FiscalState }
+export type OpenStep = StepBase & { chapter: 'open'; graphic: 'coverage'; state: CoverageState }
+export type Step =
+  OilStep | TheoryStep | BoardStep | ReadStep | QuestionStep | FiscalStep | OpenStep
 
-const DATA = {
-  brent: {
-    provider: 'FRED',
-    label: 'Brent',
-    url: 'https://fred.stlouisfed.org/series/DCOILBRENTEU',
-  },
-  kzt: {
+function wdi(id: string, label: string): DataRef {
+  return {
     provider: 'Всемирный банк',
-    label: 'курс',
-    url: 'https://data.worldbank.org/indicator/PA.NUS.FCRF?locations=KZ',
-  },
-  fuel: {
-    provider: 'Всемирный банк',
-    label: 'экспорт топлива',
-    url: 'https://data.worldbank.org/indicator/TX.VAL.FUEL.ZS.UN?locations=KZ',
-  },
-  manuf: {
-    provider: 'Всемирный банк',
-    label: 'обработка',
-    url: 'https://data.worldbank.org/indicator/NV.IND.MANF.ZS?locations=KZ',
-  },
-} satisfies Record<string, DataRef>
+    label,
+    url: `https://data.worldbank.org/indicator/${indicator(id).code}?locations=KZ`,
+  }
+}
 
-const b2014 = oilPoint(2014).brent
-const b2016 = oilPoint(2016).brent
-const k2013 = oilPoint(2013).kzt
-const k2016 = oilPoint(2016).kzt
+const brent = {
+  provider: 'FRED',
+  label: 'Brent',
+  url: 'https://fred.stlouisfed.org/series/DCOILBRENTEU',
+}
+const kzt = wdi('kzt', 'курс')
+const current = wdi('gdp', 'ВВП в долларах')
+const real = wdi('realgdp', 'реальный ВВП')
+const trade = wdi('exp', 'экспорт')
+const { fund, revenue, balance, consolidated, state } = finance
+const last = fund[2025]
+const budget = revenue[2025]
+const deficit = balance[2025]
+const { kzt: k13 } = oilPoint(2013)
+const { kzt: k16 } = oilPoint(2016)
 const fuel = kazSeries('fuel')
 const manuf = kazSeries('manuf')
+const pct = (v: number, digits = 1) => `${fmt(v, digits)}%`
+const trln = (v: number, digits = 3) => `${fmt(v / 1000, digits)} трлн ₸`
 
 export const FIGURES = [
   {
-    value: `${formatNumber(fuel[2025])}%`,
-    text: 'товарного экспорта в 2025 году — топливо',
-    sub: `в 2014-м было ${formatNumber(fuel[2014])}%`,
+    value: pct(fuel[2025]),
+    text: 'товарного экспорта в 2025 году пришлось на топливо',
+    sub: `в 2014 году — ${pct(fuel[2014])}`,
     src: 'Всемирный банк',
   },
   {
-    value: `×${formatNumber(k2016 / k2013, 2)}`,
-    text: 'подорожал доллар в тенге с 2013 по 2016 год',
-    sub: `${formatNumber(k2013)} → ${formatNumber(k2016)} ₸`,
+    value: `×${fmt(k16 / k13, 2)}`,
+    text: 'так изменился курс доллара с 2013 по 2016 год',
+    sub: `${fmt(k13)} → ${fmt(k16)} ₸`,
     src: 'Всемирный банк',
   },
   {
-    value: `${formatNumber(manuf[2025], 1)}%`,
-    text: 'ВВП дают обрабатывающие отрасли',
-    sub: `в 2006-м было ${formatNumber(manuf[2006], 1)}%, почти не сдвинулось`,
+    value: pct(manuf[2025]),
+    text: 'ВВП дала обработка в 2025 году',
+    sub: `в 2006 году — ${pct(manuf[2006])}`,
     src: 'Всемирный банк',
   },
   {
-    value: '> 8%',
-    text: 'ВВП — дефицит бюджета без нефти',
-    sub: 'его закрывают переводы из Нацфонда',
-    src: 'МВФ, 2025',
+    value: pct(budget.fund_share_pct),
+    text: 'доходов республиканского бюджета пришло из Нацфонда в 2025 году',
+    sub: `в 2024 году — ${pct(revenue[2024].fund_share_pct)}`,
+    src: 'расчёт по ВАП и Минфину',
   },
 ]
 
-/** Events of 2016–2026, from the timeline in the data; the chart marks the years it covers. */
 export const TIMELINE = EVENTS
 export const MARKERS: ChartMarker[] = [
   { year: 2016, label: 'Кашаган' },
   { year: 2022, label: 'Протесты' },
-  { year: 2025, label: 'Рекорд добычи', row: 1 },
+  { year: 2025, label: 'Добыча', row: 1 },
 ]
 
-/* ---------- helpers for chapter 5, used by STEPS below ---------- */
-
-const DATA_WDI: DataRef = {
-  provider: 'Всемирный банк',
-  label: 'WDI',
-  url: 'https://databank.worldbank.org/source/world-development-indicators',
-}
-const DATA_WGI: DataRef = {
-  provider: 'Всемирный банк',
-  label: 'индикаторы госуправления',
-  url: 'https://www.worldbank.org/en/publication/worldwide-governance-indicators',
-}
-
-/** How an indicator is named inside a sentence. */
-const IN_TEXT: Record<string, string> = { gdppc: 'ВВП на душу' }
-
-function named(ind: Indicator) {
-  const label = IN_TEXT[ind.id] ?? ind.label
-  // «Рост ВВП» → «рост ВВП», but «ВВП» stays
-  return label[1] === label[1].toLowerCase() ? label[0].toLowerCase() + label.slice(1) : label
-}
-
-/** «a», «a и b», «a, b и c» */
-function list(items: string[]) {
-  return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} и ${items.at(-1)}`
-}
-
-/** «у 6 показателей», «у 1 показателя» */
-const of = (k: number) => `${k} ${plural(k, 'показателя', 'показателей', 'показателей')}`
-
-const LEVEL_WORD: Record<Level, string> = {
-  strong: 'сильная',
-  moderate: 'умеренная',
-  weak: 'слабая',
-  nodata: 'нет данных',
-}
+const cards = CARD_INDICATORS
+const counted = cards.filter((i) => countable(i.id))
+const arrows = cards.filter((i) => i.signSupport === 'indirect')
+const rows = SHIFT_ROWS
+const weaker = rows.filter((row) => row.after.magnitude < row.before.magnitude)
+const latest = GOVERNANCE_YEARS[2]
+const voice = indicator('wgi_va')
+const va = voice.series.KAZ
+const vaRange = voice.intervals!.KAZ[latest]
+const L = KZT_LINKS
+const r = (link: Link, digits = 2) => (link.r === null ? 'нет оценки' : signed(link.r, digits))
+const coeff = (id: string, m: MethodId = 'changes-p2', digits = 2) => r(methodLink(id, m), digits)
+const before = (id: string) => coeff(id, 'changes-p1')
+const after = (id: string) => coeff(id)
+const expYears = pairYears(methodLink('exp', 'changes-p2'))
+const fragile = counted.filter((i) => decidingYears(i.id, 'changes-p2').length)
+const omitted = withoutEachYear('imp', 'changes-p2').find((d) => d.year === 2020)
+const boundaries = Array.from({ length: 7 }, (_, i) => 2013 + i)
+const balanced = cards
+  .map((i) => boundaries.map((y) => splitLinks(i.id, y)))
+  .filter((series) => series.every(({ before, after }) => before.r !== null && after.r !== null))
+const reducedAt = (year: number) =>
+  balanced.filter((series) => {
+    const { before, after } = series[year - 2013]
+    return before.magnitude! > after.magnitude!
+  }).length
 
 export const STEPS: Step[] = [
   {
     id: 'brent',
     chapter: 'problem',
     state: 'brent',
-    title: 'Нефть дорожает и дешевеет в разы',
-    text: `В 2014 году баррель Brent стоил в среднем $${formatNumber(b2014)}, в 2016-м — $${formatNumber(b2016)}. Для страны, где топливо — больше половины экспорта, это не биржевая новость.`,
-    data: [DATA.brent],
+    title: 'Баррель потерял больше половины цены',
+    text: `В 2014 году баррель Brent в среднем стоил ${fmt(oilPoint(2014).brent, 1)} доллара, в 2016-м — ${fmt(oilPoint(2016).brent, 1)}. За это время стоимость казахстанского экспорта товаров и услуг в долларах ${growth('exp', 2014, 2016, true)}. При этом реальный ВВП к концу периода был выше, чем в 2014-м.`,
+    data: [brent, trade, current, real],
   },
   {
     id: 'kzt',
     chapter: 'problem',
     state: 'kzt',
-    title: 'Вслед за нефтью дешевеет тенге',
-    text: `С 2013 по 2016 год доллар подорожал со ${formatNumber(k2013)} до ${formatNumber(k2016)} тенге. В августе 2015 года Нацбанк перестал удерживать курс, и цены в магазинах пошли вслед за долларом.`,
-    works: ['chen_rogoff2003', 'nbk2015q4'],
-    data: [DATA.brent, DATA.kzt],
+    title: 'Сколько стоил доллар',
+    text: `С 2013 по 2016 год средний курс вырос с ${fmt(k13)} до ${fmt(k16)} тенге за доллар. 20 августа 2015 года Казахстан перешёл к плавающему курсу. В четвёртом квартале цены выросли на 10,4%. По этой цифре нельзя определить, какая часть подорожания вызвана изменением курса.`,
+    works: ['nbk_float2015', 'nbk2015q4'],
+    data: [brent, kzt],
   },
   {
     id: 'figures',
     chapter: 'problem',
     state: 'figures',
-    title: 'Нефть доходит до каждого кошелька',
-    text: 'Через курс, цены и бюджет. Четыре цифры о том, насколько экономика от неё зависит.',
+    title: 'Какая часть экономики связана с нефтью?',
+    text: 'Всемирный банк объединяет в экспорте топлива нефть, газ и другие виды топлива. По данным Бюро национальной статистики, на сырую нефть и сырые нефтепродукты из битуминозных минералов в 2025 году пришлось 50,5% товарного экспорта.',
+    works: ['wdi_fuel', 'stat_oil2025', 'vap2025', 'fund2024', 'fund2025'],
+    data: [wdi('fuel', 'топливо'), wdi('manuf', 'обработка'), kzt],
     extra: 'figures',
-    works: ['wdi_fuel', 'imf2025_art4'],
-    data: [DATA.fuel, DATA.manuf, DATA.kzt],
   },
   {
     id: 'events',
     chapter: 'problem',
     state: 'events',
-    title: 'Десять лет спустя',
-    text: 'В 2014–2016 годах нефть подешевела больше чем вдвое, экспортная выручка упала почти вдвое, тенге отпустили в свободное плавание. Тогда и заговорили, что рост пятнадцати лет держался на дорогой нефти, а от сырья экономику так и не увели. С тех пор нефть успела подешеветь и подорожать ещё дважды, а бюджет всё сильнее опирается на Нацфонд. Эта история продолжает тот разговор на данных десяти лет: есть ли у Казахстана признаки ресурсного проклятия.',
+    title: 'Что происходило дальше',
+    text: 'Для сравнения выбрали 2016 год, когда среднегодовая цена Brent достигла локального минимума. Это условная граница. В расчёты входят данные до конца 2025 года, изменения налогов с января 2026-го приведены для контекста.',
     extra: 'events',
-    works: ['wb_kz2015', 'stronski2016', 'nbk2015q4'],
+    works: ['tax_vat2026', 'tax_pit2026'],
   },
   {
     id: 'curse',
     chapter: 'theory',
     state: 'curse',
-    title: 'Богатство, от которого беднеют',
-    text: 'Термин «ресурсное проклятие» ввёл экономист Ричард Ауты в 1993 году: страны, богатые минералами, развивались хуже стран, бедных ресурсами. Сакс и Уорнер показали то же на цифрах: страны с большой долей сырья в экспорте 1971 года росли медленнее следующие двадцать лет, даже с поправкой на другие причины роста.',
+    title: 'Откуда взялось «ресурсное проклятие»',
+    text: 'Почему некоторые страны с богатыми недрами растут медленно? В работе Сакса и Уорнера страны, у которых сырьевой экспорт составлял бо́льшую долю ВВП в 1971 году, в среднем росли медленнее в 1971–1989 годах. Исследователи измеряли зависимость от экспорта. Запасы под землёй — другой показатель.',
     works: ['auty1993', 'sachs_warner1995'],
   },
   {
     id: 'counter',
     chapter: 'theory',
     state: 'counter',
-    title: 'Но не везде',
-    text: 'Норвегия, Ботсвана, Канада и Австралия богаты ресурсами и при этом растут быстро. Значит, нефть не приговор сама по себе: важно, через что она действует на страну.',
-    works: ['mehlum2006'],
+    title: 'Насколько общий этот результат?',
+    text: 'Авторы метаанализа сопоставили 605 оценок из 43 исследований. После поправок на различия методов и возможный отбор публикаций осталось мало оснований считать отрицательный эффект универсальным. Годовые колебания в одной стране отвечают на более узкий вопрос.',
+    works: ['havranek2016', 'mehlum2006'],
   },
   {
     id: 'economy',
     chapter: 'theory',
     state: 'economy',
-    title: 'Первый путь — через экономику',
-    text: 'Деньги бума поднимают спрос, цены на местные услуги и зарплаты. Заводам, которые продают на экспорт, становится дороже работать, и обрабатывающая промышленность сжимается. Это называют голландской болезнью. А курс сырьевой страны следует за ценой на её сырьё.',
-    works: ['corden_neary1982', 'chen_rogoff2003'],
+    title: 'Могут ли заводы потерять покупателей?',
+    text: `При сырьевом буме растёт спрос на местные услуги. Зарплаты и издержки могут вырасти, а экспортёры других товаров — потерять конкурентоспособность. Это один из механизмов голландской болезни. В Казахстане за 1996–2005 годы убедительного ущерба для несырьевой обработки исследователи не нашли. С 2014 по 2016 год реальная добавленная стоимость всей обработки ${growth('realmanuf', 2014, 2016, true)}.`,
+    works: ['corden_neary1982', 'egert_leonard2007', 'imf_kaz2013'],
+    data: [wdi('realmanuf', 'обработка в постоянных ценах')],
   },
   {
     id: 'tax',
     chapter: 'theory',
     state: 'tax',
-    title: 'Второй — через налоги',
-    text: 'Когда бюджет наполняют недра, государство меньше зависит от налогов граждан, а граждане меньше спрашивают с власти. Росс нашёл, что нефтяной экспорт мешает демократии, сильнее всего в бедных странах.',
-    works: ['ross2001'],
+    title: 'От кого зависит бюджет?',
+    text: 'Если государство получает доходы от добычи, ему может быть проще обходиться без налогов граждан. По гипотезе Росса это ослабляет требования к власти отчитываться. Исторические исследования оспаривают универсальность такого эффекта. Сначала проверим, какие деньги действительно поступают в бюджет.',
+    works: ['ross2001', 'haber_menaldo2011', 'bornhorst2009'],
   },
   {
     id: 'institutions',
     chapter: 'theory',
     state: 'institutions',
-    title: 'Третий — через институты',
-    text: 'Рента выгоднее производства, если её можно поделить. Рост нефтяной ренты усиливает коррупцию там, где велика доля государства в добыче. Проклятие наступает при институтах, выгодных захватчикам ренты; при институтах, выгодных производителям, ресурсы помогают.',
-    works: ['arezki_bruckner2011', 'mehlum2006'],
+    title: 'Кто распоряжается доходами?',
+    text: 'Правила распределения доходов влияют на то, что выгоднее бизнесу — расширять производство или добиваться доступа к ренте. Чтобы увидеть, как действуют правила, можно проверить сроки отчётности и сопоставить утверждённые расходы с исполнением.',
+    works: ['mehlum2006', 'eiti_delay', 'budget2025', 'vap2025'],
   },
   {
     id: 'all',
     chapter: 'theory',
     state: 'all',
-    title: 'Три пути — три группы показателей',
-    text: 'Для каждого пути в работах есть показатели и ожидаемое направление: в какую сторону они должны двигаться, если проклятие работает. Следующая глава о том, какие это показатели.',
+    title: 'Что проверяем в Казахстане',
+    text: 'Сопоставим годовые изменения цены Brent и курса, сравним динамику показателей управления и проследим, как средства Нацфонда попадают в бюджет. Каждая из этих проверок освещает лишь часть механизма.',
   },
-  ...boardSteps(),
-  ...readSteps(),
-  ...methodSteps(),
-  ...shiftSteps(),
-  ...governanceSteps(),
-  ...openSteps(),
+  {
+    id: 'pile',
+    chapter: 'indicators',
+    state: 'pile',
+    title: `${cards.length} показателей, ${counted.length} рядов для расчёта`,
+    text: 'По региональным зарплатам ещё нужно определить меру разрыва и согласовать границы регионов. Изменение шкалы индивидуального подоходного налога (ИПН) отмечено в хронологии. Поступления от этого налога разберём отдельно.',
+    works: ['tax_pit2026', 'state_budget2025'],
+  },
+  {
+    id: 'channels',
+    chapter: 'indicators',
+    state: 'channels',
+    title: 'Что стоит за названиями',
+    text: `Военные расходы относятся к бюджету. Индекс восприятия коррупции (ИВК) измеряет представления о коррупции в госсекторе. Чем выше балл, тем меньше воспринимаемая коррупция. По данным Transparency International, Казахстан получил ${kazSeries('cpi')[2024]} баллов в 2024 году и ${kazSeries('cpi')[2025]} в 2025-м.`,
+    works: ['ti2025', 'cotet_tsui2013'],
+  },
+  {
+    id: 'signs',
+    chapter: 'indicators',
+    state: 'signs',
+    highlight: ['kzt', 'exp'],
+    title: `Гипотеза о направлении есть у ${arrows.length} показателей`,
+    text: 'Когда нефть дорожает, выручка экспортёров может вырасти, а тенге — укрепиться. Тогда за доллар дают меньше тенге. Стрелки показывают наши предположения по мотивам исследований. У общих налогов, инфляции и чистого притока инвестиций однозначного прогноза нет.',
+    works: ['chen_rogoff2003', 'poelhekke_vdp2013', 'wdi_tax'],
+  },
+
+  {
+    id: 'pair',
+    chapter: 'read',
+    state: 'pair',
+    title: 'Курс и цена барреля',
+    text: 'Обе линии показывают средние за год. Для Brent берём среднее по дням с котировками. Если нефть дорожает и тенге укрепляется, верхняя линия идёт вверх, а нижняя вниз. Измерим, насколько тесно связаны эти величины.',
+    data: [brent, kzt],
+  },
+  {
+    id: 'scatter',
+    chapter: 'read',
+    state: 'scatter',
+    title: 'Одна точка — один год',
+    text: 'По горизонтали отложена цена Brent, по вертикали — число тенге за доллар. Корреляция Пирсона r показывает линейную связь. Знак задаёт направление. Чем ближе модуль |r| к единице, тем теснее точки располагаются вдоль прямой.',
+  },
+  {
+    id: 'p1',
+    chapter: 'read',
+    state: 'p1',
+    title: `2006–2016 годы, r = ${r(L.levels.p1)}`,
+    text: `В эти годы более дорогой нефти обычно соответствовал более дешёвый доллар. Условно назовём связь сильной при |r| от ${fmt(RULE.strong, 1)}, умеренной от ${fmt(RULE.moderate, 1)} до этого порога, ниже — слабой. Эти границы помогают читать график. Они ничего не говорят о статистической значимости.`,
+    works: ['cohen1988'],
+  },
+  {
+    id: 'p2',
+    chapter: 'read',
+    state: 'p2',
+    title: `2016–2025 годы, r = ${r(L.levels.p2)}`,
+    text: 'Теперь наклон положительный. Связь по модулю столь же тесная, хотя знак противоположен ожиданию. У двух рядов может быть общий тренд. Проверим, как они менялись от года к году. В обоих сравнениях уровней есть 2016 год.',
+    works: ['granger_newbold1974'],
+  },
+  {
+    id: 'changes-p1',
+    chapter: 'read',
+    state: 'changes-p1',
+    title: `Первые ${L.changes.p1.points.length} изменений, r = ${r(L.changes.p1)}`,
+    text: 'Точка 2007 года теперь описывает переход от 2006-го к 2007-му. Для цены и курса делим новое значение на предыдущее и берём натуральный логарифм. Так удвоение и падение вдвое равны по модулю. Подписи на осях переведены обратно в привычные проценты.',
+  },
+  {
+    id: 'changes-p2',
+    chapter: 'read',
+    state: 'changes-p2',
+    title: `Следующие ${L.changes.p2.points.length} изменений, r = ${r(L.changes.p2)}`,
+    text: 'В 2017–2025 годах годовая связь слабее. Усреднение по году может скрыть реакцию за несколько месяцев. Авторы исследования Нацбанка на месячных данных с января 2017-го по ноябрь 2024-го выявили статистически значимую реакцию курса на нефтяной шок.',
+    works: ['nbk_oil2025'],
+  },
+  {
+    id: 'q1-levels',
+    chapter: 'questions',
+    graphic: 'method',
+    state: 'method',
+    method: 'levels-p1',
+    title: '1. Меняется ли ответ при смене метода?',
+    text: `Чтобы отделить выбор метода от выбора лет, оставим только годы, для которых есть и уровень, и изменение. В первом периоде берём до десяти пар за 2007–2016 годы. Для курса в уровнях теперь r = ${coeff('kzt', 'levels-p1')} вместо ${r(L.levels.p1)}. Для расчёта требуем минимум ${RULE.minYears} пар.`,
+  },
+  {
+    id: 'q1-changes',
+    chapter: 'questions',
+    graphic: 'method',
+    state: 'method',
+    method: 'changes-p1',
+    compare: 'levels-p1',
+    title: 'Те же годы, другой вопрос',
+    text: `Для ВВП на душу населения по паритету покупательной способности r меняется с ${coeff('gdppc', 'levels-p1')} до ${before('gdppc')}. Для инфляции и роста ВВП берём разность годовых темпов в процентных пунктах. Во втором случае измеряем ускорение или замедление роста. У чистого притока прямых инвестиций берём разность сумм в долларах.`,
+    data: [wdi('gdppc', 'ВВП на душу'), wdi('growth', 'рост'), wdi('fdi', 'инвестиции')],
+  },
+  {
+    id: 'q1-matrix',
+    chapter: 'questions',
+    graphic: 'method',
+    state: 'matrix',
+    method: 'changes-p2',
+    title: `У ${counted.filter((i) => movesWithMethod(i.id)).length} из ${counted.length} показателей меняется категория`,
+    text: `Сравниваем методы внутри каждого периода. В первом категория меняется у ${counted.filter((i) => movesWithMethod(i.id, 'p1')).length} показателей, во втором у ${counted.filter((i) => movesWithMethod(i.id, 'p2')).length}. Один показатель может попасть в обе группы. Выбор единиц тоже важен. В 2017–2025 годах для изменений долларового ВВП r = ${after('gdp')}, для реального ВВП ${after('realgdp')}.`,
+    data: [current, real],
+  },
+  {
+    id: 'q2-before',
+    chapter: 'questions',
+    graphic: 'shift',
+    state: 'before',
+    title: '2. Ослабла ли связь с нефтью?',
+    text: `Теперь метод один — годовые изменения. Кружки показывают |r| в первом периоде. Чем правее, тем теснее связь любого знака. Сравнить два периода можно у ${rows.length} показателей. В первом периоде у индекса восприятия коррупции всего ${methodLink('cpi', 'changes-p1').points.length} изменения.`,
+    works: ['ti2025'],
+  },
+  {
+    id: 'q2-after',
+    chapter: 'questions',
+    graphic: 'shift',
+    state: 'after',
+    title: `У ${weaker.length} из ${rows.length} модуль стал меньше`,
+    text: `У курса r изменился с ${before('kzt')} до ${after('kzt')}. У долларовой стоимости экспорта связь осталась высокой, ${before('exp')} и ${after('exp')} (второй период — ${expYears}). У резервов с золотом r сменил знак с ${before('res')} на ${after('res')}, а модуль вырос. Без золота во втором периоде r = ${after('nonGold')}.`,
+    data: [trade, wdi('res', 'резервы'), wdi('nonGold', 'без золота')],
+  },
+  {
+    id: 'q2-rates',
+    chapter: 'questions',
+    graphic: 'shift',
+    state: 'after',
+    title: 'Рост и ускорение дают разные ответы',
+    text: `На графике показано, на сколько пунктов изменился темп роста ВВП. У этой величины r вырос с ${before('growth')} до ${after('growth')}. Если взять сам темп реального роста, r снизился с ${r(rateLink('growth', 'p1'))} до ${r(rateLink('growth', 'p2'))}. Для реального роста экспорта во втором периоде получаем ${r(rateLink('exportGrowth', 'p2'))} против ${after('exp')} для изменения выручки. Дополнительные сравнения есть в таблице ниже.`,
+    data: [wdi('growth', 'рост ВВП'), wdi('exportGrowth', 'рост экспорта')],
+  },
+  {
+    id: 'q2-boundary',
+    chapter: 'questions',
+    graphic: 'shift',
+    state: 'after',
+    title: 'Что меняет граница периода',
+    text: `На графике граница проходит по 2016 году. Для проверки сдвинули её от 2013-го до 2019-го и оставили ${balanced.length} рядов, доступных при всех семи разбиениях. При границе 2016 года модуль снизился у ${reducedAt(2016)} из ${balanced.length}, при границе 2019-го — у ${reducedAt(2019)}. Ряды взаимосвязаны, и простой подсчёт не измеряет зависимость всей экономики.`,
+  },
+  {
+    id: 'q3-2016',
+    chapter: 'questions',
+    graphic: 'governance',
+    state: 'kaz-2016',
+    title: '3. Как менялись оценки институтов?',
+    text: 'Шесть индикаторов Всемирного банка (WGI) объединяют опросы и экспертные оценки. Чем выше оценка, тем лучше воспринимается эта сторона управления. Ноль — ориентир шкалы. Среднее по странам может меняться. Интервалы показывают неопределённость оценки.',
+    works: ['wgi2026', 'wgi_faq'],
+  },
+  {
+    id: 'q3-latest',
+    chapter: 'questions',
+    graphic: 'governance',
+    state: 'kaz-latest',
+    title: 'Где разница заметнее погрешности',
+    text: `Между 2006 и ${latest} годами 90%-е интервалы не пересекаются у эффективности правительства и контроля коррупции. С 2016 года — только у контроля коррупции. По праву голоса и подотчётности оценки ${signed(va[2006])} и ${signed(va[latest])} близки. Последний интервал от ${signed(vaRange.lower)} до ${signed(vaRange.upper)}. Пересечение интервалов допускает изменения.`,
+    works: ['wgi2026', 'wgi_faq'],
+  },
+  {
+    id: 'q3-compare',
+    chapter: 'questions',
+    graphic: 'governance',
+    state: 'compare',
+    title: 'Что видно в сравнении с другими странами',
+    text: `Азербайджан и Норвегия дают два примера нефтяных экономик с разной историей и уровнем дохода. По ним нельзя выделить эффект нефти. Важны и промежуточные годы. В 2022 году оценка политической стабильности Казахстана составляла ${signed(kazSeries('wgi_pv')[2022])}.`,
+    works: ['wgi2026'],
+  },
+  {
+    id: 'q3-report',
+    chapter: 'questions',
+    graphic: 'governance',
+    state: 'kaz-latest',
+    title: 'Когда опубликовали отчёт о добыче?',
+    text: 'У прозрачности есть проверяемый срок. Отчёт Казахстана по стандарту Инициативы прозрачности добывающих отраслей (EITI) за 2022 год ожидался до конца 2024-го. Его опубликовали 30 октября 2025 года. В ноябре приостановку участия сняли. В июне 2025 года EITI присвоила Казахстану 56 баллов за выполнение стандарта 2019 года и указала 27 необходимых исправлений.',
+    works: ['eiti_delay', 'eiti2025'],
+  },
+  {
+    id: 'income',
+    chapter: 'open',
+    graphic: 'finance',
+    state: 'income',
+    title: 'Почти четверть доходов пришла из Нацфонда',
+    text: `В 2025 году республиканский бюджет получил от фонда ${fmt(last.transfers)} млрд ₸. Делим на ${fmt(budget.revenue_incl_transfers, 1)} млрд ₸ доходов с учётом трансфертов, без займов. Получается ${pct(budget.fund_share_pct)} против ${pct(revenue[2024].fund_share_pct)} годом ранее. Все полученные трансферты составили ${fmt(budget.all_transfers, 1)} млрд ₸, часть поступила из других источников.`,
+    works: ['vap2025', 'fund2024', 'fund2025'],
+  },
+  {
+    id: 'flows',
+    chapter: 'open',
+    graphic: 'finance',
+    state: 'flows',
+    title: 'Как расходовали целевые средства',
+    text: `В 2025 году фонд перечислил ${trln(last.guaranteed, 0)} гарантированного и ${trln(last.targeted, 2)} целевых трансфертов. По данным Высшей аудиторской палаты, получатели освоили 3,233 трлн ₸ целевых средств. Закон задаёт план, отчёт фонда показывает перечисления, а проверка исполнения — расходы на программы.`,
+    works: ['budget2025', 'fund2023', 'fund2024', 'fund2025', 'vap2025'],
+  },
+  {
+    id: 'balance',
+    chapter: 'open',
+    graphic: 'finance',
+    state: 'flows',
+    title: 'Почему остаток фонда вырос',
+    text: `Всего за 2025 год из фонда использовали ${trln(last.total_uses)} при поступлениях ${trln(last.inflows)} без инвестиционного дохода. Инвестиционный доход с учётом курсовой разницы составил ${trln(last.investment_income)}. После прочих корректировок остаток вырос на ${trln(last.balance_change)} в номинальных тенге. Для оценки покупательной способности нужно учесть инфляцию.`,
+    works: ['fund2025'],
+  },
+  {
+    id: 'gap',
+    chapter: 'open',
+    graphic: 'finance',
+    state: 'gap',
+    title: 'Что входит в ненефтяной дефицит',
+    text: `Исключим из доходов трансферты фонда и пошлину на экспорт сырой нефти. В 2025 году дефицит республиканского бюджета увеличивается с ${fmt(-deficit.overall_balance, 1)} до ${fmt(-deficit.non_oil_balance, 1)} млрд ₸, или ${pct(-deficit.non_oil_balance_pct_gdp)} предварительного ВВП. Оценка МВФ в 8,3% ВВП относится к более широкому сектору госуправления, включая местные бюджеты и фонд.`,
+    works: ['vap2025', 'fund2025', 'state_budget2025', 'imf2026_art4'],
+  },
+  {
+    id: 'taxes',
+    chapter: 'open',
+    graphic: 'finance',
+    state: 'taxes',
+    title: 'Доля ненефтяных налогов растёт. А нагрузка?',
+    text: `В консолидированном бюджете доля ненефтяных поступлений во всех налогах выросла с ${pct(consolidated[2023].nonoil_share_pct)} до ${pct(consolidated[2025].nonoil_share_pct)}. Те же суммы относительно ВВП дают ${Object.values(
+      consolidated,
+    )
+      .map((d) => pct(d.nonoil_gdp_pct, 2))
+      .join(
+        ' → ',
+      )}. Поступления включают платежи компаний. Судить по ним о нагрузке на граждан нельзя.`,
+    works: ['vap2025', 'wdi_tax'],
+  },
+  {
+    id: 'open-fund',
+    chapter: 'open',
+    graphic: 'coverage',
+    state: 'fund',
+    title: 'Что известно об ИПН',
+    text: `В налоговых поступлениях государственного бюджета доля ИПН составляла ${pct(state[2023].pit_share_pct, 2)} в 2023-м и ${pct(state[2025].pit_share_pct, 2)} в 2025-м. Это две точки до реформы. Для Нацфонда собрали три годовых отчёта и шесть лет ежемесячных трансфертов. Этого мало для сравнения двух десятилетий.`,
+    works: ['state_budget2023', 'state_budget2025', 'tax_pit2026'],
+    data: [
+      {
+        provider: 'Нацбанк',
+        label: 'операции Нацфонда',
+        url: 'https://nationalbank.kz/ru/news/national-fund-operations/rubrics/1992',
+      },
+    ],
+  },
+  {
+    id: 'open-why',
+    chapter: 'open',
+    graphic: 'coverage',
+    state: 'periods',
+    title: 'Каких лет не хватает',
+    text: `Клетка означает исходное значение. Для одного изменения нужны два соседних года. У налоговых доходов фактические периоды изменений — ${pairYears(methodLink('tax', 'changes-p1'))} и ${pairYears(methodLink('tax', 'changes-p2'))}. Корреляция выросла с ${before('tax')} до ${after('tax')}. В этом ряду Всемирного банка нет разбивки на нефтяные и прочие поступления. Проверить вытеснение одних налогов другими по нему нельзя.`,
+    works: ['wdi_tax', 'bornhorst2009'],
+  },
+  {
+    id: 'open-limits',
+    chapter: 'open',
+    graphic: 'coverage',
+    state: 'fragile',
+    title: 'Насколько важен один год?',
+    text: `Для ${fragile.length} из ${counted.length} показателей категория во втором периоде меняется, если убрать одну из выделенных пар изменений. У импорта r = ${coeff('imp', 'changes-p2', 3)}, а без изменения за 2020 год ${omitted ? r(omitted.link, 3) : 'нет оценки'}. Изменение за 2021 год по-прежнему рассчитано относительно 2020-го. На коротких рядах вывод чувствителен к отдельным событиям.`,
+    data: [wdi('imp', 'импорт')],
+  },
+  {
+    id: 'open-data',
+    chapter: 'open',
+    graphic: 'coverage',
+    state: 'all',
+    title: 'Что изменилось за десять лет',
+    text: `Годовые изменения курса стали слабее связаны с Brent, а стоимость экспорта по-прежнему движется вместе с ней. В 2025 году Нацфонд обеспечил ${pct(budget.fund_share_pct)} доходов республиканского бюджета. Чтобы понять, как используются эти деньги, следующий шаг — сопоставить цели конкретных бюджетных программ с их результатами.`,
+    extra: 'downloads',
+    works: ['fund2025', 'vap2025'],
+  },
 ]
 
-export const chapterIndex = (id: ChapterId) => CHAPTERS.findIndex((c) => c.id === id)
-
-/* ---------- chapter 3: the indicators by channel ---------- */
-
-function boardSteps(): BoardStep[] {
-  const cards = CARD_INDICATORS
-  const inChannel = (c: ChannelId) => cards.filter((i) => INDICATOR_CHANNEL[i.id] === c).length
-  const n = (k: number) => `${k} ${plural(k, 'показатель', 'показателя', 'показателей')}`
-  return [
-    {
-      id: 'pile',
-      chapter: 'indicators',
-      state: 'pile',
-      title: `${cards.length} показателей`,
-      text: `Что проверять, подсказывает литература. У каждого из ${cards.length} показателей есть работа, которая объясняет, при чём тут нефть и куда показатель должен двигаться. Индекс человеческого развития остаётся в контексте: литература не ждёт, что он идёт за нефтью.`,
-      works: ['caselli_michaels2013'],
-    },
-    {
-      id: 'channels',
-      chapter: 'indicators',
-      state: 'channels',
-      title: 'Разложим их по трём путям',
-      text: `Каждый показатель стоит у того пути, механизм которого описывает работа под его знаком. Больше всего, ${n(inChannel('economy'))}, про экономику: курс, цены, инвестиции, торговля. ${inChannel('tax')} — про налоги и подотчётность: налоговые доходы, ставка налога, госдолг. ${inChannel('institutions')} — про институты: коррупция и военные расходы.`,
-    },
-    {
-      id: 'signs',
-      chapter: 'indicators',
-      state: 'signs',
-      highlight: ['fdi', 'tax', 'infl'],
-      title: 'У каждого — ожидаемое направление',
-      text: 'Стрелка показывает, куда должен двигаться показатель, когда нефть дорожает. Курс тенге — вниз: за доллар дают меньше тенге. Прочие налоги — тоже вниз: нефтяные доходы их замещают. Прямые инвестиции — вниз: бум тянет капитал в добычу и вытесняет его из остальной экономики. У инфляции направление сменилось в августе 2015 года вместе с режимом курса. Следующая глава — как мерить связь с нефтью числом.',
-      works: ['chen_rogoff2003', 'bornhorst2009', 'poelhekke_vdp2013', 'nbk2015q4'],
-    },
-  ]
-}
-
-/* ---------- chapter 4: how to read «a link with oil», on the tenge ---------- */
-
-function readSteps(): ReadStep[] {
-  const L = KZT_LINKS
-  const r = (k: keyof typeof L, p: 'p1' | 'p2') => formatSigned(L[k][p].r ?? 0)
-  return [
-    {
-      id: 'pair',
-      chapter: 'read',
-      state: 'pair',
-      title: 'Возьмём один показатель — курс тенге',
-      text: 'Как понять, идёт ли показатель за нефтью? Две линии во времени подсказывают, но глаз видит то, что ищет: падение 2014–2016 годов заметно, а годы, где линии расходятся, — нет. Нужна мера.',
-      data: [DATA.brent, DATA.kzt],
-    },
-    {
-      id: 'scatter',
-      chapter: 'read',
-      state: 'scatter',
-      title: 'Уберём время',
-      text: 'Каждый год становится точкой: по горизонтали цена нефти, по вертикали курс. Если тенге идёт за нефтью, точки лягут на наклонную вниз: дороже нефть — меньше тенге за доллар.',
-    },
-    {
-      id: 'p1',
-      chapter: 'read',
-      state: 'p1',
-      title: `${L.levels.p1.label}: ${STRENGTH_LABEL[L.levels.p1.strength ?? 'weak']}`,
-      text: `Точки этих лет тянутся вниз и вправо. Коэффициент корреляции r = ${r('levels', 'p1')}. Связь в ожидаемую сторону от 0,5 по модулю принято называть сильной, от 0,3 — умеренной. Сам Коэн называл эти пороги условностью, но правило одно для всех показателей.`,
-      works: ['cohen1988'],
-    },
-    {
-      id: 'p2',
-      chapter: 'read',
-      state: 'p2',
-      title: `${L.levels.p2.label}: связь пошла в обратную сторону`,
-      text: `В 2021–2022 годах нефть дорожала, а тенге всё равно дешевел. r = ${r('levels', 'p2')}: знак против ожидаемого, по правилу сайта это слабая связь.`,
-    },
-    {
-      id: 'changes-p1',
-      chapter: 'read',
-      state: 'changes-p1',
-      title: 'Уровни или изменения за год',
-      text: `Тенге с 2014 года почти всё время слабеет, а нефть то дорожает, то дешевеет. Два ряда, у каждого из которых свой тренд, могут дать высокую «связь» и без всякой связи. Поэтому её проверяют ещё и на изменениях: насколько за год подорожала нефть и насколько подешевел тенге. В ${L.changes.p1.label} годах изменения дают r = ${r('changes', 'p1')}: связь сильная.`,
-      works: ['granger_newbold1974'],
-    },
-    {
-      id: 'changes-p2',
-      chapter: 'read',
-      state: 'changes-p2',
-      title: 'После 2016-го — в ту же сторону, но слабо',
-      text: `В ${L.changes.p2.label} годах r = ${r('changes', 'p2')}. Направление теперь ожидаемое: нефть дешевеет — тенге слабеет. Но связь слабая. Один показатель, два способа счёта, разные ответы. Сколько таких среди пятнадцати — первый вопрос главы 5.`,
-    },
-  ]
-}
-
-/* ---------- chapter 5: the three questions ---------- */
-
-function methodSteps(): MethodStep[] {
-  const cards = CARD_INDICATORS
-  const count = (m: MethodId, l: Level) => cards.filter((i) => levelOf(i.id, m) === l)
-  const first = 'levels-p1' satisfies MethodId
-  const second = 'changes-p1' satisfies MethodId
-  const missing = count(first, 'nodata')
-
-  const changed = cards.filter((i) => {
-    const a = levelOf(i.id, first)
-    const b = levelOf(i.id, second)
-    return a !== 'nodata' && b !== 'nodata' && a !== b
-  })
-  const comparable = cards.filter(
-    (i) => levelOf(i.id, first) !== 'nodata' && levelOf(i.id, second) !== 'nodata',
-  ).length
-  const gdppc = (m: MethodId) => formatSigned(methodLink('gdppc', m).r ?? 0)
-
-  const withData = cards.filter((i) => countable(i.id))
-  const moving = withData.filter((i) => movesWithMethod(i.id))
-  const stable = withData.filter((i) => !movesWithMethod(i.id))
-  const stableBy = (['strong', 'moderate', 'weak'] as Level[])
-    .map((l) => ({
-      l,
-      names: stable
-        .filter((i) => levelOf(i.id, first) === l || levelOf(i.id, 'levels-p2') === l)
-        .map(named),
-    }))
-    .filter((g) => g.names.length)
-    .map((g) => `${list(g.names)} — всегда ${LEVEL_WORD[g.l]}`)
-
-  return [
-    {
-      id: 'q1-levels',
-      chapter: 'questions',
-      graphic: 'method',
-      state: 'method',
-      method: first,
-      title: 'Вопрос 1. Зависит ли ответ от способа счёта?',
-      text: `Посчитаем все ${cards.length} показателей тем же правилом, что курс тенге в главе 4. Сначала на уровнях, ${method(first).years} годы: сильная связь с нефтью у ${of(count(first, 'strong').length)}, умеренная у ${count(first, 'moderate').length}, слабая у ${count(first, 'weak').length}. Данных не хватает у ${missing.length}: ${list(missing.map(named))}.`,
-      data: [DATA_WDI],
-    },
-    {
-      id: 'q1-changes',
-      chapter: 'questions',
-      graphic: 'method',
-      state: 'method',
-      method: second,
-      compare: first,
-      title: 'Те же годы — на изменениях',
-      text: `Теперь годовые изменения, ${method(second).years} годы. Сила связи другая у ${changed.length} из ${comparable}: ${list(changed.map(named))}. Например, у ВВП на душу на уровнях r = ${gdppc(first)}, а на изменениях ${gdppc(second)}.`,
-      works: ['granger_newbold1974'],
-    },
-    {
-      id: 'q1-matrix',
-      chapter: 'questions',
-      graphic: 'method',
-      state: 'matrix',
-      method: second,
-      title: 'Добавим второе десятилетие',
-      text: `Четыре способа счёта рядом: уровни и изменения, до и после 2016 года. Сила связи меняется хотя бы раз у ${moving.length} из ${withData.length} показателей. Одинакова у ${stable.length}: ${stableBy.join('; ')}. Значит, на вопрос «связан ли показатель с нефтью» нет ответа без уточнения, как считали.`,
-    },
-  ]
-}
-
-function shiftSteps(): ShiftStep[] {
-  const rows = SHIFT_ROWS
-  const delta = (r: (typeof rows)[number]) => r.after.aligned! - r.before.aligned!
-  const weaker = rows.filter((r) => delta(r) < 0)
-  const stronger = rows.filter((r) => delta(r) > 0)
-  const biggest = [...weaker].sort((a, b) => delta(a) - delta(b)).slice(0, 3)
-  const kzt = rows.find((r) => r.ind.id === 'kzt')!
-  const v = (x: number | null) => formatSigned(x ?? 0)
-  return [
-    {
-      id: 'q2-before',
-      chapter: 'questions',
-      graphic: 'shift',
-      state: 'before',
-      title: 'Вопрос 2. Ослабла ли связь после 2016 года?',
-      text: `Возьмём изменения за год: на них общий тренд меньше выдаёт себя за связь (глава 4). Кружок — сила связи в 2007–2016 годах. Чем правее, тем теснее показатель шёл за нефтью в ожидаемую сторону. На графике ${rows.length} показателей из ${CARD_INDICATORS.length}: у остальных в одном из десятилетий меньше шести лет данных.`,
-      works: ['granger_newbold1974'],
-    },
-    {
-      id: 'q2-after',
-      chapter: 'questions',
-      graphic: 'shift',
-      state: 'after',
-      title: `После 2016-го связь ослабла у ${weaker.length} из ${rows.length}`,
-      text: `Точки сдвинулись к 2017–2025 годам. Сильнее всего упала связь: ${list(biggest.map((r) => named(r.ind)))}. Курс тенге, пример из главы 4, — с ${v(kzt.before.aligned)} до ${v(kzt.after.aligned)}. Усилилась у ${stronger.length}: ${list(stronger.map((r) => named(r.ind)))}. Почему, данные сами не говорят; это один из вопросов главы 6.`,
-    },
-  ]
-}
-
-function governanceSteps(): GovernanceStep[] {
-  const wgi = (id: string, geo: string, year: number) =>
-    formatSigned(indicator(id).series[geo][String(year)])
-  const raw = (id: string, geo: string, year: number) => indicator(id).series[geo][String(year)]
-  const latest = Math.max(...Object.keys(indicator('wgi_ge').series.KAZ).map(Number))
-  const all = GOVERNANCE_PAIRS.flatMap((p) => p.indicators)
-  const norHigh = all.filter((i) => raw(i.id, 'NOR', latest) > 1.5).length
-  const norShift = Math.max(
-    ...all.map((i) => Math.abs(raw(i.id, 'NOR', latest) - raw(i.id, 'NOR', 2006))),
-  )
-  const voiceLower = raw('wgi_va', 'KAZ', latest) < raw('wgi_va', 'KAZ', 2006)
-  return [
-    {
-      id: 'q3-2016',
-      chapter: 'questions',
-      graphic: 'governance',
-      state: 'kaz-2016',
-      title: 'Вопрос 3. Что с институтами?',
-      text: 'Нефть вредит там, где институты выгодны тем, кто делит ренту, а не тем, кто производит. Институты меряют шестью индикаторами госуправления Всемирного банка в трёх парах; 0 — среднее по миру. С 2006 по 2016 год у Казахстана выросли способность правительства и уважение к институтам, а выбор и контроль власти — нет.',
-      works: ['mehlum2006', 'kkm2010'],
-      data: [DATA_WGI],
-    },
-    {
-      id: 'q3-latest',
-      chapter: 'questions',
-      graphic: 'governance',
-      state: 'kaz-latest',
-      title: 'Способность растёт, голос — нет',
-      text: `К ${latest} году эффективность правительства и качество регулирования поднялись до среднего по миру: ${wgi('wgi_ge', 'KAZ', latest)} и ${wgi('wgi_rq', 'KAZ', latest)}. Контроль коррупции — с ${wgi('wgi_cc', 'KAZ', 2006)} до ${wgi('wgi_cc', 'KAZ', latest)}. Право голоса и подотчётность — ${wgi('wgi_va', 'KAZ', latest)}, ${voiceLower ? 'ниже' : 'не выше'}, чем в 2006 году (${wgi('wgi_va', 'KAZ', 2006)}).`,
-    },
-    {
-      id: 'q3-compare',
-      chapter: 'questions',
-      graphic: 'governance',
-      state: 'compare',
-      title: 'Рядом Азербайджан и Норвегия',
-      text: `Азербайджан прошёл похожий путь: эффективность правительства выросла с ${wgi('wgi_ge', 'AZE', 2006)} до ${wgi('wgi_ge', 'AZE', latest)}, право голоса упало с ${wgi('wgi_va', 'AZE', 2006)} до ${wgi('wgi_va', 'AZE', latest)}. У Норвегии ${norHigh} оценок из ${all.length} выше +1,5, и ни одна не сдвинулась больше чем на ${formatNumber(norShift, 2)}. Это мнения экспертов и опросы, и они могут идти за ростом, а не вести его. Что из этого следует для проклятия — вопрос главы 6.`,
-      works: ['glaeser2004'],
-    },
-  ]
-}
-
-/* ---------- chapter 6: what stays open ---------- */
-
-/** The files every number on the page is counted from (public/data). */
 export const DOWNLOADS = [
-  {
-    href: '/data/resource-curse-series.csv',
-    name: 'Ряды по годам',
-    text: 'показатели и индикаторы госуправления: Казахстан, Азербайджан, Норвегия',
-  },
-  {
-    href: '/data/resource-curse-brent.csv',
-    name: 'Brent',
-    text: 'средняя цена барреля за год, FRED',
-  },
-  {
-    href: '/data/resource-curse-events.csv',
-    name: 'События 2016–2026',
-    text: 'лента из главы 1, у каждого события ссылка',
-  },
-  {
-    href: '/data/resource-curse-sources.csv',
-    name: 'Источники',
-    text: `${Object.keys(SOURCES).length} работ и наборов данных и что из каждой взято`,
-  },
-]
-
-function openSteps(): OpenStep[] {
-  const weaker = SHIFT_ROWS.filter((r) => r.after.aligned! < r.before.aligned!).length
-  const [b1, b2] = RANGES.p1.changes
-  const [a1, a2] = RANGES.p2.changes
-  const nBefore = b2 - b1 + 1
-  const nAfter = a2 - a1 + 1
-  const years = (n: number) => `${n} ${plural(n, 'год', 'года', 'лет')}`
-
-  const tax = kazYears('tax')
-  const taxCode = EVENTS.find((e) => e.year === 2026)
-
-  // one year out: which links change strength, and the largest jump of r
-  const counted = CARD_INDICATORS.filter((i) => methodLink(i.id, 'changes-p2').strength !== null)
-  const moved = counted.filter((i) => decidingYears(i.id, 'changes-p2').length > 0)
-  const maxPoints = Math.max(...counted.map((i) => methodLink(i.id, 'changes-p2').points.length))
-  const example = counted
-    .flatMap((ind) => {
-      const base = methodLink(ind.id, 'changes-p2')
-      return withoutEachYear(ind.id, 'changes-p2')
-        .filter((d) => d.link.r !== null)
-        .map((d) => ({
-          ind,
-          base,
-          year: d.year,
-          without: d.link,
-          jump: Math.abs(d.link.r! - base.r!),
-        }))
-    })
-    .sort((a, b) => b.jump - a.jump)[0]
-
-  return [
-    {
-      id: 'open-why',
-      chapter: 'open',
-      state: 'periods',
-      title: 'Почему связь ослабла?',
-      text: `В главе 5 связь с нефтью после 2016 года ослабла у ${weaker} из ${SHIFT_ROWS.length} показателей. Данные не говорят почему, но работы подсказывают, где искать. Около трети развивающихся стран со временем перестали тратить в такт сырьевому буму, и объясняет это качество институтов. В Казахстане между нефтью и бюджетом стоит Нацфонд: дефицит бюджета без нефти закрывают его переводы. Это ли ослабило связь, на рядах в ${nBefore} и ${years(nAfter)} не проверить.`,
-      works: ['frankel2013', 'imf2025_art4'],
-    },
-    {
-      id: 'open-fund',
-      chapter: 'open',
-      state: 'fund',
-      title: 'Нацфонд и налоги',
-      text: `По Россу, государство, которое живёт на нефтяную ренту, меньше зависит от налогов граждан. В Казахстане рента идёт через Нацфонд, и с 2024 года из него забирают почти в полтора раза больше, чем в него поступает. С января 2026 года НДС — 16% вместо 12%. Начало ли государство опираться на налоги граждан, покажут поступления и изъятия Нацфонда по годам. Они есть в отчётах Минфина и Нацбанка, но в ряд мы их ещё не собрали. А налоговые доходы у Всемирного банка есть только за ${tax[0]}–${tax[tax.length - 1]} годы.`,
-      works: ['ross2001', 'kursiv2026'],
-      data: [
-        DATA_WDI,
-        ...(taxCode
-          ? [{ provider: 'Tengrinews', label: 'Налоговый кодекс 2026', url: taxCode.url }]
-          : []),
-      ],
-    },
-    {
-      id: 'open-limits',
-      chapter: 'open',
-      state: 'fragile',
-      title: 'Связь — не причина',
-      text: `r показывает, что ряды двигались вместе, но не что одно двигало другое. И лет мало: на изменениях ${a1}–${a2} годов у показателя не больше ${maxPoints} точек. Достаточно убрать один год, чтобы сила связи сменилась у ${moved.length} из ${counted.length} показателей. ${IN_TEXT[example.ind.id] ?? example.ind.label}: со всеми годами r = ${formatSigned(example.base.r!)}, без ${example.year} года ${formatSigned(example.without.r!)}. С институтами то же: индексы — это оценки, и по ним не сказать, что было раньше, институты или рост. Поэтому здесь нет вердикта «проклятие есть» или «нет», только сила связи и работы под каждым знаком.`,
-      works: ['glaeser2004'],
-    },
-    {
-      id: 'open-data',
-      chapter: 'open',
-      state: 'all',
-      title: 'Всё можно проверить',
-      text: 'Каждое число на этой странице посчитано из открытых рядов, и их можно скачать. Под каждым графиком есть таблица с его данными, а в конце страницы — работы, на которые опираются главы.',
-      extra: 'downloads',
-    },
-  ]
-}
+  ['series', 'Годовые ряды', 'Коды показателей, страны, единицы, выпуск и дата получения'],
+  ['brent', 'Brent', 'Средние дневных котировок по годам, доллары за баррель'],
+  [
+    'indicators',
+    'Словарь показателей',
+    'Идентификаторы, формулы изменений, гипотезы и ограничения',
+  ],
+  ['rule', 'Правила расчёта', 'Пороги для |r| и минимум пар'],
+  [
+    'results',
+    'Результаты',
+    'example — курс из главы 4, matrix — глава 5, context — дополнительные ряды, rate — темпы роста',
+  ],
+  ['pairs', 'Пары для расчёта', 'Год, цена Brent (x) и показатель (y) после преобразований'],
+  ['omissions', 'Устойчивость к пропуску', 'Результат без одной пары годовых изменений'],
+  ['boundaries', 'Границы периодов', 'Сдвиг последнего года первой части от 2013-го до 2019-го'],
+  ['wgi', 'Госуправление', 'Оценки, стандартные ошибки, 90%-е интервалы и число источников'],
+  ['finance', 'Бюджет и Нацфонд', 'Миллиарды тенге, доли, формулы и ссылки на отчёты'],
+  [
+    'monthly',
+    'Трансферты по месяцам',
+    'Нацбанк, 2020–2025 годы, млрд ₸. Из-за округления годовая сумма может отличаться',
+  ],
+  ['events', 'Хронология', 'События 2016–2026 годов и документы'],
+  ['sources', 'Библиография', 'Исследования, выводы и ссылки'],
+].map(([file, name, text]) => ({ href: `/data/resource-curse-${file}.csv`, name, text }))

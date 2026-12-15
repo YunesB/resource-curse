@@ -1,30 +1,43 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-/** Where the reading line sits, as a share of the viewport height. Lower on phones: the graphic takes the top. */
 const LINE = { wide: 0.55, narrow: 0.8 }
 export const NARROW_QUERY = '(max-width: 900px)'
 
-/**
- * Scrollytelling: which of the registered steps crosses the reading line.
- * Returns −1 until the reader reaches the first step.
- */
+/** Keep the last step whose top crossed the reading line, including jumps directly to tables. */
 export function useActiveStep(count: number) {
   const nodes = useRef<(HTMLElement | null)[]>([])
   const [active, setActive] = useState(-1)
 
   useEffect(() => {
-    const line = matchMedia(NARROW_QUERY).matches ? LINE.narrow : LINE.wide
-    const top = Math.round(line * 100)
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) setActive(nodes.current.indexOf(entry.target as HTMLElement))
-        }
-      },
-      { rootMargin: `-${top}% 0px -${99 - top}% 0px` },
-    )
-    for (const node of nodes.current.slice(0, count)) if (node) observer.observe(node)
-    return () => observer.disconnect()
+    const media = matchMedia(NARROW_QUERY)
+    let frame = 0
+    const measure = () => {
+      frame = 0
+      const line = window.innerHeight * (media.matches ? LINE.narrow : LINE.wide)
+      let lo = 0
+      let hi = count
+      while (lo < hi) {
+        const mid = (lo + hi) >>> 1
+        const node = nodes.current[mid]
+        if (node && node.getBoundingClientRect().top <= line) lo = mid + 1
+        else hi = mid
+      }
+      setActive(lo - 1)
+    }
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure)
+    }
+    const resize = new ResizeObserver(schedule)
+    resize.observe(document.body)
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    measure()
+    return () => {
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+      resize.disconnect()
+      cancelAnimationFrame(frame)
+    }
   }, [count])
 
   const register = useCallback(

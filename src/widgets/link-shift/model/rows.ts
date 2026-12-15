@@ -4,10 +4,15 @@ import {
   methodLink,
   type ChannelId,
   type Indicator,
-  type Link,
+  type EstimatedLink,
 } from '@/entities/resource-curse'
 
-export type ShiftRow = { ind: Indicator; channel: ChannelId; before: Link; after: Link }
+export type ShiftRow = {
+  ind: Indicator
+  channel: ChannelId
+  before: EstimatedLink
+  after: EstimatedLink
+}
 
 const CHANNELS: ChannelId[] = ['economy', 'tax', 'institutions']
 
@@ -22,4 +27,4 @@ export const SHIFT_ROWS: ShiftRow[] = CHANNELS.flatMap((channel) =>
     before: methodLink(ind.id, 'changes-p1'),
     after: methodLink(ind.id, 'changes-p2'),
   })),
-).filter((row) => row.before.aligned !== null && row.after.aligned !== null)
+).filter((row): row is ShiftRow => row.before.r !== null && row.after.r !== null)

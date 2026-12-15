@@ -20,7 +20,10 @@ export function StoryProgress({ chapters, current }: StoryProgressProps) {
 
   useLayoutEffect(() => {
     const row = rows.current[current]
-    setMarkerY(row ? row.offsetTop + row.offsetHeight / 2 : null)
+    const update = () => setMarkerY(row ? row.offsetTop + row.offsetHeight / 2 : null)
+    update()
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
   }, [current])
 
   return (

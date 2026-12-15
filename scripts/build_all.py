@@ -1,16 +1,14 @@
-"""Rebuild every dataset the site uses: `npm run data`.
+"""Rebuild the site data offline. Use --refresh to fetch a new snapshot."""
 
-Raw downloads are cached in data/raw (gitignored); delete a file there to
-re-fetch it. Outputs go to src/shared/data/*.json and public/data/*.csv.
-"""
-
-import os
+import argparse
 import sys
+from pathlib import Path
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import build_resource_curse  # noqa: E402
+from build_resource_curse import build  # noqa: E402
 
 if __name__ == '__main__':
-    print('resource curse')
-    build_resource_curse.build()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--refresh', action='store_true', help='refresh all five upstream files')
+    build(refresh=parser.parse_args().refresh)

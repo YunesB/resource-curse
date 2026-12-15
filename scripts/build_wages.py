@@ -1,4 +1,4 @@
-"""Story «Зарплаты»: average wages by year, region, district, industry and sex.
+"""Archived story «Зарплаты»: average wages by year, region, district, industry and sex.
 
 Inputs (downloaded once into data/raw):
   taldau 702972 — среднемесячная номинальная заработная плата одного работника
@@ -13,6 +13,11 @@ import csv
 import json
 import math
 import os
+import statistics
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from sources import taldau, worldbank
 
@@ -126,11 +131,13 @@ def round_or_none(v, nd=0):
 
 def pearson(xs, ys):
     n = len(xs)
+    if n < 2 or len(ys) != n:
+        return None
     mx, my = sum(xs) / n, sum(ys) / n
     sxy = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
     sxx = sum((x - mx) ** 2 for x in xs)
     syy = sum((y - my) ** 2 for y in ys)
-    return sxy / math.sqrt(sxx * syy)
+    return sxy / math.sqrt(sxx * syy) if sxx and syy else None
 
 
 SECTIONS = {
@@ -162,26 +169,25 @@ def norm(name: str) -> str:
 
 
 def payroll_mix(mix: dict) -> dict:
-    """Shares of a unit's payroll. `mix` maps class → value (None = suppressed).
+    """Shares of payroll for fully observed groups only.
 
-    A suppressed mining figure (confidential when one or two firms dominate)
-    is estimated as the payroll left after every disclosed section.
+    Omitted and suppressed amounts are unknown, even if a residual is available.
+    "public" is a legacy field for the three activities, regardless of employer ownership.
     """
     total = mix.get(TOTAL)
-    if not total:
-        return {'extractive': None, 'public': None, 'estimated': False}
-    estimated = False
-    if MINING not in mix:
-        mining = 0.0
-    elif mix[MINING] is not None:
-        mining = mix[MINING]
-    else:
-        disclosed = sum(v for k, v in mix.items() if k in SECTIONS and k != MINING and v)
-        mining = max(0.0, total - disclosed)
-        estimated = True
-    extractive = mining + (mix.get(METALS) or 0.0) + (mix.get(REFINING) or 0.0)
-    public = sum(mix.get(p) or 0.0 for p in PUBLIC)
-    return {'extractive': min(1.0, extractive / total), 'public': public / total, 'estimated': estimated}
+
+    def share(activities):
+        values = [mix.get(name) for name in activities]
+        if not total or total <= 0 or any(x is None or x < 0 for x in values):
+            return None
+        amount = sum(values)
+        return amount / total if amount <= total else None
+
+    return {'extractive': share((MINING, METALS, REFINING)), 'public': share(PUBLIC), 'estimated': False}
+
+
+def median(values):
+    return statistics.median(values) if values else None
 
 
 def build():
@@ -285,21 +291,22 @@ def build():
     # --- a few numbers the story text leans on --------------------------------
     rural = [u for u in units if u['type'] in ('district', 'city')]
     with_mix = [u for u in rural if u['extractive'] is not None]
+    with_public = [u for u in rural if u['public'] is not None]
     top, bottom = rural[0], rural[-1]
     r_extr = pearson([u['extractive'] for u in with_mix], [math.log(u['wage']) for u in with_mix])
-    r_public = pearson([u['public'] for u in with_mix], [math.log(u['wage']) for u in with_mix])
+    r_public = pearson([u['public'] for u in with_public], [math.log(u['wage']) for u in with_public])
     heavy = [u for u in with_mix if u['extractive'] >= 0.25]
     light = [u for u in with_mix if u['extractive'] < 0.05]
-    state = [u for u in with_mix if u['public'] >= 0.5]
-    median = lambda xs: sorted(xs)[len(xs) // 2]
+    state = [u for u in with_public if u['public'] >= 0.5]
     facts = {
         'unitsCount': len(rural),
         'unitsWithMix': len(with_mix),
+        'unitsWithPublic': len(with_public),
         'top': {'name': top['name'], 'region': top['region'], 'wage': top['wage']},
         'bottom': {'name': bottom['name'], 'region': bottom['region'], 'wage': bottom['wage']},
         'topBottomRatio': round(top['wage'] / bottom['wage'], 1),
-        'corrExtractiveLogWage': round(r_extr, 2),
-        'corrPublicLogWage': round(r_public, 2),
+        'corrExtractiveLogWage': round_or_none(r_extr, 2),
+        'corrPublicLogWage': round_or_none(r_public, 2),
         'extractiveHeavy': {'count': len(heavy), 'medianWage': median([u['wage'] for u in heavy])},
         'extractiveLight': {'count': len(light), 'medianWage': median([u['wage'] for u in light])},
         'stateMajority': {'count': len(state), 'medianWage': median([u['wage'] for u in state])},

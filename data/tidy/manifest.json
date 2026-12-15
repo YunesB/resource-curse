@@ -1,0 +1,56 @@
+{
+  "years": [
+    2000,
+    2025
+  ],
+  "downloads": {
+    "worldbank.json": {
+      "url": "https://api.worldbank.org/v2/country/KAZ;AZE;NOR/indicator/NY.GDP.MKTP.CD;NY.GDP.MKTP.KD.ZG;NY.GDP.PCAP.PP.CD;PA.NUS.FCRF;BX.KLT.DINV.CD.WD;FP.CPI.TOTL.ZG;GC.TAX.TOTL.GD.ZS;NE.EXP.GNFS.CD;NE.IMP.GNFS.CD;FI.RES.TOTL.CD;GC.DOD.TOTL.GD.ZS;MS.MIL.XPND.CD;TX.VAL.FUEL.ZS.UN;NV.IND.MANF.ZS;NY.GDP.PETR.RT.ZS?format=json&source=2&per_page=20000&date=2000:2025",
+      "fetched_utc": "2026-12-15T13:48:03+00:00",
+      "sha256": "1844b19d8fd06df2afccff0207605c35fd219c83711503aed4de6135f228581b",
+      "release": "2026-11-11"
+    },
+    "context.json": {
+      "url": "https://api.worldbank.org/v2/country/KAZ/indicator/NY.GDP.MKTP.KD;NY.GDP.PCAP.PP.KD;NV.IND.MANF.KD;FI.RES.XGLD.CD;NE.EXP.GNFS.KD.ZG?format=json&source=2&per_page=20000&date=2000:2025",
+      "fetched_utc": "2026-12-15T14:06:52+00:00",
+      "sha256": "458d81068b0cc62c653aae80ddacb8c364cee9a3f23d1cf71c85a4388d689096",
+      "release": "2026-11-11"
+    },
+    "wgi.json": {
+      "url": "https://api.worldbank.org/v2/country/KAZ;AZE;NOR/indicator/GOV_WGI_GE.EST;GOV_WGI_GE.SE;GOV_WGI_GE.SR;GOV_WGI_RQ.EST;GOV_WGI_RQ.SE;GOV_WGI_RQ.SR;GOV_WGI_CC.EST;GOV_WGI_CC.SE;GOV_WGI_CC.SR;GOV_WGI_RL.EST;GOV_WGI_RL.SE;GOV_WGI_RL.SR;GOV_WGI_PV.EST;GOV_WGI_PV.SE;GOV_WGI_PV.SR;GOV_WGI_VA.EST;GOV_WGI_VA.SE;GOV_WGI_VA.SR?format=json&source=3&per_page=20000&date=2000:2025",
+      "fetched_utc": "2026-12-15T13:48:03+00:00",
+      "sha256": "75521e118d3866dc3bcdb6eba4b6f06604c3f803ebaf3affd19481157671728a",
+      "release": "2026-09-25"
+    },
+    "cpi.xlsx": {
+      "url": "https://images.transparencycdn.org/images/CPI2025_Results.xlsx",
+      "fetched_utc": "2026-12-15T13:48:05+00:00",
+      "sha256": "543a2ad438c4ba9a70367ee10a44a2565de7fae6bcd8a8db0c23d0b993e46e31",
+      "release": "CPI 2025"
+    },
+    "brent.csv": {
+      "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DCOILBRENTEU",
+      "fetched_utc": "2026-12-15T13:48:16+00:00",
+      "sha256": "382aad216be76e478fe62edf376d99a28ec19d6e8078e19e60b05abe1b0ad616",
+      "release": "DCOILBRENTEU"
+    }
+  },
+  "tidy": {
+    "worldbank.csv": {
+      "sha256": "050ef90b8478970dec9b771eda74af1602fed72deaa82e708024e262a7ee86ea",
+      "rows": 1207
+    },
+    "wgi.csv": {
+      "sha256": "b757ea07d19d77ba6750e3bcc18954001a6901998a157f5cf43f17965530dfef",
+      "rows": 450
+    },
+    "ti-cpi.csv": {
+      "sha256": "e0bfff9f0bba5a0d466d225ef5f919b05aed4d9a4c29445ff70650946e4baa7c",
+      "rows": 42
+    },
+    "brent.csv": {
+      "sha256": "8472d596b6d1c4839a1386c726a19562688662d1bf872be1da889e449a1fa374",
+      "rows": 26
+    }
+  }
+}

@@ -7,6 +7,9 @@ import {
   METHODS,
   STRENGTH_LABEL,
   countable,
+  formatAgreement,
+  formatReason,
+  pairYears,
   levelOf,
   method as methodOf,
   methodLink,
@@ -41,7 +44,7 @@ const LEVEL_WORD: Record<Level, string> = {
   strong: 'сильная',
   moderate: 'умеренная',
   weak: 'слабая',
-  nodata: 'нет данных',
+  nodata: 'нет оценки',
 }
 
 /** Cards in channel order: the order of the sorted board and of the matrix rows. */
@@ -49,58 +52,81 @@ const BY_CHANNEL = CHANNELS.flatMap((c) =>
   CARD_INDICATORS.filter((i) => INDICATOR_CHANNEL[i.id] === c),
 )
 
-const ARROW = (sign: number | null) => (sign === null ? '' : sign > 0 ? '↑' : '↓')
-const MOVE = (sign: number | null) =>
-  sign === null ? 'без ожидаемого знака' : sign > 0 ? 'расти' : 'падать'
+const arrow = (sign: number | null) => (sign === null ? '—' : sign > 0 ? '↑' : '↓')
+const direction = (sign: number | null) =>
+  sign === null ? 'без гипотезы о знаке' : sign > 0 ? 'ожидается рост' : 'ожидается снижение'
 
 function signText(ind: Indicator) {
   const { p1, p2 } = ind.sign
-  if (p1 === p2) return ARROW(p1)
-  return `${ARROW(p1)}${ARROW(p2)}`
+  if (p1 === p2) return arrow(p1)
+  return `${arrow(p1)}${arrow(p2)}`
 }
 
-/** What a card says about its link under one way of counting. */
-function linkText(ind: Indicator, m: MethodId) {
+function linkText(ind: Indicator, m: MethodId, compact: boolean) {
   const link = methodLink(ind.id, m)
-  if (link.r === null || link.aligned === null) {
-    return ind.transform ? `мало лет: ${link.points.length}` : 'нет ряда'
-  }
-  const word = link.aligned < 0 ? 'против ожидаемого' : LEVEL_WORD[link.strength!]
-  return `r = ${formatSigned(link.r)} · ${word}`
+  if (link.r === null)
+    return compact && link.reason === 'few'
+      ? `мало пар · ${link.points.length}`
+      : formatReason(link)
+  return compact
+    ? `r ${formatSigned(link.r)} · n ${link.points.length}`
+    : `r = ${formatSigned(link.r)} · n = ${link.points.length}`
+}
+
+function describeLink(id: string, m: MethodId) {
+  const link = methodLink(id, m)
+  const details =
+    link.r === null
+      ? formatReason(link)
+      : `r = ${formatSigned(link.r)}, n = ${link.points.length}, ${STRENGTH_LABEL[link.strength]}, ${formatAgreement(link)}`
+  return [methodOf(m).how, link.points.length > 0 ? pairYears(link) : link.label, details].join(
+    ', ',
+  )
 }
 
 function describe(ind: Indicator, state: BoardState | null, m: MethodId | undefined) {
   const channel = INDICATOR_CHANNEL[ind.id]
-  if (m && state === 'method') {
-    const { years, how } = methodOf(m)
-    const link = methodLink(ind.id, m)
-    return `${ind.label}; ${years}, ${how}: ${linkText(ind, m)}${link.strength ? `, ${STRENGTH_LABEL[link.strength]}` : ''}`
-  }
+  if (m && state === 'method') return `${ind.label}. ${describeLink(ind.id, m)}`
   if (m && state === 'matrix') {
-    return [ind.label, ...METHODS.map((x) => `${x.years}, ${x.how}: ${linkText(ind, x.id)}`)].join(
-      '; ',
-    )
+    return [ind.label, ...METHODS.map((x) => describeLink(ind.id, x.id))].join('. ')
   }
   const { p1, p2 } = ind.sign
-  const move = p1 === p2 ? MOVE(p1) : `до 2016 года ${MOVE(p1)}, после — ${MOVE(p2)}`
+  const move =
+    p1 === p2 ? direction(p1) : `в первом периоде ${direction(p1)}, во втором ${direction(p2)}`
   const works = ind.refs.map((id) => source(id).cite).join(', ')
   return [
     ind.label,
-    `путь: ${CHANNEL_NAME[channel].toLowerCase()}`,
-    `когда нефть дорожает, должен ${move}${works ? ` (${works})` : ''}`,
-  ].join('; ')
+    CHANNEL_NAME[channel],
+    ind.signSupport === 'planned'
+      ? 'Ряд пока не собран'
+      : p1 === null && p2 === null
+        ? 'Без гипотезы о знаке'
+        : `При росте цены нефти ${move}`,
+    works,
+  ]
+    .filter(Boolean)
+    .join('. ')
 }
 
 type Box = { x: number; y: number; w: number; h: number }
 
-function layout(state: BoardState | null, W: number) {
-  const compact = W < 520
-  const gap = compact ? 6 : 8
-  const h = compact ? 38 : 64
+function layout(state: BoardState | null, W: number, H: number) {
+  const phone = typeof window !== 'undefined' && window.matchMedia(NARROW_QUERY).matches
+  const compact = W < 520 || phone || H < 585
+  const tight = H < 395
+  const gap = tight ? 3 : compact ? 5 : 8
+  const groupGap = compact ? 3 : 8
+  const head = tight ? 17 : compact ? 20 : 28
   const counting = state === 'method' || state === 'matrix'
-  // the counting states carry a two-line legend
-  const top = counting ? (compact ? 66 : 58) : compact ? 50 : 44
-  const head = compact ? 22 : 28
+  const top = counting ? (compact ? 54 : 68) : compact ? 38 : 44
+  const cols = W < 300 && !phone ? 2 : 3
+  const groups = CHANNELS.map((channel) => ({
+    channel,
+    members: CARD_INDICATORS.filter((i) => INDICATOR_CHANNEL[i.id] === channel),
+  }))
+  const rowCount = groups.reduce((n, { members }) => n + Math.ceil(members.length / cols), 0)
+  const cardSpace = H - top - groups.length * (head + groupGap)
+  const h = Math.max(26, Math.min(compact ? 38 : 64, Math.floor(cardSpace / rowCount) - gap))
   const heads: { channel: ChannelId; y: number; count: number }[] = []
 
   // the pile: all fifteen in the order of the data
@@ -115,18 +141,12 @@ function layout(state: BoardState | null, W: number) {
       h,
     })
   })
-  const pileHeight = top + Math.ceil(CARD_INDICATORS.length / pileCols) * (h + gap)
 
-  // by channel: three groups of three columns; two in a narrow desktop column,
-  // where the board may grow taller (on a phone it must stay under 52vh)
-  const phone = typeof window !== 'undefined' && window.matchMedia(NARROW_QUERY).matches
-  const cols = W < 300 && !phone ? 2 : 3
+  // Fit all groups into the height available to the sticky graphic.
   const w = (W - gap * (cols - 1)) / cols
   const sorted = new Map<string, Box>()
-  const groupGap = compact ? 4 : 8
   let y = top
-  for (const channel of CHANNELS) {
-    const members = CARD_INDICATORS.filter((i) => INDICATOR_CHANNEL[i.id] === channel)
+  for (const { channel, members } of groups) {
     heads.push({ channel, y, count: members.length })
     y += head
     members.forEach((ind, i) => {
@@ -139,17 +159,19 @@ function layout(state: BoardState | null, W: number) {
     })
     y += Math.ceil(members.length / cols) * (h + gap) + groupGap
   }
-  // the tallest top any state uses, so the board keeps one height
-  const sortedHeight = y - top + (compact ? 66 : 58)
 
   // the matrix: a label column and four cells per row, a gap between the decades
   const labelW = Math.round(compact ? W * 0.36 : Math.min(230, W * 0.36))
   const cellGap = compact ? 2 : 4
   const decadeGap = compact ? 6 : 14
   const cellW = (W - labelW - 8 - cellGap * 3 - decadeGap) / 4
-  const rowH = compact ? 19 : 26
-  const rowGap = compact ? 2 : 4
+  const rowGap = tight ? 1 : compact ? 2 : 4
   const mTop = top + (compact ? 30 : 40)
+  const rowSpace = H - mTop - (groups.length - 1) * groupGap
+  const rowH = Math.max(
+    13,
+    Math.min(compact ? 21 : 30, Math.floor(rowSpace / BY_CHANNEL.length) - rowGap),
+  )
   const rows = new Map<string, Box>()
   const cells: { id: string; m: MethodId; col: number; box: Box }[] = []
   const colX = (c: number) => labelW + 8 + c * (cellW + cellGap) + (c >= 2 ? decadeGap : 0)
@@ -166,8 +188,8 @@ function layout(state: BoardState | null, W: number) {
   }
   const matrixHeads = {
     decades: [
-      { text: '2006–2016', x: colX(0), w: cellW * 2 + cellGap },
-      { text: '2016–2025', x: colX(2), w: cellW * 2 + cellGap },
+      { text: methodOf('levels-p1').years, x: colX(0), w: cellW * 2 + cellGap },
+      { text: methodOf('levels-p2').years, x: colX(2), w: cellW * 2 + cellGap },
     ],
     methods: METHODS.map((m, c) => ({
       text: compact ? (m.mode === 'levels' ? 'ур.' : 'изм.') : m.how,
@@ -184,20 +206,24 @@ function layout(state: BoardState | null, W: number) {
     heads,
     cells,
     matrixHeads,
-    height: Math.max(pileHeight, sortedHeight, ry),
+    tight,
     sorted: isSorted,
   }
 }
 
 /**
  * The fifteen indicators as cards: first a pile, then sorted into the three
- * channels of the resource curse, then with the direction the works expect.
+ * channels of the resource curse, then with optional sign hypotheses.
  * In chapter 5 the same cards take the colour of their link with oil under
  * one way of counting, then fold into a matrix of all four.
  */
 export function IndicatorBoard({ state, highlight = [], method, compare }: IndicatorBoardProps) {
-  const [ref, { width: W }] = useSize<HTMLDivElement>()
-  const { compact, boxes, heads, cells, matrixHeads, height, sorted } = layout(state, W || 600)
+  const [ref, { width: W, height: H }] = useSize<HTMLDivElement>()
+  const { compact, boxes, heads, cells, matrixHeads, tight, sorted } = layout(
+    state,
+    W || 600,
+    H || 670,
+  )
   const showSigns = state === 'signs'
   const counting = state === 'method' && method !== undefined
   const matrix = state === 'matrix' && method !== undefined
@@ -209,10 +235,14 @@ export function IndicatorBoard({ state, highlight = [], method, compare }: Indic
 
   const changed = new Set<string>()
   let comparable = 0
-  if (counting && method && compare) {
+  const baseline =
+    method && compare && methodOf(method).period === methodOf(compare).period
+      ? methodOf(compare)
+      : null
+  if (counting && method && baseline) {
     for (const ind of CARD_INDICATORS) {
       const a = levelOf(ind.id, method)
-      const b = levelOf(ind.id, compare)
+      const b = levelOf(ind.id, baseline.id)
       if (a === 'nodata' || b === 'nodata') continue
       comparable += 1
       if (a !== b) changed.add(ind.id)
@@ -229,16 +259,16 @@ export function IndicatorBoard({ state, highlight = [], method, compare }: Indic
   return (
     <div
       ref={ref}
-      className={`ib${compact ? ' is-compact' : ''}`}
+      className={`ib${compact ? ' is-compact' : ''}${tight ? ' is-tight' : ''}`}
       data-state={state ?? 'none'}
-      style={{ height }}
+      style={{ maxHeight: W < 520 ? 436 : undefined }}
     >
       <div className="ib-legend" key={`${state ?? 'none'}-${method ?? ''}`}>
         {counting && counts && method ? (
           <>
             <p className="ib-keys">
               <b>
-                {methodOf(method).years}, {methodOf(method).how}
+                {methodOf(method).years} · {methodOf(method).how} · |r|
               </b>
               {LEVELS.map((l) => (
                 <span key={l} className="ib-key">
@@ -247,11 +277,14 @@ export function IndicatorBoard({ state, highlight = [], method, compare }: Indic
                 </span>
               ))}
             </p>
-            {compare && (
+            {baseline && (
               <p className="ib-keys">
                 <span className="ib-key">
                   <i className="ib-sw is-changed" aria-hidden />
-                  другая, чем {methodOf(compare).years} · {methodOf(compare).how}:{' '}
+                  другая категория, чем {baseline.mode === 'levels'
+                    ? 'в уровнях'
+                    : 'в изменениях'}{' '}
+                  ·{' '}
                   <b>
                     {changed.size} из {comparable}
                   </b>
@@ -262,6 +295,7 @@ export function IndicatorBoard({ state, highlight = [], method, compare }: Indic
         ) : matrix && moving ? (
           <>
             <p className="ib-keys">
+              <b>Числа r · цвет по |r|</b>
               {LEVELS.map((l) => (
                 <span key={l} className="ib-key">
                   <i className={`ib-sw lv-${l}`} aria-hidden />
@@ -272,7 +306,7 @@ export function IndicatorBoard({ state, highlight = [], method, compare }: Indic
             <p className="ib-keys">
               <span className="ib-key">
                 <i className="ib-sw is-changed" aria-hidden />
-                сила связи меняется со способом счёта:{' '}
+                метод меняет категорию хотя бы раз ·{' '}
                 <b>
                   {moving.size} из {withData}
                 </b>
@@ -281,7 +315,7 @@ export function IndicatorBoard({ state, highlight = [], method, compare }: Indic
           </>
         ) : showSigns ? (
           <p>
-            <b>↑ ↓</b> куда должен двигаться показатель, когда нефть дорожает
+            <b>↑ ↓</b> гипотеза при росте цены нефти. <b>—</b> знак не задан.
           </p>
         ) : sorted ? (
           <p>По трём путям из главы 2</p>
@@ -333,6 +367,7 @@ export function IndicatorBoard({ state, highlight = [], method, compare }: Indic
               <span
                 key={`${id}-${m}`}
                 className={`ib-cell lv-${level}`}
+                title={describeLink(id, m)}
                 style={{
                   transform: `translate(${box.x}px, ${box.y}px)`,
                   width: box.w,
@@ -340,7 +375,7 @@ export function IndicatorBoard({ state, highlight = [], method, compare }: Indic
                   transitionDelay: matrix ? `${300 + col * 120}ms` : '0ms',
                 }}
               >
-                {!compact && (link.r === null ? '—' : formatSigned(link.r))}
+                {link.r === null ? '—' : formatSigned(link.r)}
               </span>
             )
           })}
@@ -358,14 +393,23 @@ export function IndicatorBoard({ state, highlight = [], method, compare }: Indic
             height: box.h,
             transitionDelay: `${BY_CHANNEL.indexOf(ind) * 28}ms`,
           }
-          const bottom =
-            state === 'signs'
-              ? ind.refs.length
-                ? source(ind.refs[0]).cite
-                : ''
-              : counting && method
-                ? linkText(ind, method)
-                : ''
+          const mode = counting && method ? methodOf(method).mode : undefined
+          const label =
+            compact || matrix || counting || box.w < 200 || box.h < 62
+              ? shortLabel(ind, mode)
+              : ind.label
+          const details = describe(ind, state, method)
+          const bottom = showSigns
+            ? ind.signSupport === 'planned'
+              ? 'Ряд в планах'
+              : ind.sign.p1 === null && ind.sign.p2 === null
+                ? 'Без гипотезы'
+                : ind.refs.length
+                  ? source(ind.refs[0]).cite
+                  : ''
+            : counting && method
+              ? linkText(ind, method, compact)
+              : ''
           return (
             <li
               key={ind.id}
@@ -373,16 +417,17 @@ export function IndicatorBoard({ state, highlight = [], method, compare }: Indic
                 .filter(Boolean)
                 .join(' ')}
               style={style}
-              aria-label={describe(ind, state, method)}
+              aria-label={details}
+              title={details}
             >
               <span className="ib-label" aria-hidden>
                 {sorted && <ChannelMark channel={channel} size={compact ? 8 : 10} />}
-                <span className="ib-label-text">{compact ? shortLabel(ind) : ind.label}</span>
+                <span className="ib-label-text">{label}</span>
               </span>
               <span className="ib-sign" aria-hidden style={{ opacity: showSigns ? 1 : 0 }}>
                 {signText(ind)}
               </span>
-              {!compact && (
+              {((!compact && showSigns) || counting) && (
                 <span className="ib-cite" aria-hidden style={{ opacity: bottom ? 1 : 0 }}>
                   {bottom}
                 </span>

@@ -1,20 +1,21 @@
 import { scaleLinear } from 'd3-scale'
-import type { CSSProperties } from 'react'
-import { COUNTRIES, GOVERNANCE_PAIRS, type Indicator } from '@/entities/resource-curse'
+import { area, line } from 'd3-shape'
+import { useId } from 'react'
+import {
+  COUNTRIES,
+  GOVERNANCE_PAIRS,
+  GOVERNANCE_YEARS,
+  type Indicator,
+} from '@/entities/resource-curse'
 import { formatSigned } from '@/shared/lib/format'
 import { useSize } from '@/shared/lib/use-size'
 import './governance-slopes.css'
 
 export type GovernanceState = 'kaz-2016' | 'kaz-latest' | 'compare'
 
-const LATEST = Math.max(...Object.keys(GOVERNANCE_PAIRS[0].indicators[0].series.KAZ).map(Number))
-const YEARS = [2006, 2016, LATEST]
+const [FIRST, , LATEST] = GOVERNANCE_YEARS
+const YEARS = Array.from({ length: LATEST - FIRST + 1 }, (_, i) => FIRST + i)
 const OTHERS = ['AZE', 'NOR'] as const
-const TICKS = [-1, 0, 1, 2]
-
-/** Domains: Kazakhstan alone, then with Norway far above. */
-const DOMAIN = { kaz: [-1.5, 0.5], all: [-1.75, 2.5] }
-
 const SHORT: Record<string, string> = {
   wgi_va: 'Право голоса',
   wgi_pv: 'Стабильность',
@@ -24,44 +25,71 @@ const SHORT: Record<string, string> = {
   wgi_cc: 'Контроль коррупции',
 }
 
-const valueAt = (ind: Indicator, geo: string, year: number) => ind.series[geo][String(year)]
+// Keep one scale for all six panels and scroll steps. Include both ends of Kazakhstan's band.
+const bounds = GOVERNANCE_PAIRS.flatMap(({ indicators }) =>
+  indicators.flatMap((ind) =>
+    YEARS.flatMap((yr) => {
+      const interval = ind.intervals?.KAZ?.[yr]
+      return [
+        ...OTHERS.map((iso) => ind.series[iso][yr]),
+        ind.series.KAZ[yr],
+        interval?.lower,
+        interval?.upper,
+      ]
+    }),
+  ),
+).filter((v): v is number => v != null && Number.isFinite(v))
+const DOMAIN = [Math.floor(Math.min(...bounds) * 2) / 2, Math.ceil(Math.max(...bounds) * 2) / 2]
 
-const pathStyle = (d: string, extra: CSSProperties = {}): CSSProperties => ({
-  d: `path("${d}")`,
-  ...extra,
-})
+function describe(ind: Indicator, iso: string, through: number) {
+  const points = GOVERNANCE_YEARS.filter((year) => year <= through).map((year) => {
+    const interval = ind.intervals?.[iso]?.[year]
+    const limits = interval
+      ? `, 90%-й доверительный интервал от ${formatSigned(interval.lower)} до ${formatSigned(interval.upper)}`
+      : ''
+    return `${year} год, ${formatSigned(ind.series[iso][year])}${limits}.`
+  })
+  return `${COUNTRIES[iso]}. ${points.join(' ')}`
+}
 
-/**
- * Chapter 5, question 3: the six World Bank governance indicators in their
- * three pairs, 2006 → 2016 → the latest year. Kazakhstan's lines grow by
- * decade; Azerbaijan and Norway join for comparison.
- */
+/** Annual WGI estimates. Only the three years discussed in the text get markers. */
 export function GovernanceSlopes({ state }: { state: GovernanceState | null }) {
-  const [ref, { width: W }] = useSize<HTMLDivElement>()
-  const width = W || 600
-  const compact = width < 520
+  const [ref, size] = useSize<HTMLDivElement>()
+  const clip = useId()
+  const width = size.width || 600
+  const height = size.height || 480
   const compare = state === 'compare'
-  const drawn = state === null ? 0 : state === 'kaz-2016' ? 1 : 2
+  const end = GOVERNANCE_YEARS[state === null ? 0 : state === 'kaz-2016' ? 1 : 2]
 
-  const gap = compact ? 10 : 18
-  const panelW = (width - gap) / 2
-  const left = 24
-  const right = compact ? 36 : 44
-  const titleH = compact ? 18 : 20
-  const plotH = compact ? 70 : 108
-  const pairH = compact ? 18 : 24
-  const pairGap = compact ? 8 : 14
-  const blockH = pairH + titleH + plotH + 6 + pairGap
-  const height = blockH * GOVERNANCE_PAIRS.length + 14
-
+  // A landscape phone fits one pair per column, a tall screen one pair per row.
+  const landscape = width >= 490 && height < 245
+  const columns = landscape ? GOVERNANCE_PAIRS.length : 2
+  const rows = landscape ? 2 : GOVERNANCE_PAIRS.length
+  const gap = width < 520 ? 8 : 18
+  const panelW = (width - gap * (columns - 1)) / columns
+  const compact = panelW < 226
+  const left = compact ? 17 : 24
+  const right = panelW < 120 ? 0 : 40
+  const blockH = (height - 16) / rows
+  const pairH = blockH >= 98 && !landscape ? 20 : 0
+  const titleH = blockH < 68 ? 15 : 20
+  const plotH = Math.max(10, blockH - pairH - titleH - (blockH < 68 ? 4 : 10))
   const x = scaleLinear()
-    .domain([YEARS[0], LATEST])
+    .domain([FIRST, LATEST])
     .range([left, panelW - right])
-  const y = scaleLinear()
-    .domain(compare ? DOMAIN.all : DOMAIN.kaz)
-    .range([plotH, 0])
-  const line = (ind: Indicator, geo: string, years: number[]) =>
-    years.map((yr, i) => `${i ? 'L' : 'M'}${x(yr)} ${y(valueAt(ind, geo, yr))}`).join(' ')
+  const y = scaleLinear().domain(DOMAIN).range([plotH, 0])
+  const ticks = plotH >= 68 ? [-1, 0, 1, 2] : plotH >= 38 ? [-1, 0, 1] : [0]
+  const trend = (ind: Indicator, iso: string) =>
+    line<number>()
+      .defined((yr) => Number.isFinite(ind.series[iso][yr]))
+      .x(x)
+      .y((yr) => y(ind.series[iso][yr]))(YEARS)
+  const band = (ind: Indicator) =>
+    area<number>()
+      .defined((yr) => Boolean(ind.intervals?.KAZ?.[yr]) && Number.isFinite(ind.series.KAZ[yr]))
+      .x(x)
+      .y0((yr) => y(ind.intervals!.KAZ[yr].lower))
+      .y1((yr) => y(ind.intervals!.KAZ[yr].upper))(YEARS)
 
   return (
     <div className="gs" data-state={state ?? 'none'}>
@@ -69,95 +97,106 @@ export function GovernanceSlopes({ state }: { state: GovernanceState | null }) {
         <span className="gs-key">
           <i className="gs-sw is-kaz" aria-hidden /> {COUNTRIES.KAZ}
         </span>
-        <span className={`gs-key${compare ? '' : ' is-dim'}`}>
-          <i className="gs-sw is-aze" aria-hidden /> {COUNTRIES.AZE}
-        </span>
-        <span className={`gs-key${compare ? '' : ' is-dim'}`}>
-          <i className="gs-sw is-nor" aria-hidden /> {COUNTRIES.NOR}
-        </span>
-        <span className="gs-note">0 — среднее по миру</span>
+        {compare &&
+          OTHERS.map((iso) => (
+            <span key={iso} className="gs-key">
+              <i className={`gs-sw is-${iso.toLowerCase()}`} aria-hidden /> {COUNTRIES[iso]}
+            </span>
+          ))}
+        <span className="gs-note">Полоса — 90%-й интервал для Казахстана</span>
       </p>
 
-      <div ref={ref} className="gs-plot" style={{ height }}>
+      <div ref={ref} className="gs-plot">
         <svg className="gs-svg" width={width} height={height} aria-hidden>
+          <defs>
+            <clipPath id={clip}>
+              <rect
+                className="gs-reveal"
+                y={-5}
+                width={panelW}
+                height={plotH + 10}
+                style={{ transform: `scaleX(${(x(end) + 4) / panelW})` }}
+              />
+            </clipPath>
+          </defs>
           {GOVERNANCE_PAIRS.map((pair, p) => (
-            <g key={pair.name} transform={`translate(0 ${p * blockH})`}>
-              <text className="gs-pair" x={0} y={pairH - 8}>
-                {pair.name}
-              </text>
+            <g key={pair.name}>
+              {pairH > 0 && (
+                <text className="gs-pair" y={p * blockH + 12}>
+                  {pair.name}
+                </text>
+              )}
               {pair.indicators.map((ind, k) => {
-                const ox = k * (panelW + gap)
-                const oy = pairH + titleH
-                const kaz = YEARS.map((yr) => ({ yr, v: valueAt(ind, 'KAZ', yr) }))
-                const end = kaz[drawn]
+                const row = landscape ? k : p
+                const col = landscape ? p : k
+                const ox = col * (panelW + gap)
+                const oy = row * blockH + pairH
                 return (
-                  <g key={ind.id} transform={`translate(${ox} 0)`}>
-                    <text className="gs-title" x={left} y={pairH + titleH - 6}>
+                  <g key={ind.id} transform={`translate(${ox} ${oy})`}>
+                    <text className="gs-title" y={titleH - 4} fontSize={panelW < 145 ? 11 : 12}>
                       {compact ? SHORT[ind.id] : ind.label}
                     </text>
-                    <g transform={`translate(0 ${oy})`}>
-                      {TICKS.map((t) => {
-                        const inside = t >= y.domain()[0] && t <= y.domain()[1]
-                        return (
-                          <g
-                            key={t}
-                            className="gs-tick"
-                            style={{ transform: `translateY(${y(t)}px)`, opacity: inside ? 1 : 0 }}
-                          >
-                            <line
-                              className={t === 0 ? 'gs-zero' : 'gs-grid'}
-                              x1={left}
-                              x2={panelW - right}
-                            />
-                            {k === 0 && (
-                              <text x={left - 6} y={4}>
-                                {t > 0 ? `+${t}` : t < 0 ? `−${-t}` : '0'}
-                              </text>
-                            )}
-                          </g>
-                        )
-                      })}
-
-                      {OTHERS.map((geo) => (
-                        <path
-                          key={geo}
-                          className={`gs-line is-${geo.toLowerCase()}`}
-                          style={pathStyle(line(ind, geo, YEARS), { opacity: compare ? 1 : 0 })}
-                        />
+                    <g transform={`translate(0 ${titleH})`}>
+                      {ticks.map((t) => (
+                        <g key={t} transform={`translate(0 ${y(t)})`}>
+                          <line
+                            className={t === 0 ? 'gs-zero' : 'gs-grid'}
+                            x1={left}
+                            x2={x(LATEST)}
+                          />
+                          {col === 0 && (
+                            <text className="gs-tick" x={left - 4} y={3}>
+                              {formatSigned(t, 0)}
+                            </text>
+                          )}
+                        </g>
                       ))}
+                      {compare &&
+                        OTHERS.map((geo) => (
+                          <path
+                            key={geo}
+                            className={`gs-line is-${geo.toLowerCase()}`}
+                            d={trend(ind, geo) ?? undefined}
+                          />
+                        ))}
 
-                      {[0, 1].map((s) => (
-                        <path
-                          key={s}
-                          className="gs-line is-kaz"
-                          pathLength={1}
-                          style={pathStyle(line(ind, 'KAZ', YEARS.slice(s, s + 2)), {
-                            strokeDashoffset: drawn > s ? 0 : 1,
-                            transitionDelay: drawn > s ? `${p * 120 + k * 60}ms` : '0ms',
-                          })}
-                        />
-                      ))}
-                      {kaz.map((pt, i) => (
-                        <circle
-                          key={pt.yr}
-                          className="gs-dot"
-                          r={compact ? 2.75 : 3.5}
+                      <g clipPath={`url(#${clip})`}>
+                        <path className="gs-band" d={band(ind) ?? undefined} />
+                        <path className="gs-line is-kaz" d={trend(ind, 'KAZ') ?? undefined} />
+                        {GOVERNANCE_YEARS.map((yr) => {
+                          const interval = ind.intervals?.KAZ?.[yr]
+                          return (
+                            <g key={yr} transform={`translate(${x(yr)} 0)`}>
+                              {interval && (
+                                <line
+                                  className="gs-interval"
+                                  y1={y(interval.lower)}
+                                  y2={y(interval.upper)}
+                                />
+                              )}
+                              <circle
+                                className="gs-dot"
+                                r={compact ? 2.5 : 3}
+                                cy={y(ind.series.KAZ[yr])}
+                              />
+                            </g>
+                          )
+                        })}
+                      </g>
+                      {right > 0 && (
+                        <text
+                          className="gs-value"
                           style={{
-                            transform: `translate(${x(pt.yr)}px, ${y(pt.v)}px)`,
-                            opacity: i <= drawn ? 1 : 0,
+                            transform: `translate(${x(end) + 5}px, ${y(ind.series.KAZ[end]) + 4}px)`,
                           }}
-                        />
-                      ))}
-                      <text
-                        className="gs-value"
-                        style={{ transform: `translate(${x(end.yr) + 6}px, ${y(end.v) + 4}px)` }}
-                      >
-                        {formatSigned(end.v)}
-                      </text>
+                        >
+                          {formatSigned(ind.series.KAZ[end])}
+                        </text>
+                      )}
 
-                      {p === GOVERNANCE_PAIRS.length - 1 &&
-                        YEARS.map((yr) => (
-                          <text key={yr} className="gs-year" x={x(yr)} y={plotH + 18}>
+                      {row === rows - 1 &&
+                        GOVERNANCE_YEARS.map((yr) => (
+                          <text key={yr} className="gs-year" x={x(yr)} y={plotH + 16}>
                             {yr}
                           </text>
                         ))}
@@ -169,16 +208,12 @@ export function GovernanceSlopes({ state }: { state: GovernanceState | null }) {
           ))}
         </svg>
 
-        <ul className="sr-only">
+        <ul className="sr-only" aria-label="Всемирные индикаторы качества управления, шкала EST">
           {GOVERNANCE_PAIRS.flatMap((pair) =>
             pair.indicators.map((ind) => (
               <li key={ind.id}>
-                {pair.name}, {ind.label}: {COUNTRIES.KAZ}{' '}
-                {YEARS.map((yr) => `${yr} — ${formatSigned(valueAt(ind, 'KAZ', yr))}`).join(', ')};{' '}
-                {OTHERS.map(
-                  (geo) =>
-                    `${COUNTRIES[geo]} ${YEARS.map((yr) => formatSigned(valueAt(ind, geo, yr))).join(' → ')}`,
-                ).join('; ')}
+                {ind.label}. {describe(ind, 'KAZ', end)}{' '}
+                {compare && OTHERS.map((geo) => describe(ind, geo, end)).join(' ')}
               </li>
             )),
           )}

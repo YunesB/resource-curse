@@ -6,7 +6,10 @@ export function SiteHeader() {
       <Link to="/" className="flex items-center gap-2.5" aria-label="Керн — на главную">
         <Wordmark />
       </Link>
-      <nav className="flex items-center gap-5 text-sm font-medium text-ink-2">
+      <nav className="flex items-center gap-3 sm:gap-5 text-xs sm:text-sm font-medium text-ink-2">
+        <a href="/#downloads" className="hover:text-ink">
+          Данные
+        </a>
         <a href="/#works" className="hover:text-ink">
           Источники
         </a>

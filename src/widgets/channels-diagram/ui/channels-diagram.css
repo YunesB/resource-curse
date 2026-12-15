@@ -44,7 +44,6 @@
 
 .cd-oil-sub {
   font-size: 0.8125rem;
-  opacity: 0.85;
 }
 
 .cd-channels {
@@ -66,12 +65,12 @@
 }
 
 .cd-channel.is-reached {
-  opacity: 0.5;
+  opacity: 1;
   transform: none;
 }
 
-.cd-channel.is-current {
-  opacity: 1;
+.cd-channel:not(.is-current) .cd-name {
+  color: var(--ink-2);
 }
 
 .cd-branch {
@@ -158,6 +157,7 @@
 .cd-out {
   min-width: 0;
   overflow: hidden;
+  overflow-wrap: anywhere;
   padding: 12px 14px;
   border-radius: 10px;
   font-size: 0.8125rem;
@@ -180,6 +180,12 @@
   transition: opacity 0.5s 0.3s;
 }
 
+.cd-outcome:not(.is-split) .cd-out.is-blessing {
+  padding-inline: 0;
+  border-width: 0;
+  white-space: nowrap;
+}
+
 .cd-outcome.is-split .cd-out.is-blessing {
   opacity: 1;
 }
@@ -199,18 +205,52 @@
   background: var(--oil);
 }
 
-/* phones: the diagram shares the screen with the text, so only the current channel explains itself */
-@media (max-width: 900px) {
+@media (max-height: 790px) {
+  .cd-card {
+    padding: 8px 12px;
+  }
+
+  .cd-cite {
+    display: none;
+  }
+}
+
+/* With little vertical space, explain only the current hypothesis. */
+@media (max-width: 900px), (max-height: 620px) {
   .cd {
-    gap: 10px;
+    --pipe-x: 12px;
+    gap: 8px;
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
+
+  .cd-oil {
+    padding: 7px 12px;
+  }
+
+  .cd-oil-name {
+    font-size: 1rem;
   }
 
   .cd-channels {
-    gap: 8px;
+    gap: 6px;
   }
 
-  .cd-card {
-    padding: 8px 12px;
+  .cd-card,
+  .cd-out {
+    padding: 6px 9px;
+  }
+
+  .cd-mech {
+    font-size: 0.8125rem;
+  }
+
+  .cd-out b {
+    font-size: 0.875rem;
+  }
+
+  .cd-decides {
+    margin-bottom: 4px;
   }
 
   .cd-channel:not(.is-current) .cd-mech,
@@ -219,8 +259,41 @@
     display: none;
   }
 
+  .cd-outcome.is-split .cd-outs {
+    gap: 6px;
+  }
+}
+
+@media (max-width: 900px) and (max-height: 630px), (max-height: 440px) {
+  .cd,
+  .cd-channels {
+    gap: 4px;
+  }
+
+  .cd-card,
+  .cd-oil,
   .cd-out {
-    padding: 8px 12px;
+    padding-block: 3px;
+  }
+
+  .cd-mech {
+    display: none;
+  }
+}
+
+@media (max-height: 450px) {
+  .cd-out span,
+  .cd-decides {
+    display: none;
+  }
+
+  .cd-outcome::before {
+    bottom: 12px;
+  }
+
+  .cd::before {
+    top: 16px;
+    bottom: 12px;
   }
 }
 

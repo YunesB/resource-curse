@@ -1,0 +1,139 @@
+{
+  "fund": {
+    "2023": {
+      "opening": 26774.885713,
+      "inflows": 4590.07126,
+      "direct_oil_taxes": 4557.417578,
+      "total_uses": 4069.933855,
+      "guaranteed": 2200.0,
+      "targeted": 1800.0,
+      "investment_income": 2607.008148,
+      "fx_in_investment": -466.133977,
+      "other_adjustments": -47.921294,
+      "closing": 29854.109972,
+      "transfers": 4000.0,
+      "balance_change": 3079.224259,
+      "monthly_sum": 3999.0
+    },
+    "2024": {
+      "opening": 29854.109972,
+      "inflows": 3839.89092,
+      "direct_oil_taxes": 3808.971479,
+      "total_uses": 5947.961154,
+      "guaranteed": 2000.0,
+      "targeted": 3600.0,
+      "investment_income": 7070.737196,
+      "fx_in_investment": 4663.835659,
+      "other_adjustments": -86.67005,
+      "closing": 34730.106884,
+      "transfers": 5600.0,
+      "balance_change": 4875.996912,
+      "monthly_sum": 5600.0
+    },
+    "2025": {
+      "opening": 34730.106884,
+      "inflows": 3770.297032,
+      "direct_oil_taxes": 3725.23609,
+      "total_uses": 5778.483949,
+      "guaranteed": 2000.0,
+      "targeted": 3250.0,
+      "investment_income": 4614.369396,
+      "fx_in_investment": -1402.520792,
+      "other_adjustments": -0.657143,
+      "closing": 37335.63222,
+      "transfers": 5250.0,
+      "balance_change": 2605.525336,
+      "monthly_sum": 5250.0
+    }
+  },
+  "revenue": {
+    "2024": {
+      "revenue_incl_transfers": 19624.0,
+      "all_transfers": 6108.6,
+      "fund_share_pct": 28.536485935589074
+    },
+    "2025": {
+      "revenue_incl_transfers": 21090.1,
+      "all_transfers": 5791.9,
+      "fund_share_pct": 24.893196333824875
+    }
+  },
+  "balance": {
+    "2022": {
+      "overall_balance": -2390.8,
+      "non_oil_balance": -8592.2,
+      "non_oil_balance_pct_gdp": -8.3,
+      "gdp": 103765.5
+    },
+    "2023": {
+      "overall_balance": -3120.9,
+      "non_oil_balance": -8764.0,
+      "non_oil_balance_pct_gdp": -7.3,
+      "gdp": 119442.8
+    },
+    "2024": {
+      "overall_balance": -3648.9,
+      "non_oil_balance": -10847.3,
+      "non_oil_balance_pct_gdp": -7.9,
+      "gdp": 136693.3
+    },
+    "2025": {
+      "overall_balance": -4065.2,
+      "non_oil_balance": -11074.8,
+      "non_oil_balance_pct_gdp": -6.9,
+      "gdp": 159583.8
+    }
+  },
+  "consolidated": {
+    "2023": {
+      "total_tax": 23469.6,
+      "oil_tax": 7194.3,
+      "nonoil_tax": 16275.3,
+      "nonoil_share_pct": 69.3,
+      "gdp": 119442.8,
+      "nonoil_gdp_pct": 13.62602015357979
+    },
+    "2024": {
+      "total_tax": 23509.5,
+      "oil_tax": 6625.2,
+      "nonoil_tax": 16884.3,
+      "nonoil_share_pct": 71.8,
+      "gdp": 136693.3,
+      "nonoil_gdp_pct": 12.351958728042998
+    },
+    "2025": {
+      "total_tax": 26913.4,
+      "oil_tax": 6959.9,
+      "nonoil_tax": 19953.5,
+      "nonoil_share_pct": 74.1,
+      "gdp": 159583.8,
+      "nonoil_gdp_pct": 12.50346213086792
+    }
+  },
+  "state": {
+    "2023": {
+      "tax_total": 18912.2044748887,
+      "pit": 1992.38485329928,
+      "vat": 5674.11063979825,
+      "crude_export_duty": 1643.14485989882,
+      "pit_share_pct": 10.534915990067336,
+      "vat_share_pct": 30.002375700475515
+    },
+    "2025": {
+      "tax_total": 23188.1786439483,
+      "pit": 2859.1923635777,
+      "vat": 6111.84233836617,
+      "crude_export_duty": 1759.60832580297,
+      "pit_share_pct": 12.330387856158328,
+      "vat_share_pct": 26.357578282506683
+    }
+  },
+  "monthlyYears": [
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ]
+}

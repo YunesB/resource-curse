@@ -13,7 +13,10 @@
     "lint": "oxlint",
     "format": "prettier --write .",
     "preview": "vite preview",
-    "data": "python3 -I scripts/build_all.py"
+    "data": "python3 -I scripts/build_all.py && npm run data:derived",
+    "data:refresh": "python3 -I scripts/build_all.py --refresh && npm run data:derived",
+    "data:derived": "python3 -I scripts/build_finance.py && node --experimental-strip-types scripts/export_links.mjs",
+    "test": "python3 -I scripts/test_data.py && python3 -I scripts/test_release.py && node --experimental-strip-types --test scripts/test_model.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geologica": "^5.3.1",
