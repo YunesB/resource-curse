@@ -1,29 +1,20 @@
 import { scaleLinear } from 'd3-scale'
+import {
+  OIL_POINTS,
+  type Link,
+  type OilPoint,
+} from '../../../entities/resource-curse/model/data.ts'
 import { STATES, type StateSpec } from './states.ts'
 
-export const READOUT_W = 260
-export const PANEL_GAP = 64
-export const toLog = (pct: number) => Math.log1p(pct)
-
-function frame(spec: StateSpec, W: number, H: number) {
-  const narrow = W < 560
-  const short = H < 455
-  const time = spec.mode === 'time'
-  const m = { t: time ? 40 : 32, r: narrow ? 16 : 24, b: time ? 28 : 48, l: narrow ? 44 : 56 }
-  // the scatters keep room for the link-strength readout: beside them when wide, above when narrow
-  const side = W >= 760 || (H < 285 && W >= 590)
-  if (!time) {
-    if (side) m.r += READOUT_W + 28
-    else m.t += short ? 118 : 164
-  }
-  const x0 = m.l
-  const x1 = W - m.r
-  const y0 = m.t
-  const y1 = H - m.b
-  const split = y0 + (y1 - y0 - PANEL_GAP) * 0.42
+/** Coordinates of the initial Brent chart, shared with the cover. */
+export function geometry(spec: StateSpec, width: number, height: number) {
+  const narrow = width < 560
+  const x0 = narrow ? 44 : 56
+  const x1 = width - (narrow ? 16 : 24)
+  const y0 = 40
+  const y1 = height - 28
+  const split = y0 + (y1 - y0 - 64) * 0.42
   return {
-    side,
-    short,
     x0,
     x1,
     y0,
@@ -34,21 +25,131 @@ function frame(spec: StateSpec, W: number, H: number) {
   }
 }
 
-export function geometry(spec: StateSpec, width: number, height: number) {
-  const plot = frame(spec, width, height)
-  const { x0, x1, y0, y1, split } = plot
-  const time = spec.mode === 'time'
+export function brentPosition(width: number, height: number, year: number, brent: number) {
+  const { xTime, yBrent } = geometry(STATES.brent, Math.floor(width), Math.floor(height))
+  return { x: xTime(year), y: yBrent(brent) }
+}
+
+export type PlotMode = 'time' | 'levels' | 'changes'
+export type ReadingFrame = ReturnType<typeof readingFrame>
+
+/** Use one fixed domain per comparison, including when the user omits an extreme point. */
+export function readingFrame(w: number, h: number, mode: PlotMode) {
+  const compact = w < 500 || h < 270
+  const short = h < 230
+  const time = mode === 'time'
+  const changes = mode === 'changes'
+  const header = time ? 0 : Math.min(84, Math.max(34, Math.round(h * 0.2)))
+  const x0 = compact ? 39 : 55
+  const x1 = w - (compact ? 17 : 24)
+  const y0 = header + (short ? 20 : compact ? 27 : 37)
+  const y1 = h - (short ? 20 : compact ? 24 : 32)
+  const split = Math.round((y0 + y1) / 2)
+  const gap = short ? 13 : compact ? 17 : 23
+  const xDomain = time ? [2006, 2025] : changes ? [-0.53, 0.8].map(Math.log1p) : [30, 120]
+  const yDomain = changes ? [-0.12, 0.66].map(Math.log1p) : [90, 560]
   return {
-    ...plot,
-    xBrent: scaleLinear([30, 120], [x0, x1]),
-    xChange: scaleLinear([toLog(-0.5), toLog(0.75)], [x0, x1]),
-    yKzt: scaleLinear([100, 550], time ? [y1, split + PANEL_GAP] : [y1, y0]),
-    yChange: scaleLinear([toLog(-0.1), toLog(0.65)], [y1, y0]),
+    w,
+    h,
+    compact,
+    short,
+    header,
+    x0,
+    x1,
+    y0,
+    y1,
+    split,
+    gap,
+    mode,
+    radius: short ? 4.4 : compact ? 5.3 : 7.2,
+    x: scaleLinear(xDomain, [x0, x1]),
+    y: scaleLinear(yDomain, [y1, time ? split + gap : y0]),
+    oilY: scaleLinear([0, 120], [split - gap, y0]),
   }
 }
 
-/** Coordinates in the first chart's local CSS pixels. Match useSize's integer viewBox. */
-export function brentPosition(width: number, height: number, year: number, brent: number) {
-  const { xTime, yBrent } = frame(STATES.brent, Math.floor(width), Math.floor(height))
-  return { x: xTime(year), y: yBrent(brent) }
+export function coordinates(g: ReadingFrame, p: OilPoint) {
+  if (g.mode === 'time') return { x: g.x(p.year), y: g.y(p.kzt) }
+  if (g.mode === 'levels') return { x: g.x(p.brent), y: g.y(p.kzt) }
+  if (p.dBrent === undefined || p.dKzt === undefined) return null
+  return { x: g.x(p.dBrent), y: g.y(p.dKzt) }
+}
+
+/** Reserve space for the chosen year first. A crowded cluster can rely on the fixed readout. */
+export function yearLabels(g: ReadingFrame, selected: number, link: Link | null) {
+  const labels: { year: number; x: number; y: number; hw: number; hh: number }[] = []
+  if (g.mode === 'time') return labels
+  const fit = link?.r != null ? link : null
+  const xs = fit?.points.map((p) => g.x(p.x)) ?? []
+  const xMin = Math.min(...xs)
+  const xMax = Math.max(...xs)
+  const points = OIL_POINTS.flatMap((p) => {
+    const at = coordinates(g, p)
+    return at ? [{ ...at, year: p.year }] : []
+  })
+  const years = g.compact ? [selected] : [selected, 2016, 2025, 2008, 2021]
+  for (const year of new Set(years)) {
+    if (link && (year < link.from || year > link.to)) continue
+    const point = points.find((p) => p.year === year)
+    if (!point) continue
+    const active = year === selected
+    const hw = active ? (g.compact ? 18 : 25) : 20
+    const hh = active ? (g.compact ? 8 : 11) : 9
+    const gap = g.radius * (active ? 2 : 1) + 3
+    const dx = hw + gap,
+      dy = hh + gap
+    const horizontal = [
+      [dx, 0],
+      [-dx, 0],
+    ]
+    const vertical = [
+      [0, -dy],
+      [0, dy],
+    ]
+    // Changes often cluster on the horizontal zero line. Prefer a label above them.
+    const offsets = [
+      ...(g.mode === 'changes' && !active
+        ? [...vertical, ...horizontal]
+        : [...horizontal, ...vertical]),
+      [hw, -dy],
+      [-hw, -dy],
+      [hw, dy],
+      [-hw, dy],
+    ]
+    if (active) {
+      for (const offset of [dy + 10, dy + 20, dy + 30]) {
+        for (const ox of [0, hw, -hw]) offsets.push([ox, -offset], [ox, offset])
+      }
+    }
+    let fallback
+    for (const [ox, oy] of offsets) {
+      const x = point.x + ox,
+        y = point.y + oy
+      if (x - hw < g.x0 || x + hw > g.x1 || y - hh < g.y0 || y + hh > g.y1) continue
+      if (
+        labels.some((q) => Math.abs(q.x - x) < hw + q.hw + 3 && Math.abs(q.y - y) < hh + q.hh + 3)
+      )
+        continue
+      const overlaps = points.some((q) => {
+        const r = q.year === selected ? g.radius * 1.7 : g.radius
+        return Math.abs(q.x - x) < hw + r + 1 && Math.abs(q.y - y) < hh + r + 1
+      })
+      if (overlaps) continue
+      const tag = { year, x, y, hw, hh }
+      // Avoid covering the fit with text. Keep a fallback for the selected year on tiny plots.
+      if (fit && x + hw >= xMin && x - hw <= xMax) {
+        const row = (u: number) => g.y(fit.intercept + fit.slope * g.x.invert(u))
+        const a = row(Math.max(xMin, x - hw))
+        const b = row(Math.min(xMax, x + hw))
+        if (y - hh - 2 <= Math.max(a, b) && y + hh + 2 >= Math.min(a, b)) {
+          if (active) fallback ??= tag
+          continue
+        }
+      }
+      fallback = tag
+      break
+    }
+    if (fallback) labels.push(fallback)
+  }
+  return labels
 }

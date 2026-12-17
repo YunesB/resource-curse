@@ -34,11 +34,21 @@
   }
 }
 
-.ocp[data-scene='kzt'] {
+.ocp[data-scene='kzt'],
+.ocp[data-scene='economy'],
+#read[data-scene='scatter'] {
   --accent: #85c8ff;
 }
-.ocp[data-scene='shock'] {
+.ocp[data-scene='shock'],
+.ocp[data-scene='tax'],
+#read[data-scene='p1'],
+#read[data-scene='changes-p1'] {
   --accent: #7edfc3;
+}
+.ocp[data-scene='institutions'],
+#read[data-scene='p2'],
+#read[data-scene='changes-p2'] {
+  --accent: #d0adff;
 }
 
 .ocp-layout {
@@ -396,16 +406,7 @@
   overflow: hidden;
 }
 
-.ocp[data-scene='economy'] {
-  --accent: #85c8ff;
-}
-.ocp[data-scene='tax'] {
-  --accent: #7edfc3;
-}
-.ocp[data-scene='institutions'] {
-  --accent: #d0adff;
-}
-:is(#theory, #indicators) .ocp-copy h3 {
+.ocp:not(#problem) .ocp-copy h3 {
   font-size: clamp(32px, min(3.95vw, 6.7svh), 62px);
   margin-block: clamp(14px, 2.5svh, 27px);
 }
@@ -511,7 +512,7 @@
     scroll-margin-top: calc(var(--fixed) + 20px);
   }
   .ocp-copy h3,
-  :is(#theory, #indicators) .ocp-copy h3 {
+  .ocp:not(#problem) .ocp-copy h3 {
     font-size: clamp(27px, 7.8vw, 40px);
     margin: 12px 0;
   }
@@ -533,7 +534,7 @@
   #theory .ocp-top h2 {
     min-width: 60px;
   }
-  :is(#theory, #indicators) .ocp-top > button svg {
+  .ocp:not(#problem) .ocp-top > button svg {
     display: none;
   }
   .ocp-top > button {
@@ -541,10 +542,10 @@
   }
 }
 @media (max-width: 1020px) and (min-width: 811px) and (orientation: landscape) {
-  :is(#theory, #indicators) .ocp-bottom {
+  .ocp:not(#problem) .ocp-bottom {
     gap: 20px;
   }
-  :is(#theory, #indicators) .ocp-bottom li button {
+  .ocp:not(#problem) .ocp-bottom li button {
     gap: 0.35em;
     font-size: 12px;
   }
@@ -611,7 +612,7 @@
     height: min(69svh, 100svh - var(--top) - var(--bottom) - 24px);
   }
   .ocp-copy h3,
-  :is(#theory, #indicators) .ocp-copy h3 {
+  .ocp:not(#problem) .ocp-copy h3 {
     font-size: clamp(21px, 3.4vw, 28px);
     margin: 10px 0;
   }

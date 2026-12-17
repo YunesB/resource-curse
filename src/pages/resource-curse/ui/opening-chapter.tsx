@@ -3,7 +3,7 @@ import { RefsLine, source } from '@/entities/resource-curse'
 import { ChartTable } from '@/shared/ui/chart'
 import { ChannelsDiagram } from '@/widgets/channels-diagram'
 import { IndicatorAtlas } from '@/widgets/indicator-atlas'
-import { OilLens } from '@/widgets/oil-chart'
+import { OilChart, OilLens } from '@/widgets/oil-chart'
 import { Wordmark } from '@/widgets/site-header'
 import {
   CHAPTERS,
@@ -12,17 +12,21 @@ import {
   chapterIndex,
   type BoardStep,
   type OilStep,
+  type ReadStep,
   type TheoryStep,
 } from '../model/chapters'
-import { BOARD_TABLE, OIL_TABLE, SHOCK_TABLE } from '../model/tables'
+import { BOARD_TABLE, OIL_TABLE, READ_TABLE, SHOCK_TABLE } from '../model/tables'
 import { OilEvents, OilStructure } from './oil-context'
 import './opening-chapter.css'
 
-type OpeningStep = OilStep | TheoryStep | BoardStep
+type OpeningStep = OilStep | TheoryStep | BoardStep | ReadStep
 
 const opening = STEPS.filter(
   (s): s is OpeningStep =>
-    s.chapter === 'problem' || s.chapter === 'theory' || s.chapter === 'indicators',
+    s.chapter === 'problem' ||
+    s.chapter === 'theory' ||
+    s.chapter === 'indicators' ||
+    s.chapter === 'read',
 )
 const theory = opening.filter((s): s is TheoryStep => s.chapter === 'theory')
 const works = [...new Set(theory.flatMap((s) => s.works ?? []))]
@@ -118,6 +122,7 @@ function ChapterTools({ step }: { step: OpeningStep }) {
     problem: 'Данные первой главы',
     theory: step.chapter === 'theory' && step.works ? step.kicker : 'Источники второй главы',
     indicators: 'Данные третьей главы',
+    read: 'Данные четвёртой главы',
   }[step.chapter]
   const data = useRef<HTMLDialogElement>(null)
   const chapters = useRef<HTMLDialogElement>(null)
@@ -205,6 +210,20 @@ function ChapterTools({ step }: { step: OpeningStep }) {
           {step.chapter === 'problem' && <OilTables step={step} />}
           {step.chapter === 'theory' && <StudyList step={step} />}
           {step.chapter === 'indicators' && <ChartTable table={BOARD_TABLE} expanded />}
+          {step.chapter === 'read' && (
+            <>
+              <ChartTable table={READ_TABLE} expanded />
+              <p>
+                Цветные точки входят в расчёт, серые относятся к другому периоду. Прямая показывает
+                линейную регрессию курса на цену Brent. Число пар обозначено буквой n.
+              </p>
+              <p>
+                Выберите точку и нажмите «Без…», чтобы пересчитать связь. Для изменений исключается
+                только пара с выбранным конечным годом. Соседние пары и исходные данные сохраняются.
+                Пустой кружок на шкале отмечает исходное значение r.
+              </p>
+            </>
+          )}
           <a
             href={hasTable ? '#downloads' : '#works'}
             className="link"
@@ -263,6 +282,7 @@ function Graphic({ step }: { step: OpeningStep }) {
     return <ChannelsDiagram state={step.state} onSelect={(id) => goTo('theory-' + id)} />
   if (step.chapter === 'indicators')
     return <IndicatorAtlas state={step.state} onSelect={(id) => goTo('indicators-' + id)} />
+  if (step.chapter === 'read') return <OilChart state={step.state} />
   if (step.state === 'figures') return <OilStructure />
   if (step.state === 'events') return <OilEvents />
   return <OilLens scene={step.state} />

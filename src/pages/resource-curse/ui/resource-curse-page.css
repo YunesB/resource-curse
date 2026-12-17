@@ -87,12 +87,8 @@
   height: 100vh;
 }
 
-.rc-graphic {
+.rc-graphic-wrap > .rc-graphic {
   width: 100%;
-  height: min(76vh, 660px);
-}
-
-.rc-graphic.is-board {
   height: auto;
   max-height: 86vh;
 }
@@ -255,12 +251,7 @@
     background: var(--page);
   }
 
-  .rc-graphic {
-    height: 50vh;
-  }
-
-  .rc-graphic.is-board {
-    height: auto;
+  .rc-graphic-wrap > .rc-graphic {
     max-height: 52vh;
   }
 

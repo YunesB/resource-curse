@@ -7,7 +7,6 @@ import { DataCoverage, type CoverageState } from '@/widgets/data-coverage'
 import { GovernanceSlopes, type GovernanceState } from '@/widgets/governance-slopes'
 import { IndicatorBoard } from '@/widgets/indicator-board'
 import { LinkShift, type ShiftState } from '@/widgets/link-shift'
-import { OilChart, type OilChartState } from '@/widgets/oil-chart'
 import { SourcesTable } from '@/widgets/sources-table'
 import { StoryList } from '@/widgets/story-list'
 import { StoryProgress } from '@/widgets/story-progress'
@@ -31,7 +30,6 @@ import {
   FISCAL_TABLE,
   GOVERNANCE_TABLE,
   METHOD_TABLE,
-  READ_TABLE,
   SHIFT_TABLE,
 } from '../model/tables'
 import { OpeningChapter } from './opening-chapter'
@@ -49,7 +47,7 @@ const PRINCIPLES = [
   },
   {
     title: 'Как перепроверить',
-    text: 'В первой и третьей главах откройте «Данные», во второй — «Источники». Дальше таблицы находятся под графиками. Исходные ряды, пары для расчёта и проверки устойчивости можно скачать в CSV.',
+    text: 'В первой, третьей и четвёртой главах откройте «Данные», во второй — «Источники». В пятой и шестой главах таблицы находятся под текстом. Исходные ряды, пары для расчёта и проверки устойчивости можно скачать в CSV.',
   },
 ]
 
@@ -78,8 +76,6 @@ export function ResourceCursePage() {
   const [active, register] = useActiveStep(STEPS.length)
   const current = active < 0 ? -1 : chapterIndex(STEPS[active].chapter)
 
-  const readSteps = STEPS.filter((s) => s.chapter === 'read')
-  const readState = (stateOf(readSteps, active) ?? 'blank') as OilChartState
   const methodSteps = STEPS.filter(
     (s): s is MethodStep => s.chapter === 'questions' && s.graphic === 'method',
   )
@@ -121,15 +117,12 @@ export function ResourceCursePage() {
       <OpeningChapter id="problem" active={active} register={register} />
       <OpeningChapter id="theory" active={active} register={register} />
       <OpeningChapter id="indicators" active={active} register={register} />
+      <OpeningChapter id="read" active={active} register={register} />
 
       <div className="rc-story">
         <aside className="rc-progress" style={{ gridRow: `1 / span ${SECTIONS}` }}>
           <StoryProgress chapters={CHAPTERS} current={current} />
         </aside>
-
-        <Chapter id="read" graphic={<OilChart state={readState} />} table={READ_TABLE}>
-          {renderSteps(readSteps)}
-        </Chapter>
 
         <Chapter
           id="questions"
@@ -140,7 +133,6 @@ export function ResourceCursePage() {
               compare={methodStep?.compare}
             />
           }
-          kind="board"
           table={METHOD_TABLE}
         >
           {renderSteps(methodSteps)}
@@ -150,7 +142,6 @@ export function ResourceCursePage() {
           id="questions"
           part={2}
           graphic={<LinkShift state={shiftState} />}
-          kind="board"
           table={SHIFT_TABLE}
         >
           {renderSteps(shiftSteps)}
@@ -161,7 +152,6 @@ export function ResourceCursePage() {
           id="questions"
           part={3}
           graphic={<GovernanceSlopes state={governanceState} />}
-          kind="board"
           table={GOVERNANCE_TABLE}
         >
           {renderSteps(governanceSteps)}
@@ -170,7 +160,6 @@ export function ResourceCursePage() {
         <Chapter
           id="open"
           graphic={<FiscalChart state={stepOf(fiscalSteps, active)?.state ?? 'income'} />}
-          kind="board"
           table={FISCAL_TABLE}
         >
           {renderSteps(fiscalSteps)}
@@ -179,7 +168,6 @@ export function ResourceCursePage() {
           id="open"
           part={2}
           graphic={<DataCoverage state={coverageState} />}
-          kind="board"
           table={COVERAGE_TABLE}
         >
           {renderSteps(openSteps)}
@@ -293,14 +281,13 @@ export function ResourceCursePage() {
   )
 }
 
-/** Chapters 4–6. Chapter 5 has three graphics and chapter 6 has two. */
-const SECTIONS = 6
+/** Chapter 5 has three graphics and chapter 6 has two. */
+const SECTIONS = 5
 
 function Chapter({
   id,
   part,
   graphic,
-  kind = 'chart',
   table,
   children,
 }: {
@@ -308,7 +295,6 @@ function Chapter({
   /** A chapter with several graphics is split into parts; the first keeps the chapter's id. */
   part?: number
   graphic: ReactNode
-  kind?: 'chart' | 'board'
   /** The graphic's data, folded under the last step. */
   table?: ChartTableData
   children: ReactNode
@@ -320,7 +306,7 @@ function Chapter({
         {table && <ChartTable table={table} />}
       </div>
       <div className="rc-graphic-wrap">
-        <div className={`rc-graphic is-${kind}`}>{graphic}</div>
+        <div className="rc-graphic">{graphic}</div>
       </div>
     </section>
   )
