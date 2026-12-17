@@ -21,7 +21,7 @@
 /* Pin the plot before the cover fades so the twenty layers land on the real series.
    Short screens and reduced motion use the static introduction instead. */
 @media (min-height: 620px) and (prefers-reduced-motion: no-preference) {
-  .ocp::before {
+  #problem::before {
     content: '';
     position: absolute;
     inset: -100svh 0 100%;
@@ -29,8 +29,7 @@
     pointer-events: none;
     z-index: -1;
   }
-  .ocp-top,
-  .ocp-art {
+  #problem .ocp-stage {
     margin-top: -100svh;
   }
 }
@@ -70,19 +69,36 @@
   transition: color 0.2s;
 }
 
-/* The navigation and plot stay pinned while the text scrolls normally. */
+/* All three elements enter and leave together at a chapter boundary. */
+.ocp-stage {
+  grid-area: 1 / 1 / 2 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-template-rows: 100%;
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  z-index: 1;
+  pointer-events: none;
+}
+.ocp-stage > * {
+  pointer-events: auto;
+}
+.ocp-stage .ocp-art {
+  grid-area: 1 / -2;
+}
+
 .ocp-top,
 .ocp-bottom {
   grid-area: 1 / 1 / 2 / -1;
   display: flex;
   align-items: center;
   gap: clamp(18px, 2.6vw, 36px);
-  position: sticky;
   z-index: 3;
   background: var(--dark);
 }
 .ocp-top {
-  top: 0;
+  align-self: start;
   height: var(--top);
   border-bottom: 1px solid #ffffff20;
 }
@@ -118,9 +134,8 @@
 }
 
 .ocp-art {
-  position: sticky;
-  top: 0;
-  grid-area: 1 / 2;
+  position: relative;
+  align-self: start;
   min-width: 0;
   z-index: 1;
   height: 100svh;
@@ -210,9 +225,17 @@
   font-weight: 550;
 }
 .ocp-bottom {
-  top: calc(100svh - var(--bottom));
+  position: relative;
+  align-self: end;
   height: var(--bottom);
   gap: clamp(20px, 5vw, 90px);
+}
+.ocp-bottom::before {
+  content: '';
+  position: absolute;
+  inset: -12px 0 100%;
+  background: linear-gradient(transparent, var(--dark));
+  pointer-events: none;
 }
 .ocp-bottom ol {
   display: flex;
@@ -372,6 +395,40 @@
   overflow: hidden;
 }
 
+#theory[data-scene='economy'] {
+  --accent: #85c8ff;
+}
+#theory[data-scene='tax'] {
+  --accent: #7edfc3;
+}
+#theory[data-scene='institutions'] {
+  --accent: #d0adff;
+}
+#theory .ocp-copy h3 {
+  font-size: clamp(32px, min(3.95vw, 6.7svh), 62px);
+  margin-block: clamp(14px, 2.5svh, 27px);
+}
+.ocp-observation {
+  border-left: 2px solid var(--accent);
+  padding-left: 1em;
+  margin-top: clamp(14px, 2.5svh, 24px);
+  font-size: clamp(15px, 1.2vw, 18px);
+  line-height: 1.45;
+  color: #f1eee7;
+}
+.ocp-studies li {
+  border-top: 1px solid var(--rule);
+  padding-block: 16px;
+}
+.ocp-studies li p {
+  margin: 6px 0 10px;
+  line-height: 1.5;
+}
+.ocp-studies li a {
+  color: #c5ccd0;
+  font-size: 14px;
+}
+
 @media (max-width: 1100px) {
   .ocp {
     --edge: 4vw;
@@ -430,7 +487,6 @@
   .ocp-art {
     height: var(--fixed);
     padding-top: var(--top);
-    grid-area: 1/1;
     background: var(--dark);
     border-bottom: 1px solid var(--rule);
   }
@@ -453,7 +509,8 @@
   .ocp-copy article a {
     scroll-margin-top: calc(var(--fixed) + 20px);
   }
-  .ocp-copy h3 {
+  .ocp-copy h3,
+  #theory .ocp-copy h3 {
     font-size: clamp(27px, 7.8vw, 40px);
     margin: 12px 0;
   }
@@ -472,7 +529,22 @@
   .ocp-top h2 {
     font-size: 12px;
   }
+  #theory .ocp-top h2 {
+    min-width: 60px;
+  }
+  #theory .ocp-top > button svg {
+    display: none;
+  }
   .ocp-top > button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 1020px) and (min-width: 811px) and (orientation: landscape) {
+  #theory .ocp-bottom {
+    gap: 20px;
+  }
+  #theory .ocp-bottom li button {
+    gap: 0.35em;
     font-size: 12px;
   }
 }
@@ -526,13 +598,19 @@
     --top: 48px;
     --bottom: 54px;
   }
+  .ocp-observation {
+    font-size: 13px;
+    line-height: 1.35;
+    margin-top: 9px;
+  }
   .ocp-copy article {
     padding-block: calc(var(--top) + 12px) calc(var(--bottom) + 12px);
   }
   .ocp-art .rc-graphic {
     height: min(69svh, 100svh - var(--top) - var(--bottom) - 24px);
   }
-  .ocp-copy h3 {
+  .ocp-copy h3,
+  #theory .ocp-copy h3 {
     font-size: clamp(21px, 3.4vw, 28px);
     margin: 10px 0;
   }

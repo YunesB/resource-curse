@@ -14,9 +14,11 @@ import {
   methodLink,
   movesWithMethod,
   pairYears,
+  source,
   splitLinks,
   withoutEachYear,
 } from '../src/entities/resource-curse/model/data.ts'
+import { META_ANALYSIS, papers } from '../src/widgets/channels-diagram/model/studies.ts'
 
 const periods = ['p1', 'p2']
 const years = (link) => link.points.map((p) => p.year)
@@ -30,6 +32,35 @@ test('small annual changes keep their direction in the table and tooltip', () =>
   assert.equal(formatLogChange(-0.00001), 'снижение < 0,1%')
   assert.equal(formatLogChange(0.00001), 'рост < 0,1%')
   assert.equal(formatLogChange(undefined), '—')
+})
+
+test('chapter 2 uses one visible mark per paper, not per estimate', () => {
+  const { studies, estimates } = META_ANALYSIS
+  assert.equal(papers.length, 43)
+  assert.equal(estimates, 605)
+  const { claim } = source(META_ANALYSIS.source)
+  assert.ok(claim.includes(`${studies} работ`) && claim.includes(`${estimates} оценок`))
+
+  for (const [w, h] of [
+    [270, 194],
+    [336, 322],
+    [650, 440],
+  ]) {
+    const diameter = Math.max(4, 0.0108 * w)
+    const radius = (Math.min(0.44 * h, 0.45 * w) * 384) / 612 / 2
+    for (const [i, mark] of papers.entries()) {
+      const x = (w * mark.x) / 1000
+      const y = (h * mark.y) / 1000
+      assert.ok(
+        Math.abs(x - w / 2) >= radius + diameter / 2 || y >= 0.62 * h + diameter / 2,
+        `covered study ${i}`,
+      )
+      for (const prev of papers.slice(0, i)) {
+        const gap = Math.hypot(x - (w * prev.x) / 1000, y - (h * prev.y) / 1000)
+        assert.ok(gap > diameter, `overlap at study ${i}`)
+      }
+    }
+  }
 })
 
 test('chapter 4 retains the overlapping level windows and 19 distinct changes', () => {

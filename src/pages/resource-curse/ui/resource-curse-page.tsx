@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { CARD_INDICATORS, RefsLine, SOURCES, source, sourceAnchor } from '@/entities/resource-curse'
 import { useActiveStep } from '@/shared/lib/use-active-step'
 import { ChartTable, type ChartTableData } from '@/shared/ui/chart'
-import { ChannelsDiagram, type ChannelsState } from '@/widgets/channels-diagram'
 import { CoreSample } from '@/widgets/core-sample'
 import { DataCoverage, type CoverageState } from '@/widgets/data-coverage'
 import { GovernanceSlopes, type GovernanceState } from '@/widgets/governance-slopes'
@@ -37,7 +36,7 @@ import {
   READ_TABLE,
   SHIFT_TABLE,
 } from '../model/tables'
-import { OilChapter } from './oil-chapter'
+import { OpeningChapter } from './opening-chapter'
 import { FiscalChart } from './fiscal-chart'
 import './resource-curse-page.css'
 
@@ -52,7 +51,7 @@ const PRINCIPLES = [
   },
   {
     title: 'Как перепроверить',
-    text: 'В первой главе таблицы открываются кнопкой «Данные», в остальных они находятся под графиками. Исходные ряды, пары для расчёта и проверки устойчивости можно скачать в CSV.',
+    text: 'В первой главе откройте «Данные», во второй — «Источники». Дальше таблицы находятся под графиками. Исходные ряды, пары для расчёта и проверки устойчивости можно скачать в CSV.',
   },
 ]
 
@@ -81,8 +80,6 @@ export function ResourceCursePage() {
   const [active, register] = useActiveStep(STEPS.length)
   const current = active < 0 ? -1 : chapterIndex(STEPS[active].chapter)
 
-  const theorySteps = STEPS.filter((s) => s.chapter === 'theory')
-  const theoryState = stateOf(theorySteps, active) as ChannelsState | null
   const boardSteps = STEPS.filter((s): s is BoardStep => s.chapter === 'indicators')
   const boardState = stateOf(boardSteps, active) as BoardState | null
   const boardStep = boardSteps.find((s) => s.state === boardState)
@@ -126,16 +123,13 @@ export function ResourceCursePage() {
   return (
     <main>
       <CoreSample {...STORY} />
-      <OilChapter active={active} register={register} />
+      <OpeningChapter id="problem" active={active} register={register} />
+      <OpeningChapter id="theory" active={active} register={register} />
 
       <div className="rc-story">
         <aside className="rc-progress" style={{ gridRow: `1 / span ${SECTIONS}` }}>
           <StoryProgress chapters={CHAPTERS} current={current} />
         </aside>
-
-        <Chapter id="theory" graphic={<ChannelsDiagram state={theoryState} />} kind="diagram">
-          {renderSteps(theorySteps)}
-        </Chapter>
 
         <Chapter
           id="indicators"
@@ -312,8 +306,8 @@ export function ResourceCursePage() {
   )
 }
 
-/** Chapters 2–6. Chapter 5 has three graphics and chapter 6 has two. */
-const SECTIONS = 8
+/** Chapters 3–6. Chapter 5 has three graphics and chapter 6 has two. */
+const SECTIONS = 7
 
 function Chapter({
   id,
@@ -327,7 +321,7 @@ function Chapter({
   /** A chapter with several graphics is split into parts; the first keeps the chapter's id. */
   part?: number
   graphic: ReactNode
-  kind?: 'chart' | 'diagram' | 'board'
+  kind?: 'chart' | 'board'
   /** The graphic's data, folded under the last step. */
   table?: ChartTableData
   children: ReactNode

@@ -9,10 +9,24 @@ function ScrollManager() {
   const { pathname, hash } = useLocation()
   useEffect(() => {
     if (hash) {
-      document.getElementById(hash.slice(1))?.scrollIntoView({
-        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      const target = document.getElementById(hash.slice(1))
+      if (!target) return
+      // Loading the story fonts can rewrap an earlier step and move the anchor.
+      let cancelled = false
+      const frame = requestAnimationFrame(() => {
+        void document.fonts.ready.then(() => {
+          if (!cancelled)
+            target.scrollIntoView({
+              behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+                ? 'instant'
+                : 'smooth',
+            })
+        })
       })
-      return
+      return () => {
+        cancelled = true
+        cancelAnimationFrame(frame)
+      }
     }
     window.scrollTo(0, 0)
   }, [pathname, hash])
