@@ -57,6 +57,34 @@ class ReleaseTest(unittest.TestCase):
         self.assertTrue(self.groups.keys() <= seen)
         self.assertEqual(len(seen), 84)
 
+    def test_story_comparisons_use_their_own_samples(self):
+        # Each question in chapters 5 and 6 has a different denominator.
+        matrix = {(r['id'], r['mode'], r['period']): r for r in rows('results')
+                  if r['scope'] == 'matrix' and r['r']}
+        periods = ['p1', 'p2']
+        samples = {p: {i for i, mode, period in matrix if mode == 'changes' and period == p}
+                   for p in periods}
+        switches = {p: {i for i in samples[p] if matrix[i, 'levels', p]['strength']
+                        != matrix[i, 'changes', p]['strength']} for p in periods}
+        self.assertEqual(len(samples['p1'] | samples['p2']), 13)
+        self.assertEqual((len(switches['p1']), len(switches['p2'])), (3, 7))
+        self.assertEqual(len(switches['p1'] | switches['p2']), 8)
+
+        shared = samples['p1'] & samples['p2']
+        self.assertEqual(len(shared), 12)
+        self.assertEqual(samples['p2'] - shared, {'cpi'})
+        weaker = {i for i in shared if float(matrix[i, 'changes', 'p2']['abs_r'])
+                  < float(matrix[i, 'changes', 'p1']['abs_r'])}
+        self.assertEqual(len(weaker), 8)
+        self.assertIn('kzt', weaker)
+        for period in periods:
+            self.assertGreater(float(matrix['exp', 'changes', period]['r']), 0.5)
+        self.assertEqual(matrix['exp', 'changes', 'p2']['years'].split()[-1], '2024')
+
+        fragile = {r['id'] for r in rows('omissions') if r['period'] == 'p2' and r['strength']
+                   and r['strength'] != matrix[r['id'], 'changes', 'p2']['strength']}
+        self.assertEqual((len(fragile), len(samples['p2'])), (10, 13))
+
     def test_omitted_pairs(self):
         for row in rows('omissions'):
             pairs = self.groups['matrix', row['id'], 'changes', row['period']].copy()

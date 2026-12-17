@@ -2,9 +2,9 @@ import { useId } from 'react'
 import './report-timeline.css'
 
 const milestones = [
-  { date: 'Конец 2024 года', dateTime: '2024', label: 'Срок публикации' },
+  { date: '31 декабря 2024', dateTime: '2024-12-31', label: 'Срок публикации' },
   { date: '30 октября 2025', dateTime: '2025-10-30', label: 'Отчёт опубликован' },
-  { date: '12 ноября 2025', dateTime: '2025-11-12', label: 'Приостановка участия снята' },
+  { date: '12 ноября 2025', dateTime: '2025-11-12', label: 'Участие восстановлено' },
 ]
 
 // Each sheet uses the same projection, with its own illuminated cut edge.

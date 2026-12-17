@@ -39,8 +39,8 @@ export const sources: DataSource[] = [
   },
   {
     name: 'Нацбанк',
-    url: 'https://nationalbank.kz/ru/news/national-fund-operations/rubrics/1992',
-    gives: 'Ежемесячные трансферты из Нацфонда',
+    url: 'https://nationalbank.kz/ru/news/operations-NF/rubrics/2304',
+    gives: 'Ежемесячные трансферты из Нацфонда за 2025 год',
     access: 'Таблицы по месяцам',
     status: 'report',
   },
@@ -60,9 +60,9 @@ export const sources: DataSource[] = [
   },
   {
     name: 'Бюро национальной статистики',
-    url: 'https://stat.gov.kz/ru/industries/economy/foreign-market/publications/476016/',
+    url: 'https://stat.gov.kz/upload/iblock/843/lkf9gwcayhajl1c73hhd21f4ex7os6kl/%D0%95-03-%D0%93%20%28%D1%80%D1%83%D1%81%29.pdf#page=257',
     gives: 'Структура экспорта и статистика добычи',
-    access: 'Годовые публикации',
+    access: 'Ежегодник, с. 109 и 257',
     status: 'report',
   },
   {

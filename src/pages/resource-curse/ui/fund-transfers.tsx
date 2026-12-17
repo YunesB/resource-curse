@@ -73,7 +73,7 @@ export function FundTransfers() {
           </div>
           <p className="ft-note">
             {report !== undefined && current.total !== report
-              ? `В годовом отчёте ${fmt(report)} млрд ₸. Месячные суммы округлены.`
+              ? `В годовом отчёте ${fmt(report)} млрд ₸. Месячные суммы даны в целых миллиардах.`
               : 'Нацбанк · выберите месяц на графике'}
           </p>
         </div>

@@ -54,7 +54,7 @@ export function CoreSample({ title, lede }: { title: string; lede: string }) {
                 <span>.</span>
               </h1>
               <p className="core-lede">
-                Как за двадцать лет изменилась зависимость экономики Казахстана от нефти?
+                Как связаны нефть, курс тенге и экспорт? Сколько бюджет получает из Нацфонда?
               </p>
             </div>
             <div className="core-insight">

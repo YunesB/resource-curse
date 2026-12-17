@@ -18,7 +18,7 @@ function waterfall(year: Year) {
     { label: 'Из фонда', detail: 'Использование средств', amount: -fund.total_uses, tone: 'amber' },
     {
       label: 'Инвестдоход',
-      detail: 'Инвестиционный доход',
+      detail: 'Инвестиционный доход с учётом курсовой разницы',
       amount: fund.investment_income,
       tone: 'lilac',
     },
