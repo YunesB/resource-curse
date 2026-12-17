@@ -5,7 +5,7 @@ import { ChartTable, type ChartTableData } from '@/shared/ui/chart'
 import { CoreSample } from '@/widgets/core-sample'
 import { DataCoverage, type CoverageState } from '@/widgets/data-coverage'
 import { GovernanceSlopes, type GovernanceState } from '@/widgets/governance-slopes'
-import { IndicatorBoard, type BoardState } from '@/widgets/indicator-board'
+import { IndicatorBoard } from '@/widgets/indicator-board'
 import { LinkShift, type ShiftState } from '@/widgets/link-shift'
 import { OilChart, type OilChartState } from '@/widgets/oil-chart'
 import { SourcesTable } from '@/widgets/sources-table'
@@ -17,7 +17,6 @@ import {
   STEPS,
   STORY,
   chapterIndex,
-  type BoardStep,
   type ChapterId,
   type FiscalStep,
   type GovernanceStep,
@@ -28,7 +27,6 @@ import {
 } from '../model/chapters'
 import {
   ALTERNATIVES_TABLE,
-  BOARD_TABLE,
   COVERAGE_TABLE,
   FISCAL_TABLE,
   GOVERNANCE_TABLE,
@@ -51,7 +49,7 @@ const PRINCIPLES = [
   },
   {
     title: 'Как перепроверить',
-    text: 'В первой главе откройте «Данные», во второй — «Источники». Дальше таблицы находятся под графиками. Исходные ряды, пары для расчёта и проверки устойчивости можно скачать в CSV.',
+    text: 'В первой и третьей главах откройте «Данные», во второй — «Источники». Дальше таблицы находятся под графиками. Исходные ряды, пары для расчёта и проверки устойчивости можно скачать в CSV.',
   },
 ]
 
@@ -80,9 +78,6 @@ export function ResourceCursePage() {
   const [active, register] = useActiveStep(STEPS.length)
   const current = active < 0 ? -1 : chapterIndex(STEPS[active].chapter)
 
-  const boardSteps = STEPS.filter((s): s is BoardStep => s.chapter === 'indicators')
-  const boardState = stateOf(boardSteps, active) as BoardState | null
-  const boardStep = boardSteps.find((s) => s.state === boardState)
   const readSteps = STEPS.filter((s) => s.chapter === 'read')
   const readState = (stateOf(readSteps, active) ?? 'blank') as OilChartState
   const methodSteps = STEPS.filter(
@@ -125,20 +120,12 @@ export function ResourceCursePage() {
       <CoreSample {...STORY} />
       <OpeningChapter id="problem" active={active} register={register} />
       <OpeningChapter id="theory" active={active} register={register} />
+      <OpeningChapter id="indicators" active={active} register={register} />
 
       <div className="rc-story">
         <aside className="rc-progress" style={{ gridRow: `1 / span ${SECTIONS}` }}>
           <StoryProgress chapters={CHAPTERS} current={current} />
         </aside>
-
-        <Chapter
-          id="indicators"
-          graphic={<IndicatorBoard state={boardState} highlight={boardStep?.highlight} />}
-          kind="board"
-          table={BOARD_TABLE}
-        >
-          {renderSteps(boardSteps)}
-        </Chapter>
 
         <Chapter id="read" graphic={<OilChart state={readState} />} table={READ_TABLE}>
           {renderSteps(readSteps)}
@@ -148,7 +135,7 @@ export function ResourceCursePage() {
           id="questions"
           graphic={
             <IndicatorBoard
-              state={methodState ?? 'channels'}
+              state={methodState ?? 'method'}
               method={methodStep?.method ?? methodSteps[0].method}
               compare={methodStep?.compare}
             />
@@ -306,8 +293,8 @@ export function ResourceCursePage() {
   )
 }
 
-/** Chapters 3–6. Chapter 5 has three graphics and chapter 6 has two. */
-const SECTIONS = 7
+/** Chapters 4–6. Chapter 5 has three graphics and chapter 6 has two. */
+const SECTIONS = 6
 
 function Chapter({
   id,

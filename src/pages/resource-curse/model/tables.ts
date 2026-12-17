@@ -1,5 +1,5 @@
 import {
-  CARD_INDICATORS,
+  BY_CHANNEL,
   CHANNEL_NAME,
   COUNTRIES,
   GOVERNANCE_PAIRS,
@@ -15,7 +15,6 @@ import {
   rateLink,
   shortLabel,
   source,
-  type ChannelId,
   type Link,
 } from '@/entities/resource-curse'
 import finance from '@/shared/data/finance.json'
@@ -37,11 +36,6 @@ const FINANCE = { href: '/data/resource-curse-finance.csv', label: 'бюджет
 const MONTHLY = { href: '/data/resource-curse-monthly.csv', label: 'месяцы' }
 const WGI_CSV = { href: '/data/resource-curse-wgi.csv', label: 'интервалы WGI' }
 const METADATA = { href: '/data/resource-curse-indicators.csv', label: 'словарь' }
-const CHANNELS: ChannelId[] = ['economy', 'tax', 'institutions']
-const BY_CHANNEL = CHANNELS.flatMap((c) =>
-  CARD_INDICATORS.filter((i) => INDICATOR_CHANNEL[i.id] === c),
-)
-
 const LEVEL = { strong: 'сильная', moderate: 'умеренная', weak: 'слабая' }
 
 function linkCell(link: Link) {
@@ -109,7 +103,7 @@ export const BOARD_TABLE: ChartTableData = {
     ind.note ?? '—',
     ind.refs.map((id) => source(id).cite).join(', ') || '—',
   ]),
-  files: [METADATA, SOURCES_CSV],
+  files: [SERIES, METADATA, SOURCES_CSV],
 }
 
 export const READ_TABLE: ChartTableData = {

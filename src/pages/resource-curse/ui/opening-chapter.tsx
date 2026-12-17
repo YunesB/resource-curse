@@ -2,6 +2,7 @@ import { useRef, type MouseEvent } from 'react'
 import { RefsLine, source } from '@/entities/resource-curse'
 import { ChartTable } from '@/shared/ui/chart'
 import { ChannelsDiagram } from '@/widgets/channels-diagram'
+import { IndicatorAtlas } from '@/widgets/indicator-atlas'
 import { OilLens } from '@/widgets/oil-chart'
 import { Wordmark } from '@/widgets/site-header'
 import {
@@ -9,21 +10,25 @@ import {
   FIGURES,
   STEPS,
   chapterIndex,
+  type BoardStep,
   type OilStep,
   type TheoryStep,
 } from '../model/chapters'
-import { OIL_TABLE, SHOCK_TABLE } from '../model/tables'
+import { BOARD_TABLE, OIL_TABLE, SHOCK_TABLE } from '../model/tables'
 import { OilEvents, OilStructure } from './oil-context'
 import './opening-chapter.css'
 
-type OpeningStep = OilStep | TheoryStep
+type OpeningStep = OilStep | TheoryStep | BoardStep
 
-const oil = STEPS.filter((s): s is OilStep => s.chapter === 'problem')
-const theory = STEPS.filter((s): s is TheoryStep => s.chapter === 'theory')
+const opening = STEPS.filter(
+  (s): s is OpeningStep =>
+    s.chapter === 'problem' || s.chapter === 'theory' || s.chapter === 'indicators',
+)
+const theory = opening.filter((s): s is TheoryStep => s.chapter === 'theory')
 const works = [...new Set(theory.flatMap((s) => s.works ?? []))]
 const number = (n: number) => String(n).padStart(2, '0')
 const destination = (step: OpeningStep) =>
-  `${step.chapter === 'problem' ? 'oil' : 'theory'}-${step.id}`
+  `${step.chapter === 'problem' ? 'oil' : step.chapter}-${step.id}`
 
 function goTo(id: string) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -108,8 +113,12 @@ function StudyList({ step }: { step: TheoryStep }) {
 
 function ChapterTools({ step }: { step: OpeningStep }) {
   const index = chapterIndex(step.chapter)
-  const first = step.chapter === 'problem'
-  const title = first ? 'Данные первой главы' : step.works ? step.kicker : 'Источники второй главы'
+  const hasTable = step.chapter !== 'theory'
+  const title = {
+    problem: 'Данные первой главы',
+    theory: step.chapter === 'theory' && step.works ? step.kicker : 'Источники второй главы',
+    indicators: 'Данные третьей главы',
+  }[step.chapter]
   const data = useRef<HTMLDialogElement>(null)
   const chapters = useRef<HTMLDialogElement>(null)
   return (
@@ -131,7 +140,7 @@ function ChapterTools({ step }: { step: OpeningStep }) {
           stroke="currentColor"
           strokeWidth="1.3"
         >
-          {first ? (
+          {hasTable ? (
             <>
               <rect x="1.5" y="2.5" width="15" height="13" rx="1.8" />
               <path d="M2 7H16M2 11H16M7 7V15" />
@@ -140,7 +149,7 @@ function ChapterTools({ step }: { step: OpeningStep }) {
             <path d="M9 5Q5 2 1.4 3.2V14Q5 13 9 16Q13 13 16.6 14V3.2Q13 2 9 5V16" />
           )}
         </svg>
-        {first ? 'Данные' : 'Источники'}
+        {hasTable ? 'Данные' : 'Источники'}
       </button>
       <button type="button" aria-haspopup="dialog" onClick={() => chapters.current?.showModal()}>
         <svg
@@ -193,13 +202,15 @@ function ChapterTools({ step }: { step: OpeningStep }) {
               ×
             </button>
           </header>
-          {first ? <OilTables step={step} /> : <StudyList step={step} />}
+          {step.chapter === 'problem' && <OilTables step={step} />}
+          {step.chapter === 'theory' && <StudyList step={step} />}
+          {step.chapter === 'indicators' && <ChartTable table={BOARD_TABLE} expanded />}
           <a
-            href={first ? '#downloads' : '#works'}
+            href={hasTable ? '#downloads' : '#works'}
             className="link"
             onClick={() => data.current?.close()}
           >
-            {first ? 'Все исходные данные и расчёты' : 'Все исследования и документы'}
+            {hasTable ? 'Все исходные данные и расчёты' : 'Все исследования и документы'}
           </a>
         </div>
       </dialog>
@@ -208,12 +219,12 @@ function ChapterTools({ step }: { step: OpeningStep }) {
 }
 
 function StepNav({ index, stops }: { index: number; stops: OpeningStep[] }) {
-  const first = stops[0].chapter === 'problem'
-  const previous = index ? destination(stops[index - 1]) : first ? 'root' : destination(oil.at(-1)!)
-  const next = CHAPTERS[chapterIndex(stops[0].chapter) + 1]
+  const chapter = chapterIndex(stops[0].chapter)
+  const previous = opening[opening.indexOf(stops[index]) - 1]
+  const next = CHAPTERS[chapter + 1]
   const end = index === stops.length - 1
   return (
-    <nav className="ocp-bottom" aria-label={first ? 'Сюжеты первой главы' : 'Сюжеты второй главы'}>
+    <nav className="ocp-bottom" aria-label={`Сюжеты главы «${CHAPTERS[chapter].name}»`}>
       <ol>
         {stops.map((step, i) => (
           <li key={step.id} data-past={i < index || undefined}>
@@ -230,14 +241,8 @@ function StepNav({ index, stops }: { index: number; stops: OpeningStep[] }) {
       <div className="ocp-arrows">
         <button
           type="button"
-          onClick={() => goTo(previous)}
-          aria-label={
-            index
-              ? 'Назад · ' + stops[index - 1].label
-              : first
-                ? 'К началу истории'
-                : 'Назад · События'
-          }
+          onClick={() => goTo(previous ? destination(previous) : 'root')}
+          aria-label={previous ? 'Назад · ' + previous.label : 'К началу истории'}
         >
           <Arrow back />
         </button>
@@ -256,6 +261,8 @@ function StepNav({ index, stops }: { index: number; stops: OpeningStep[] }) {
 function Graphic({ step }: { step: OpeningStep }) {
   if (step.chapter === 'theory')
     return <ChannelsDiagram state={step.state} onSelect={(id) => goTo('theory-' + id)} />
+  if (step.chapter === 'indicators')
+    return <IndicatorAtlas state={step.state} onSelect={(id) => goTo('indicators-' + id)} />
   if (step.state === 'figures') return <OilStructure />
   if (step.state === 'events') return <OilEvents />
   return <OilLens scene={step.state} />
@@ -268,7 +275,7 @@ type Props = {
 }
 
 export function OpeningChapter({ id, active, register }: Props) {
-  const stops = id === 'problem' ? oil : theory
+  const stops = opening.filter((s) => s.chapter === id)
   const firstIndex = STEPS.indexOf(stops[0])
   const next = CHAPTERS[chapterIndex(id) + 1]
   const index = Math.max(0, Math.min(stops.length - 1, active - firstIndex))
@@ -298,7 +305,7 @@ export function OpeningChapter({ id, active, register }: Props) {
               </div>
               <h3 className="display">{item.title}</h3>
               <p>{item.text}</p>
-              {item.chapter === 'theory' && item.observation && (
+              {item.chapter !== 'problem' && item.observation && (
                 <p className="ocp-observation">{item.observation}</p>
               )}
               <RefsLine works={item.works} data={item.data} />

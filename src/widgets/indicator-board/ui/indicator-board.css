@@ -109,15 +109,9 @@
     transform 0.8s var(--ease),
     width 0.8s var(--ease),
     height 0.8s var(--ease),
-    opacity 0.5s ease,
     background-color 0.5s ease,
     border-color 0.5s ease,
     color 0.5s ease;
-}
-
-.ib-card.is-hidden {
-  opacity: 0;
-  pointer-events: none;
 }
 
 /* link strength under one way of counting: one hue, light to dark */
@@ -164,7 +158,7 @@
   display: flex;
   align-items: baseline;
   gap: 6px;
-  padding-right: 22px;
+  white-space: nowrap;
   font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1.25;
@@ -180,11 +174,6 @@
   justify-content: center;
   padding: 0 8px;
   border-radius: 5px;
-}
-
-.ib[data-state='matrix'] .ib-label {
-  padding-right: 0;
-  white-space: nowrap;
 }
 
 /* the matrix of four ways of counting */
@@ -233,16 +222,6 @@
   pointer-events: auto;
 }
 
-.ib-sign {
-  position: absolute;
-  top: 7px;
-  right: 10px;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  transition: opacity 0.4s;
-}
-
 .ib-cite {
   flex-shrink: 0;
   min-width: 0;
@@ -252,7 +231,6 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  transition: opacity 0.4s;
 }
 
 .ib.is-compact .ib-card {
@@ -263,16 +241,8 @@
 
 .ib.is-compact .ib-label {
   gap: 4px;
-  padding-right: 14px;
   font-size: 0.6875rem;
   line-height: 1.1;
-}
-
-.ib.is-compact .ib-sign {
-  top: 50%;
-  right: 4px;
-  font-size: 0.8125rem;
-  transform: translateY(-50%);
 }
 
 .ib.is-compact .ib-legend,
@@ -303,14 +273,6 @@
   white-space: nowrap;
 }
 
-.ib.is-compact[data-state='method'] .ib-card {
-  padding: 2px 4px;
-}
-
-.ib[data-state='method'] .ib-label {
-  white-space: nowrap;
-}
-
 .ib.is-compact[data-state='matrix'] .ib-card {
   padding: 0 4px 0 6px;
 }
@@ -323,10 +285,6 @@
 .ib.is-compact .ib-mhead {
   font-size: 0.6875rem;
   line-height: 1.1;
-}
-
-.ib.is-tight .ib-card {
-  padding-block: 0;
 }
 
 .ib.is-tight .ib-label,
@@ -347,16 +305,9 @@
   }
 }
 
-/* Only cards with a directional hypothesis reserve room for an arrow. */
-.ib:not([data-state='signs']) .ib-label {
-  padding-right: 0;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .ib-card,
   .ib-head,
-  .ib-sign,
-  .ib-cite,
   .ib-mhead,
   .ib-cell {
     transition: none;

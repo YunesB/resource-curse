@@ -10,6 +10,7 @@ import {
   brentYears,
   countable,
   indicator,
+  kazYears,
   linkOf,
   methodLink,
   movesWithMethod,
@@ -18,6 +19,11 @@ import {
   splitLinks,
   withoutEachYear,
 } from '../src/entities/resource-curse/model/data.ts'
+import {
+  BY_CHANNEL,
+  INDICATOR_GROUPS,
+  SIGN_HYPOTHESES,
+} from '../src/entities/resource-curse/model/channels.ts'
 import { META_ANALYSIS, papers } from '../src/widgets/channels-diagram/model/studies.ts'
 
 const periods = ['p1', 'p2']
@@ -60,6 +66,48 @@ test('chapter 2 uses one visible mark per paper, not per estimate', () => {
         assert.ok(gap > diameter, `overlap at study ${i}`)
       }
     }
+  }
+})
+
+test('chapter 3 shows one layer per indicator and labels the actual observation windows', () => {
+  assert.deepEqual(
+    INDICATOR_GROUPS.map(({ channel, members }) => [channel, members.length]),
+    [
+      ['economy', 10],
+      ['tax', 4],
+      ['institutions', 1],
+    ],
+  )
+  assert.deepEqual(new Set(BY_CHANNEL), new Set(CARD_INDICATORS))
+  assert.equal(INDICATOR_GROUPS.at(-1).members[0].id, 'cpi')
+  const windows = {
+    exp: [2006, 2024],
+    imp: [2006, 2024],
+    tax: [2010, 2023],
+    debt: [2010, 2023],
+    cpi: [2012, 2025],
+  }
+  for (const { id, signSupport } of CARD_INDICATORS) {
+    const planned = id === 'wages' || id === 'pit'
+    assert.equal(signSupport === 'planned', planned, id)
+    assert.equal(countable(id), !planned, id)
+    const [first, last] = windows[id] ?? [2006, 2025]
+    assert.deepEqual(
+      kazYears(id),
+      planned ? [] : Array.from({ length: last - first + 1 }, (_, i) => first + i),
+      id,
+    )
+  }
+})
+
+test('chapter 3 arrows describe both periods, independent of observed correlations', () => {
+  for (const period of periods) {
+    assert.deepEqual(Object.fromEntries(SIGN_HYPOTHESES.map((i) => [i.id, i.sign[period]])), {
+      gdp: 1,
+      exp: 1,
+      imp: 1,
+      kzt: -1,
+    })
   }
 })
 

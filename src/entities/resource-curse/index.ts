@@ -47,7 +47,14 @@ export {
   type StoryEvent,
   type Strength,
 } from './model/data'
-export { CHANNEL_NAME, INDICATOR_CHANNEL, type ChannelId } from './model/channels'
+export {
+  BY_CHANNEL,
+  CHANNEL_NAME,
+  INDICATOR_CHANNEL,
+  INDICATOR_GROUPS,
+  SIGN_HYPOTHESES,
+  type ChannelId,
+} from './model/channels'
 export { ChannelMark } from './ui/channel-mark'
 export { RefsLine, type DataRef } from './ui/refs-line'
 export { GOVERNANCE_YEARS } from './model/governance'

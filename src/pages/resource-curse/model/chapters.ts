@@ -4,6 +4,7 @@ import {
   GOVERNANCE_YEARS,
   KZT_LINKS,
   RULE,
+  SIGN_HYPOTHESES,
   countable,
   decidingYears,
   indicator,
@@ -25,6 +26,7 @@ import type { FiscalState } from './finance'
 import { META_ANALYSIS, type ChannelsState } from '@/widgets/channels-diagram'
 import type { CoverageState } from '@/widgets/data-coverage'
 import type { GovernanceState } from '@/widgets/governance-slopes'
+import type { AtlasState } from '@/widgets/indicator-atlas'
 import type { BoardState } from '@/widgets/indicator-board'
 import { SHIFT_ROWS, type ShiftState } from '@/widgets/link-shift'
 import type { OilChartState } from '@/widgets/oil-chart'
@@ -92,8 +94,10 @@ export type TheoryStep = StepBase & {
 }
 export type BoardStep = StepBase & {
   chapter: 'indicators'
-  state: BoardState
-  highlight?: string[]
+  state: AtlasState
+  observation?: string
+  kicker: string
+  label: string
 }
 export type ReadStep = StepBase & { chapter: 'read'; state: OilChartState }
 /** Chapter 5 asks three questions, each with its own graphic. */
@@ -174,7 +178,6 @@ export const FIGURES = [
 export const TIMELINE = EVENTS
 const cards = CARD_INDICATORS
 const counted = cards.filter((i) => countable(i.id))
-const arrows = cards.filter((i) => i.signSupport === 'indirect')
 const rows = SHIFT_ROWS
 const weaker = rows.filter((row) => row.after.magnitude < row.before.magnitude)
 const latest = GOVERNANCE_YEARS[2]
@@ -317,28 +320,57 @@ export const STEPS: Step[] = [
     text: 'Сравним годовые изменения цены Brent и курса тенге, проследим путь денег Нацфонда и изучим показатели управления. По этим наблюдениям нельзя установить, как нефть повлияла на долгосрочный рост Казахстана.',
   },
   {
-    id: 'pile',
+    id: 'overview',
     chapter: 'indicators',
-    state: 'pile',
-    title: `${cards.length} показателей, ${counted.length} рядов для расчёта`,
-    text: 'По региональным зарплатам ещё нужно определить меру разрыва и согласовать границы регионов. Изменение шкалы индивидуального подоходного налога (ИПН) отмечено в хронологии. Поступления от этого налога разберём отдельно.',
-    works: ['tax_pit2026', 'state_budget2025'],
+    state: 'overview',
+    label: 'Обзор',
+    kicker: 'Казахстан · 2006–2025',
+    title: `${cards.length} показателей, ${counted.length} рядов`,
+    text: 'Каждый слой — один показатель. Сплошной слой означает, что данные можно сравнить с ценой Brent. Пунктиром отмечены два недостающих ряда — разрыв в зарплатах между регионами и ставка подоходного налога. Выберите направление, чтобы увидеть данные.',
   },
   {
-    id: 'channels',
+    id: 'economy',
     chapter: 'indicators',
-    state: 'channels',
-    title: 'Что стоит за названиями',
-    text: `Военные расходы относятся к бюджету. Индекс восприятия коррупции (ИВК) измеряет представления о коррупции в госсекторе. Чем выше балл, тем меньше воспринимаемая коррупция. По данным Transparency International, Казахстан получил ${kazSeries('cpi')[2024]} баллов в 2024 году и ${kazSeries('cpi')[2025]} в 2025-м.`,
-    works: ['ti2025', 'cotet_tsui2013'],
+    state: 'economy',
+    label: 'Экономика',
+    kicker: 'Экономика',
+    title: 'За какие годы есть данные?',
+    text: 'Курс тенге можно сопоставить с ценой нефти за все двадцать лет. Данные об экспорте и импорте заканчиваются в 2024 году, поэтому для них сравнение будет на год короче.',
+    observation:
+      'Чтобы сравнить зарплаты по регионам, ещё нужно выбрать меру разрыва и учесть изменения границ.',
+    data: [kzt, trade, wdi('imp', 'импорт')],
+  },
+  {
+    id: 'tax',
+    chapter: 'indicators',
+    state: 'tax',
+    label: 'Бюджет',
+    kicker: 'Налоги и бюджет',
+    title: 'Ставка и поступления',
+    text: 'В хронологии отмечена новая шкала индивидуального подоходного налога (ИПН) с 2026 года. В шестой главе сравним долю ИПН в налоговых поступлениях до реформы, в 2023 и 2025 годах.',
+    observation:
+      'Военные расходы считаем в долларах. Налоговые доходы и долг правительства — в процентах ВВП. В нашей выборке эти два ряда охватывают 2010–2023 годы.',
+    works: ['tax_pit2026', 'state_budget2025', 'cotet_tsui2013'],
+  },
+  {
+    id: 'institutions',
+    chapter: 'indicators',
+    state: 'institutions',
+    label: 'Институты',
+    kicker: 'Институты',
+    title: `Что означают ${kazSeries('cpi')[2025]} баллов?`,
+    text: 'Индекс восприятия коррупции показывает, насколько коррумпированным считают госсектор. Чем выше балл, тем меньше воспринимаемая коррупция. По индексу нельзя узнать, сколько взяток дали за год.',
+    observation: `В 2024 году Казахстан получил ${kazSeries('cpi')[2024]} баллов из 100, в 2025-м — ${kazSeries('cpi')[2025]}.`,
+    works: ['ti2025'],
   },
   {
     id: 'signs',
     chapter: 'indicators',
     state: 'signs',
-    highlight: ['kzt', 'exp'],
-    title: `Гипотеза о направлении есть у ${arrows.length} показателей`,
-    text: 'Когда нефть дорожает, выручка экспортёров может вырасти, а тенге — укрепиться. Тогда за доллар дают меньше тенге. Стрелки показывают наши предположения по мотивам исследований. У общих налогов, инфляции и чистого притока инвестиций однозначного прогноза нет.',
+    label: 'Гипотезы',
+    kicker: `Гипотезы для ${SIGN_HYPOTHESES.length} показателей`,
+    title: 'Если нефть дорожает',
+    text: 'Выручка экспортёров может вырасти, а тенге — укрепиться. Тогда за доллар дают меньше тенге. Для налоговых доходов, инфляции и чистого притока прямых инвестиций однозначного прогноза нет.',
     works: ['chen_rogoff2003', 'poelhekke_vdp2013', 'wdi_tax'],
   },
 

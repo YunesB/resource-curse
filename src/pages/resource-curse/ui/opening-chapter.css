@@ -392,19 +392,20 @@
   margin: 14px 0;
 }
 :root:has(.ocp-dialog[open]) {
+  scrollbar-gutter: stable;
   overflow: hidden;
 }
 
-#theory[data-scene='economy'] {
+.ocp[data-scene='economy'] {
   --accent: #85c8ff;
 }
-#theory[data-scene='tax'] {
+.ocp[data-scene='tax'] {
   --accent: #7edfc3;
 }
-#theory[data-scene='institutions'] {
+.ocp[data-scene='institutions'] {
   --accent: #d0adff;
 }
-#theory .ocp-copy h3 {
+:is(#theory, #indicators) .ocp-copy h3 {
   font-size: clamp(32px, min(3.95vw, 6.7svh), 62px);
   margin-block: clamp(14px, 2.5svh, 27px);
 }
@@ -510,7 +511,7 @@
     scroll-margin-top: calc(var(--fixed) + 20px);
   }
   .ocp-copy h3,
-  #theory .ocp-copy h3 {
+  :is(#theory, #indicators) .ocp-copy h3 {
     font-size: clamp(27px, 7.8vw, 40px);
     margin: 12px 0;
   }
@@ -532,7 +533,7 @@
   #theory .ocp-top h2 {
     min-width: 60px;
   }
-  #theory .ocp-top > button svg {
+  :is(#theory, #indicators) .ocp-top > button svg {
     display: none;
   }
   .ocp-top > button {
@@ -540,10 +541,10 @@
   }
 }
 @media (max-width: 1020px) and (min-width: 811px) and (orientation: landscape) {
-  #theory .ocp-bottom {
+  :is(#theory, #indicators) .ocp-bottom {
     gap: 20px;
   }
-  #theory .ocp-bottom li button {
+  :is(#theory, #indicators) .ocp-bottom li button {
     gap: 0.35em;
     font-size: 12px;
   }
@@ -610,7 +611,7 @@
     height: min(69svh, 100svh - var(--top) - var(--bottom) - 24px);
   }
   .ocp-copy h3,
-  #theory .ocp-copy h3 {
+  :is(#theory, #indicators) .ocp-copy h3 {
     font-size: clamp(21px, 3.4vw, 28px);
     margin: 10px 0;
   }
