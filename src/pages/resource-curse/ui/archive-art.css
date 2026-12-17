@@ -1,0 +1,41 @@
+.archive-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+@supports (view-timeline-name: --archive) {
+  @media (prefers-reduced-motion: no-preference) {
+    .archive-art {
+      view-timeline-name: --archive;
+    }
+
+    .archive-art-glass {
+      --drop: 15px;
+    }
+    .archive-art-steel {
+      --drop: 32px;
+    }
+    .archive-art-gold {
+      --drop: 60px;
+    }
+
+    .archive-art-glass,
+    .archive-art-steel,
+    .archive-art-gold {
+      animation: archive-separate linear both;
+      animation-timeline: --archive;
+      animation-range: entry 0% entry 95%;
+    }
+
+    @keyframes archive-separate {
+      from {
+        transform: translateY(var(--drop));
+      }
+      to {
+        transform: translateY(0);
+      }
+    }
+  }
+}

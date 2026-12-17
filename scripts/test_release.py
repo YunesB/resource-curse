@@ -5,6 +5,7 @@ import statistics
 import unittest
 from collections import defaultdict
 from pathlib import Path
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -29,6 +30,14 @@ class ReleaseTest(unittest.TestCase):
             if p['year'] in group:
                 raise ValueError('Duplicate pair')
             group[p['year']] = (float(p['x']), float(p['y']))
+
+    def test_archive_matches_individual_downloads(self):
+        data = ROOT / 'public/data'
+        files = sorted(data.glob('resource-curse-*.csv'))
+        with ZipFile(data / 'kern-data.zip') as archive:
+            self.assertEqual(archive.namelist(), [f.name for f in files])
+            for file in files:
+                self.assertEqual(archive.read(file.name), file.read_bytes(), file.name)
 
     def test_exported_correlations(self):
         seen = set()

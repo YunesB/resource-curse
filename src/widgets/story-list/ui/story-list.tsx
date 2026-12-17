@@ -1,8 +1,9 @@
 import { StoryCard, stories } from '@/entities/story'
+import './story-list.css'
 
 export function StoryList() {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="story-list">
       {stories.map((s) => (
         <li key={s.slug}>
           <StoryCard story={s} />
