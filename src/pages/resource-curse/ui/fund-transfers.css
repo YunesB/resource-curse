@@ -1,0 +1,190 @@
+.ft-annual,
+.ft-monthly {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+}
+.ft-legend,
+.ft-legend span,
+.ft-year,
+.ft-reading {
+  display: flex;
+  align-items: center;
+}
+.ft-legend {
+  gap: 3cqw;
+  font-size: 0.94em;
+}
+.ft-legend span {
+  gap: 0.6em;
+  color: var(--amber);
+}
+.ft-legend span:last-child {
+  color: #85c8ff;
+}
+.ft-legend span::before {
+  content: '';
+  width: 0.72em;
+  height: 0.72em;
+  border-radius: 2px;
+  background: currentColor;
+}
+.ft-annual button {
+  text-align: left;
+  width: 100%;
+}
+.ft-year {
+  gap: 1em;
+  line-height: 1.3;
+  font-weight: 550;
+  color: var(--ink);
+}
+.ft-year > span {
+  color: var(--ink-2);
+  font-weight: 400;
+  font-size: 0.84em;
+}
+.ft-year b {
+  margin-left: auto;
+  font-weight: 550;
+}
+.ft-year b span {
+  font-size: 0.8em;
+  font-weight: 400;
+}
+.ft-annual button:is(:hover, :focus-visible) .ft-year > span {
+  color: var(--amber);
+}
+.ft-parts {
+  display: flex;
+  height: clamp(18px, 10cqh, 60px);
+  margin-top: 1.6cqh;
+  background: linear-gradient(90deg, transparent, #ffffff04);
+}
+.ft-parts > span,
+.ft-column {
+  --tone: var(--amber);
+  border-radius: 3px;
+  background:
+    linear-gradient(175deg, #ffffff3b, transparent 25%, #090e1730 75%, transparent),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--tone) 75%, #121b24),
+      color-mix(in srgb, var(--tone) 22%, #121b24) 72%,
+      color-mix(in srgb, var(--tone) 46%, #121b24)
+    );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--tone) 70%, #121b24),
+    inset 0 3px #ffffff42,
+    inset 0 -3px #0005;
+}
+.ft-parts > span {
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  text-shadow: 0 1px 4px #0009;
+  font-weight: 570;
+  line-height: 1;
+}
+.ft-parts > span:last-child {
+  --tone: #85c8ff;
+}
+.ft-monthly {
+  padding-top: 1.6cqh;
+  gap: 2cqh;
+}
+.ft-monthly .fi-tabs button {
+  flex: 1;
+  padding-inline: 0;
+}
+.ft-reading {
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.96em;
+}
+.ft-reading b {
+  color: var(--ink);
+  font-size: 1.15em;
+  margin-left: 0.25em;
+  font-weight: 560;
+}
+.ft-reading p:first-child b {
+  color: var(--amber);
+}
+.ft-chart {
+  display: flex;
+  position: relative;
+  flex: 1;
+  margin: 2.5cqh 0 1.8em 2.5em;
+  font-size: 0.85em;
+}
+.ft-chart i {
+  position: absolute;
+  width: 100%;
+  height: 1px;
+  color: var(--ink-2);
+  background: var(--rule);
+  text-indent: -2.5em;
+  font-style: normal;
+  line-height: 1px;
+}
+.ft-chart button {
+  position: relative;
+  flex: 1;
+  color: var(--ink-2);
+}
+.ft-column {
+  --tone: #85c8ff;
+  position: absolute;
+  inset: auto 18% 0;
+  transition: height 0.35s ease-out;
+}
+.ft-chart button:hover .ft-column {
+  outline: 1px solid var(--ink);
+}
+.ft-chart button[aria-pressed='true'] .ft-column {
+  --tone: var(--amber);
+  box-shadow:
+    inset 0 0 0 1px var(--amber),
+    inset 0 2px #ffffff4d,
+    0 0 15px #ffbc552b;
+}
+.ft-chart button[aria-pressed='true'] {
+  color: var(--accent);
+}
+.ft-month {
+  position: absolute;
+  top: calc(100% + 0.55em);
+  left: 50%;
+  transform: translateX(-50%);
+}
+.ft-note {
+  font-size: 0.85em;
+  color: var(--ink-2);
+}
+@container (width < 450px) {
+  .ft-chart {
+    font-size: clamp(10px, 3.2cqw, 12px);
+  }
+  .ft-column {
+    inset-inline: 15%;
+  }
+}
+@container (height < 310px) {
+  .ft-monthly {
+    gap: 1.4cqh;
+  }
+  .ft-monthly .fi-tabs button {
+    min-height: 24px;
+  }
+}
+@container (width < 335px) {
+  .ft-chart {
+    font-size: 9px;
+  }
+  .ft-legend {
+    font-size: 1em;
+  }
+}

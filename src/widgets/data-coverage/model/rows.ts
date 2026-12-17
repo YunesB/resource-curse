@@ -65,6 +65,6 @@ export const COVERAGE_ROWS: CoverageRow[] = [
     label: 'Трансферты по месяцам',
     short: 'Трансферты',
     group: 'fund',
-    years: finance.monthlyYears,
+    years: finance.monthly.map((row) => row.year),
   },
 ]

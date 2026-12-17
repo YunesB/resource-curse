@@ -123,7 +123,12 @@ def build():
         writer.writerow(['year', 'scope', 'field', 'unit', 'value', 'formula', 'locator', 'source'])
         writer.writerows(rows)
     (PUBLIC / 'resource-curse-monthly.csv').write_bytes((INPUT / 'fund_monthly.csv').read_bytes())
-    tables['monthlyYears'] = sorted({y for y, _ in monthly})
+    # Preserve the central bank's rounded monthly releases, separate from the annual report.
+    tables['monthly'] = [
+        {'year': year, 'values': [float(monthly[year, m]['transfer_billion_kzt'])
+                                  for m in range(1, 13)]}
+        for year in sorted({y for y, _ in monthly})
+    ]
     (ROOT / 'src/shared/data/finance.json').write_text(
         json.dumps(tables, ensure_ascii=False, indent=2, allow_nan=False) + '\n',
         encoding='utf-8', newline='\n')

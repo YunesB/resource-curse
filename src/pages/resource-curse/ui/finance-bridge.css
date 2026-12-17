@@ -1,0 +1,381 @@
+.fb {
+  width: 100%;
+  height: 100%;
+  container-type: size;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.fb figure {
+  --lift: min(1.15cqw, 1.8cqh);
+  height: 100%;
+  display: grid;
+  font-size: clamp(11px, min(2.5cqw, 4.8cqh), 18px);
+  line-height: 1.25;
+}
+.fb figcaption > b {
+  color: var(--ink);
+  font-size: 1.05em;
+  font-weight: 550;
+}
+.fb [data-tone='blue'] {
+  --tone: #85c8ff;
+}
+.fb [data-tone='amber'] {
+  --tone: var(--amber);
+}
+.fb [data-tone='mint'] {
+  --tone: #7edfc3;
+}
+.fb [data-tone='lilac'] {
+  --tone: #d0adff;
+}
+.fb [data-tone='silver'] {
+  --tone: #d3dbdf;
+}
+
+/* Only the front face encodes the amount. The bevel projects up and to the right. */
+.fb-glass {
+  position: absolute;
+  inset: auto 0 0;
+  background:
+    linear-gradient(
+      118deg,
+      transparent 8%,
+      #ffffff17 23%,
+      transparent 24% 72%,
+      #ffffff0d 75%,
+      transparent 88%
+    ),
+    linear-gradient(90deg, #ffffff24, transparent 6%, #0003 57%, transparent 86%, #ffffff30),
+    linear-gradient(
+      color-mix(in srgb, var(--tone) 61%, #132433),
+      color-mix(in srgb, var(--tone) 17%, #101618) 88%,
+      color-mix(in srgb, var(--tone) 57%, #1d2735)
+    );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--tone) 76%, transparent),
+    inset 0 0 12px color-mix(in srgb, var(--tone) 22%, transparent);
+  transition:
+    bottom 0.36s,
+    height 0.36s,
+    opacity 0.25s;
+}
+.fb-glass::before,
+.fb-glass::after {
+  content: '';
+  position: absolute;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 72%, white);
+  transform-origin: bottom left;
+}
+.fb-glass::before {
+  inset: auto 0 100%;
+  height: var(--lift);
+  transform: skewX(-56.31deg);
+  background: linear-gradient(
+    110deg,
+    var(--tone),
+    color-mix(in srgb, var(--tone) 67%, white) 15%,
+    var(--tone) 37%,
+    color-mix(in srgb, var(--tone) 63%, #283446)
+  );
+}
+.fb-glass::after {
+  inset: 0 auto 0 100%;
+  width: calc(var(--lift) * 1.5);
+  transform: skewY(-33.69deg);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--tone) 58%, #16222e),
+    color-mix(in srgb, var(--tone) 17%, #151e27) 24%,
+    color-mix(in srgb, var(--tone) 38%, #1d2330)
+  );
+  box-shadow:
+    inset -1px 0 var(--tone),
+    inset 0 -1px color-mix(in srgb, var(--tone) 46%, transparent);
+}
+
+/* Changes in the National Fund balance */
+.fb-balance {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 4cqh;
+}
+.fb-balance figcaption,
+.fb-stock,
+.fb-balance [role='group'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.fb-balance [role='group'] {
+  gap: 0.5em;
+}
+.fb-balance button {
+  font-size: 0.92em;
+  font-weight: 520;
+  padding: 0.47em 0.78em;
+  border-radius: 6px;
+  border: 1px solid var(--rule);
+  min-height: 28px;
+}
+.fb-balance button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.fb-stock {
+  gap: 4cqw;
+  font-size: 0.9em;
+}
+.fb-stock b {
+  display: block;
+  font-size: clamp(20px, min(6.6cqw, 9.5cqh), 48px);
+  font-weight: 520;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  color: var(--ink);
+}
+.fb-stock span:last-child {
+  text-align: right;
+}
+.fb-stock i {
+  position: relative;
+  flex: 1;
+  height: 1px;
+  align-self: flex-end;
+  margin-bottom: min(3.6cqw, 5.2cqh);
+  background: linear-gradient(90deg, transparent, var(--accent));
+}
+.fb-stock i::after {
+  position: absolute;
+  right: 0;
+  content: '';
+  width: 0.65em;
+  height: 0.65em;
+  border: solid var(--accent);
+  border-width: 1px 1px 0 0;
+  transform: translateY(-45%) rotate(45deg);
+}
+.fb-fall {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr) auto;
+  position: relative;
+  margin-top: var(--lift);
+}
+.fb-fall > [data-tone] {
+  display: grid;
+  min-width: 0;
+  grid-template-rows: subgrid;
+  grid-row: 1 / 3;
+}
+.fb-zero {
+  position: absolute;
+  inset-inline: 0;
+  grid-row: 1 / 2;
+  height: 1px;
+  background: #ffffff30;
+}
+.fb-zero span {
+  position: absolute;
+  left: 0;
+  transform: translateY(-50%);
+  font-size: 0.8em;
+  background: var(--dark);
+  padding-right: 0.3em;
+}
+.fb-plot {
+  position: relative;
+}
+.fb-plot .fb-glass {
+  inset-inline: 22%;
+}
+.fb-plot i {
+  position: absolute;
+  left: 78%;
+  width: 44%;
+  border-bottom: 1px dashed #ffffff7a;
+  transition: bottom 0.36s;
+}
+.fb-fall [data-tone='silver'] .fb-glass {
+  min-height: 1px;
+  background: var(--tone);
+}
+.fb-fall [data-tone='silver'] .fb-glass::before,
+.fb-fall [data-tone='silver'] .fb-glass::after {
+  display: none;
+}
+.fb-label {
+  text-align: center;
+  white-space: nowrap;
+  margin-top: 1.5cqh;
+  font-size: clamp(9.5px, 2.14cqw, 16px);
+}
+.fb-label b {
+  display: block;
+  color: var(--tone);
+  font-size: clamp(10px, 3.6cqw, 18px);
+  font-weight: 550;
+  margin-bottom: 0.23em;
+}
+.fb-balance > p {
+  border-top: 1px solid var(--rule);
+  text-align: center;
+  text-wrap: balance;
+  padding-top: 2.8cqh;
+  font-size: 0.9em;
+}
+.fb-balance > p b {
+  color: #d0adff;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+/* Removing either revenue item enlarges the deficit by its amount. */
+.fb-gap {
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 4cqh;
+}
+.fb-gap figcaption > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1em;
+  margin-top: 1.3cqh;
+  white-space: nowrap;
+}
+.fb-gap figcaption strong {
+  color: var(--ink);
+  font-size: clamp(27px, min(9.7cqw, 13cqh), 66px);
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  font-weight: 540;
+}
+.fb-gap figcaption span:last-child {
+  color: var(--accent);
+  font-size: 1.3em;
+  font-weight: 540;
+}
+.fb-scenario {
+  display: grid;
+  grid-template-columns: 37% 1fr;
+  gap: 7cqw;
+  padding-bottom: 2cqh;
+}
+.fb-stack {
+  --lift: min(4.6cqw, 6.5cqh);
+  margin: var(--lift) calc(var(--lift) * 1.5) 0 0;
+  position: relative;
+  outline: 1px dashed #ffffff2e;
+  background: linear-gradient(90deg, #ffffff06, transparent);
+}
+.fb-options {
+  display: flex;
+  flex-direction: column;
+}
+.fb-options [role='group'] {
+  flex: 2.55;
+  display: grid;
+  grid-template-rows: auto 1fr 1fr;
+}
+.fb-options p {
+  font-size: 0.94em;
+  font-weight: 550;
+  margin-bottom: 1cqh;
+}
+.fb-options label,
+.fb-options > [data-tone] {
+  display: flex;
+  align-items: center;
+  gap: 0.85em;
+  color: var(--ink);
+  border-top: 1px solid var(--rule);
+}
+.fb-options label {
+  cursor: pointer;
+}
+.fb-options label:hover {
+  color: var(--tone);
+}
+.fb-options b {
+  display: block;
+  font-weight: 550;
+  color: var(--tone);
+  margin-top: 0.25em;
+  font-size: 1.14em;
+}
+.fb-options input,
+.fb-options i {
+  width: 1.16em;
+  height: 1.16em;
+  flex: none;
+  accent-color: var(--tone);
+  cursor: pointer;
+}
+.fb-options input:not(:checked) + span {
+  color: var(--ink-2);
+}
+.fb-options input:not(:checked) + span b {
+  color: inherit;
+  text-decoration: line-through;
+}
+.fb-options > [data-tone] {
+  flex: 1;
+}
+.fb-options i {
+  border: 0.2em solid transparent;
+  background: var(--tone) content-box;
+  border-radius: 50%;
+  cursor: default;
+}
+@container (width < 500px) {
+  .fb figure {
+    font-size: clamp(11px, 3.8cqw, 14px);
+  }
+  .fb-balance [role='group'] {
+    gap: 0.3em;
+  }
+  .fb-balance button {
+    padding: 0.4em 0.58em;
+  }
+  .fb-label {
+    letter-spacing: -0.02em;
+    font-size: clamp(9px, 3.12cqw, 13px);
+  }
+  .fb-label > span[aria-hidden] {
+    display: block;
+    width: max-content;
+    position: relative;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .fb-scenario {
+    gap: 5cqw;
+    grid-template-columns: 34% 1fr;
+  }
+  .fb-options label,
+  .fb-options > [data-tone] {
+    gap: 0.6em;
+  }
+}
+@container (height < 300px) {
+  .fb figure {
+    gap: 2.3cqh;
+    font-size: clamp(11px, 3.2cqw, 13px);
+  }
+  .fb-balance > p {
+    padding-top: 1.5cqh;
+  }
+  .fb-scenario {
+    padding-bottom: 1cqh;
+  }
+  .fb-gap figcaption > div {
+    margin-top: 1cqh;
+  }
+  .fb-options b {
+    margin-top: 0.08em;
+    font-size: 1em;
+  }
+  .fb-label b {
+    font-size: clamp(10px, 3.5cqw, 14px);
+  }
+}

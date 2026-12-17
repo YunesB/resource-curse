@@ -1,0 +1,188 @@
+.tc {
+  width: 100%;
+  height: 100%;
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  --detail: clamp(10.5px, min(3.8cqw, 4.6cqh), 17px);
+  --stub: clamp(57px, 19.5cqw, 114px);
+  --value: clamp(13px, min(4.8cqw, 6.5cqh), 32px);
+  --tone: var(--accent);
+}
+.tc[data-alt] {
+  --tone: #85c8ff;
+}
+.tc figcaption,
+.tc-modes label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+  color: var(--ink-2);
+  font-size: var(--detail);
+}
+.tc figcaption b {
+  font-size: 1.21em;
+  font-weight: 540;
+  color: var(--ink);
+}
+.tc-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4cqw;
+  margin-top: 1.8cqh;
+}
+.tc-modes label {
+  cursor: pointer;
+  min-height: 40px;
+  padding: 2cqh 0;
+  border-bottom: 2px solid var(--rule);
+  transition:
+    color 0.22s,
+    border-color 0.22s;
+}
+.tc-modes b {
+  font-weight: 500;
+  font-size: 0.95em;
+  white-space: nowrap;
+}
+.tc-modes label:has(:checked) {
+  border-color: var(--tone);
+  color: var(--ink);
+}
+.tc-modes label:has(:checked) b {
+  color: var(--tone);
+}
+.tc-modes label:hover {
+  color: var(--amber);
+}
+.tc-modes label:has(:focus-visible) {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+.tc-plot {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  flex: 1;
+  min-height: 0;
+  margin: calc(var(--value) * 1.6 + 5cqh) 0 max(6px, 1.8cqh) var(--stub);
+}
+.tc-grid {
+  position: absolute;
+  width: 100%;
+  height: 1px;
+  background: #ffffff20;
+}
+.tc-grid span {
+  position: absolute;
+  right: 100%;
+  top: 0;
+  transform: translateY(-50%);
+  color: var(--ink-2);
+  font-size: calc(var(--detail) * 0.88);
+  width: var(--stub);
+}
+.tc-bar {
+  display: grid;
+  justify-items: center;
+  position: relative;
+  min-height: 0;
+  color: var(--tone);
+  transition: color 0.3s;
+}
+.tc-bar strong {
+  position: absolute;
+  bottom: calc(106% + 1.5cqh);
+  font-size: var(--value);
+  line-height: 1;
+  font-weight: 530;
+}
+.tc-bar svg {
+  position: absolute;
+  top: 0;
+  width: min(63%, 31cqh);
+  height: 100%;
+  overflow: visible;
+  background: radial-gradient(
+    ellipse at 50% 80%,
+    color-mix(in srgb, currentColor 10%, transparent),
+    transparent 72%
+  );
+}
+.tc-fill {
+  transition: transform 0.54s cubic-bezier(0.22, 0.76, 0.28, 1);
+  animation: tc-rise 0.58s cubic-bezier(0.22, 0.76, 0.28, 1);
+}
+@keyframes tc-rise {
+  from {
+    transform: translateY(0);
+  }
+}
+.tc-bar:has(.tc-missing) {
+  color: #aab5bb;
+}
+.tc-missing {
+  display: grid;
+  align-items: center;
+  width: 78%;
+  font-size: var(--detail);
+  text-align: center;
+  text-wrap: balance;
+  line-height: 1.2;
+  background: repeating-linear-gradient(125deg, transparent 0 7px, #ffffff13 7px 8px);
+}
+.tc table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: var(--detail);
+  text-align: center;
+}
+.tc th {
+  font-weight: 500;
+}
+.tc th:first-child {
+  width: var(--stub);
+  text-align: left;
+  color: var(--ink-2);
+  font-weight: 400;
+}
+.tc thead th {
+  font-weight: 550;
+  padding-bottom: 2cqh;
+  border-bottom: 1px solid var(--rule);
+}
+.tc tbody tr:not(.sr-only) > * {
+  padding-top: 1.4cqh;
+}
+.tc tbody tr:nth-child(2) td {
+  color: var(--tone);
+}
+@container (width < 535px) {
+  .tc-modes label {
+    flex-direction: column;
+    align-items: start;
+    padding: 1.2cqh 0;
+    gap: 0.22em;
+  }
+}
+@container (height < 290px) {
+  .tc-modes {
+    margin-top: 1cqh;
+  }
+  .tc-modes label {
+    min-height: 34px;
+  }
+  .tc-plot {
+    margin-top: calc(var(--value) * 1.6 + 3cqh);
+  }
+  .tc-grid span {
+    font-size: 10px;
+  }
+  .tc-bar strong {
+    bottom: calc(106% + 1cqh);
+  }
+}

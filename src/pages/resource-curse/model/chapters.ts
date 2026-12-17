@@ -22,7 +22,6 @@ import {
 } from '@/entities/resource-curse'
 import finance from '@/shared/data/finance.json'
 import { formatShare, formatNumber as fmt, formatSigned as signed } from '@/shared/lib/format'
-import type { FiscalState } from './finance'
 import { META_ANALYSIS, type ChannelsState } from '@/widgets/channels-diagram'
 import type { CoverageState } from '@/widgets/data-coverage'
 import type { GovernanceState } from '@/widgets/governance-slopes'
@@ -75,8 +74,6 @@ type StepBase = {
   text: string
   works?: string[]
   data?: DataRef[]
-  /** Extra block under the text. */
-  extra?: 'downloads'
 }
 
 export type OilStep = StepBase & {
@@ -125,10 +122,17 @@ export type GovernanceStep = QuestionBase & {
   state: GovernanceState | 'report'
 }
 export type QuestionStep = MethodStep | ShiftStep | GovernanceStep
-export type FiscalStep = StepBase & { chapter: 'open'; graphic: 'finance'; state: FiscalState }
-export type OpenStep = StepBase & { chapter: 'open'; graphic: 'coverage'; state: CoverageState }
-export type Step =
-  OilStep | TheoryStep | BoardStep | ReadStep | QuestionStep | FiscalStep | OpenStep
+export type BudgetStep = StepBase & {
+  chapter: 'open'
+  label: string
+  kicker: string
+  observation?: string
+} & (
+    | { graphic: 'fund'; state: 'income' | 'flows' | 'balance' | 'gap' }
+    | { graphic: 'taxes'; state: 'taxes' | 'pit' }
+    | { graphic: 'outcome'; state: CoverageState | 'summary' }
+  )
+export type Step = OilStep | TheoryStep | BoardStep | ReadStep | QuestionStep | BudgetStep
 
 function wdi(id: string, label: string): DataRef {
   return {
@@ -156,7 +160,7 @@ const { kzt: k16, brent: b16 } = oilPoint(2016)
 const fuel = kazSeries('fuel')
 const manuf = kazSeries('manuf')
 const pct = (v: number, digits = 1) => `${fmt(v, digits)}%`
-const trln = (v: number, digits = 3) => `${fmt(v / 1000, digits)} трлн ₸`
+const trln = (v: number, digits = 3) => `${fmt(v / 1000, digits)} трлн ₸`
 
 export const FIGURES = [
   {
@@ -586,96 +590,127 @@ export const STEPS: Step[] = [
   {
     id: 'income',
     chapter: 'open',
-    graphic: 'finance',
+    graphic: 'fund',
     state: 'income',
-    title: 'Почти четверть доходов пришла из Нацфонда',
-    text: `В 2025 году республиканский бюджет получил от фонда ${fmt(last.transfers)} млрд ₸. Делим на ${fmt(budget.revenue_incl_transfers, 1)} млрд ₸ доходов с учётом трансфертов, без займов. Получается ${pct(budget.fund_share_pct)} против ${pct(revenue[2024].fund_share_pct)} годом ранее. Все полученные трансферты составили ${fmt(budget.all_transfers, 1)} млрд ₸, часть поступила из других источников.`,
+    label: 'Доходы',
+    kicker: 'Республиканский бюджет · 2025',
+    title: 'Почти четверть доходов из Нацфонда',
+    text: `В 2025 году фонд перечислил в бюджет ${fmt(last.transfers)} млрд ₸. Всего бюджет получил ${fmt(budget.revenue_incl_transfers, 1)} млрд ₸ доходов с учётом трансфертов, без займов. Доля фонда снизилась с ${pct(revenue[2024].fund_share_pct)} до ${pct(budget.fund_share_pct)}.`,
+    observation: `Все трансферты в бюджет составили ${fmt(budget.all_transfers, 1)} млрд ₸. Из них ${fmt(budget.all_transfers - last.transfers, 1)} млрд ₸ поступили из других источников.`,
     works: ['vap2025', 'fund2024', 'fund2025'],
   },
   {
     id: 'flows',
     chapter: 'open',
-    graphic: 'finance',
+    graphic: 'fund',
     state: 'flows',
-    title: 'Как расходовали целевые средства',
-    text: `В 2025 году фонд перечислил ${trln(last.guaranteed, 0)} гарантированного и ${trln(last.targeted, 2)} целевых трансфертов. По данным Высшей аудиторской палаты, получатели освоили 3,233 трлн ₸ целевых средств. Закон задаёт план, отчёт фонда показывает перечисления, а проверка исполнения — расходы на программы.`,
+    label: 'Переводы',
+    kicker: 'Из фонда в бюджет · 2025',
+    title: 'Два вида трансфертов',
+    text: `Из ${trln(last.transfers, 2)} на гарантированный трансферт пришлось ${trln(last.guaranteed, 0)}, на целевые — ${trln(last.targeted, 2)}. По данным Высшей аудиторской палаты, получатели освоили 3,233 трлн ₸ целевых средств.`,
+    observation:
+      'Закон задаёт план. Отчёт фонда показывает переводы, а проверка исполнения бюджета — расходы по программам.',
     works: ['budget2025', 'fund2023', 'fund2024', 'fund2025', 'vap2025'],
-  },
-  {
-    id: 'balance',
-    chapter: 'open',
-    graphic: 'finance',
-    state: 'flows',
-    title: 'Почему остаток фонда вырос',
-    text: `Всего за 2025 год из фонда использовали ${trln(last.total_uses)} при поступлениях ${trln(last.inflows)} без инвестиционного дохода. Инвестиционный доход с учётом курсовой разницы составил ${trln(last.investment_income)}. После прочих корректировок остаток вырос на ${trln(last.balance_change)} в номинальных тенге. Для оценки покупательной способности нужно учесть инфляцию.`,
-    works: ['fund2025'],
-  },
-  {
-    id: 'gap',
-    chapter: 'open',
-    graphic: 'finance',
-    state: 'gap',
-    title: 'Что входит в ненефтяной дефицит',
-    text: `Исключим из доходов трансферты фонда и пошлину на экспорт сырой нефти. В 2025 году дефицит республиканского бюджета увеличивается с ${fmt(-deficit.overall_balance, 1)} до ${fmt(-deficit.non_oil_balance, 1)} млрд ₸, или ${pct(-deficit.non_oil_balance_pct_gdp)} предварительного ВВП. Оценка МВФ в 8,3% ВВП относится к более широкому сектору госуправления, включая местные бюджеты и фонд.`,
-    works: ['vap2025', 'fund2025', 'state_budget2025', 'imf2026_art4'],
-  },
-  {
-    id: 'taxes',
-    chapter: 'open',
-    graphic: 'finance',
-    state: 'taxes',
-    title: 'Доля ненефтяных налогов растёт. А нагрузка?',
-    text: `В консолидированном бюджете доля ненефтяных поступлений во всех налогах выросла с ${pct(consolidated[2023].nonoil_share_pct)} до ${pct(consolidated[2025].nonoil_share_pct)}. Те же суммы относительно ВВП дают ${Object.values(
-      consolidated,
-    )
-      .map((d) => pct(d.nonoil_gdp_pct, 2))
-      .join(
-        ' → ',
-      )}. Поступления включают платежи компаний. Судить по ним о нагрузке на граждан нельзя.`,
-    works: ['vap2025', 'wdi_tax'],
-  },
-  {
-    id: 'open-fund',
-    chapter: 'open',
-    graphic: 'coverage',
-    state: 'fund',
-    title: 'Что известно об ИПН',
-    text: `В налоговых поступлениях государственного бюджета доля ИПН составляла ${pct(state[2023].pit_share_pct, 2)} в 2023-м и ${pct(state[2025].pit_share_pct, 2)} в 2025-м. Это две точки до реформы. Для Нацфонда собрали три годовых отчёта и шесть лет ежемесячных трансфертов. Этого мало для сравнения двух десятилетий.`,
-    works: ['state_budget2023', 'state_budget2025', 'tax_pit2026'],
     data: [
       {
         provider: 'Нацбанк',
-        label: 'операции Нацфонда',
+        label: 'переводы по месяцам',
         url: 'https://nationalbank.kz/ru/news/national-fund-operations/rubrics/1992',
       },
     ],
   },
   {
-    id: 'open-why',
+    id: 'balance',
     chapter: 'open',
-    graphic: 'coverage',
+    graphic: 'fund',
+    state: 'balance',
+    label: 'Остаток',
+    kicker: 'Нацфонд · 2025',
+    title: 'Почему остаток вырос?',
+    text: `Фонд использовал ${trln(last.total_uses)}, а поступления без инвестиционного дохода составили ${trln(last.inflows)}. Разницу перекрыл инвестиционный доход с учётом курсовой разницы — ${trln(last.investment_income)}.`,
+    observation: `После прочих корректировок остаток вырос на ${trln(last.balance_change)}. Это рост в номинальных тенге. Чтобы оценить покупательную способность, нужно учесть инфляцию.`,
+    works: ['fund2023', 'fund2024', 'fund2025'],
+  },
+  {
+    id: 'gap',
+    chapter: 'open',
+    graphic: 'fund',
+    state: 'gap',
+    label: 'Дефицит',
+    kicker: 'Республиканский бюджет · 2025',
+    title: 'Дефицит без нефтяных доходов',
+    text: `Общий дефицит составил ${fmt(-deficit.overall_balance, 1)} млрд ₸. Если исключить из доходов трансферты Нацфонда и пошлину на экспорт сырой нефти, получим ${fmt(-deficit.non_oil_balance, 1)} млрд ₸, или ${pct(-deficit.non_oil_balance_pct_gdp)} предварительного ВВП.`,
+    observation:
+      'Оценка МВФ в 8,3% ВВП охватывает более широкий сектор госуправления, включая местные бюджеты и Нацфонд.',
+    works: ['vap2025', 'fund2025', 'state_budget2025', 'imf2026_art4'],
+  },
+  {
+    id: 'taxes',
+    chapter: 'open',
+    graphic: 'taxes',
+    state: 'taxes',
+    label: 'Ненефтяные налоги',
+    kicker: 'Консолидированный бюджет',
+    title: 'Доля растёт. А нагрузка?',
+    text: `С 2023 по 2025 год доля ненефтяных поступлений во всех налогах выросла с ${pct(consolidated[2023].nonoil_share_pct)} до ${pct(consolidated[2025].nonoil_share_pct)}. Разделим те же суммы на ВВП. По годам получается ${Object.values(
+      consolidated,
+    )
+      .map((d) => pct(d.nonoil_gdp_pct, 2))
+      .join(' → ')}.`,
+    observation:
+      'В эти суммы входят платежи компаний. По общим поступлениям нельзя судить о налоговой нагрузке на граждан.',
+    works: ['vap2025', 'wdi_tax'],
+  },
+  {
+    id: 'pit',
+    chapter: 'open',
+    graphic: 'taxes',
+    state: 'pit',
+    label: 'Подоходный налог',
+    kicker: 'Государственный бюджет',
+    title: 'Сколько принёс ИПН?',
+    text: `В 2023 году индивидуальный подоходный налог дал ${pct(state[2023].pit_share_pct, 2)} налоговых поступлений государственного бюджета. В 2025 году его доля составила ${pct(state[2025].pit_share_pct, 2)}. За 2024 год в этой выборке данных нет.`,
+    observation:
+      'Обе точки относятся к периоду до реформы 2026 года. Доля ИПН в поступлениях зависит и от того, сколько собрали других налогов.',
+    works: ['state_budget2023', 'state_budget2025', 'tax_pit2026'],
+  },
+  {
+    id: 'why',
+    chapter: 'open',
+    graphic: 'outcome',
     state: 'periods',
-    title: 'Каких лет не хватает',
-    text: `Клетка означает исходное значение. Для одного изменения нужны два соседних года. У налоговых доходов фактические периоды изменений — ${pairYears(methodLink('tax', 'changes-p1'))} и ${pairYears(methodLink('tax', 'changes-p2'))}. Корреляция выросла с ${before('tax')} до ${after('tax')}. В этом ряду Всемирного банка нет разбивки на нефтяные и прочие поступления. Проверить вытеснение одних налогов другими по нему нельзя.`,
+    label: 'Охват данных',
+    kicker: 'Данные · 2006–2025',
+    title: 'Каких лет не хватает?',
+    text: `Для одного изменения нужны два соседних года. У налоговых доходов в данных Всемирного банка остаются ${pairYears(methodLink('tax', 'changes-p1'))} и ${pairYears(methodLink('tax', 'changes-p2'))} годы. Связь с Brent усилилась с ${before('tax')} до ${after('tax')}, но нефтяные налоги в ряду не выделены.`,
+    observation:
+      'Проверить, вытесняют ли нефтяные доходы другие налоги, по этому ряду нельзя. Для Нацфонда есть три годовых отчёта и шесть лет ежемесячных переводов. Для сравнения двух десятилетий этого мало.',
     works: ['wdi_tax', 'bornhorst2009'],
   },
   {
-    id: 'open-limits',
+    id: 'limits',
     chapter: 'open',
-    graphic: 'coverage',
+    graphic: 'outcome',
     state: 'fragile',
-    title: 'Насколько важен один год?',
-    text: `Для ${fragile.length} из ${counted.length} показателей категория во втором периоде меняется, если убрать одну из выделенных пар изменений. У импорта r = ${coeff('imp', 'changes-p2', 3)}, а без изменения за 2020 год ${omitted ? r(omitted.link, 3) : 'нет оценки'}. Изменение за 2021 год по-прежнему рассчитано относительно 2020-го. На коротких рядах вывод чувствителен к отдельным событиям.`,
+    label: 'Один год',
+    kicker: 'Устойчивость · 2017–2025',
+    title: 'Что меняет одна пара?',
+    text: `У ${fragile.length} из ${counted.length} показателей достаточно убрать одну из выделенных пар годовых изменений, чтобы связь с Brent перешла в другую категорию. У импорта r = ${coeff('imp', 'changes-p2', 3)}, а без пары за 2020 год — ${omitted ? r(omitted.link, 3) : 'нет оценки'}.`,
+    observation:
+      'Остальные пары сохраняются. Изменение за 2021 год по-прежнему считаем относительно 2020-го.',
     data: [wdi('imp', 'импорт')],
   },
   {
-    id: 'open-data',
+    id: 'data',
     chapter: 'open',
-    graphic: 'coverage',
-    state: 'all',
-    title: 'Что изменилось за десять лет',
-    text: `Годовые изменения курса стали слабее связаны с Brent, а стоимость экспорта по-прежнему движется вместе с ней. В 2025 году Нацфонд обеспечил ${pct(budget.fund_share_pct)} доходов республиканского бюджета. Чтобы понять, как используются эти деньги, следующий шаг — сопоставить цели конкретных бюджетных программ с их результатами.`,
-    extra: 'downloads',
+    graphic: 'outcome',
+    state: 'summary',
+    label: 'Итоги',
+    kicker: 'Итоги исследования',
+    title: 'Что изменилось за десять лет?',
+    text: `Годовые изменения курса тенге стали слабее связаны с Brent. Стоимость экспорта в долларах по-прежнему движется вместе с ценой нефти. В 2025 году Нацфонд обеспечил ${pct(budget.fund_share_pct)} доходов республиканского бюджета.`,
+    observation:
+      'Чтобы понять, чего удалось добиться на эти деньги, нужно сопоставить цели конкретных бюджетных программ с их результатами.',
     works: ['fund2025', 'vap2025'],
   },
 ]
@@ -702,7 +737,7 @@ export const DOWNLOADS = [
   [
     'monthly',
     'Трансферты по месяцам',
-    'Нацбанк, 2020–2025 годы, млрд ₸. Из-за округления годовая сумма может отличаться',
+    'Нацбанк, 2020–2025 годы, млрд ₸. Из-за округления годовая сумма может отличаться',
   ],
   ['events', 'Хронология', 'События 2016–2026 годов и документы'],
   ['sources', 'Библиография', 'Исследования, выводы и ссылки'],

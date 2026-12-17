@@ -1,242 +1,319 @@
+import { useState, type CSSProperties } from 'react'
 import {
-  CHANNEL_NAME,
-  ChannelMark,
   RANGES,
   STORY_YEARS,
-  decidingYears,
+  STRENGTH_LABEL,
+  formatReason,
+  indicator,
   methodLink,
-  type MethodId,
+  pairYears,
+  shortLabel,
+  withoutEachYear,
+  type Link,
 } from '@/entities/resource-curse'
-import { plural } from '@/shared/lib/format'
+import { formatSigned, plural } from '@/shared/lib/format'
 import { useSize } from '@/shared/lib/use-size'
-import { COVERAGE_ROWS, type CoverageGroup, type CoverageRow } from '../model/rows'
+import { COVERAGE_ROWS } from '../model/rows'
 import './data-coverage.css'
 
-/**
- * periods: the two decades of yearly changes chapter 5 compares;
- * fund: the tax channel and the fund series;
- * fragile: the years without which a link's strength would be different;
- * all: every series, nothing marked.
- */
-export type CoverageState = 'periods' | 'fund' | 'fragile' | 'all'
-
-/** The decade whose links one year can turn (chapter 6, step 3). */
-const FRAGILE: MethodId = 'changes-p2'
+export type CoverageState = 'periods' | 'fragile'
 
 const YEARS = Array.from(
   { length: STORY_YEARS.to - STORY_YEARS.from + 1 },
   (_, i) => STORY_YEARS.from + i,
 )
+const LATER = YEARS.filter((y) => y >= RANGES.p2.changes[0] && y <= RANGES.p2.changes[1])
 
-const WINDOWS = (['p1', 'p2'] as const).map((period) => {
-  const [from, to] = RANGES[period].changes
-  return { period, from, to, n: to - from + 1 }
+// A year can have a source value but no pair of year-on-year changes.
+const series = COVERAGE_ROWS.map((row) => {
+  const compare = row.group !== 'oil' && row.group !== 'fund' && !row.missing
+  const first = compare ? methodLink(row.id, 'changes-p1') : null
+  const second = compare ? methodLink(row.id, 'changes-p2') : null
+  const cells = YEARS.map((year) => {
+    if (first?.points.some((p) => p.year === year)) return 'p1'
+    if (second?.points.some((p) => p.year === year)) return 'p2'
+    return row.years.includes(year) ? 'level' : 'empty'
+  })
+  return { ...row, first, second, cells }
 })
 
-const GROUP_NAME: Partial<Record<CoverageGroup, string>> = { ...CHANNEL_NAME, fund: 'Нацфонд' }
+// Only the selected end-year pair drops out. The next pair retains its original base.
+const checks = series.flatMap(({ id, label, second }) => {
+  if (!second || second.r === null) return []
+  const tests = withoutEachYear(id, 'changes-p2').map(({ year, link }) => ({
+    year,
+    link,
+    changed: link.strength !== null && second.strength !== link.strength,
+  }))
+  const changed = tests.filter((test) => test.changed).map((test) => test.year)
+  return [{ id, label, short: shortLabel(indicator(id), 'changes'), full: second, tests, changed }]
+})
 
-const years = (n: number) => `${n} ${plural(n, 'год', 'года', 'лет')}`
-
-/** Years whose removal changes the strength, for rows that have a link in that decade. */
-const DECIDING = new Map(
-  COVERAGE_ROWS.filter((r) => r.group !== 'oil' && r.group !== 'fund').map((r) => [
-    r.id,
-    methodLink(r.id, FRAGILE).strength ? decidingYears(r.id, FRAGILE) : [],
-  ]),
-)
-
-function describe(row: CoverageRow, state: CoverageState | null) {
-  if (row.missing) return `${row.label}: ${row.missing}`
-  const first = row.years[0]
-  const last = row.years[row.years.length - 1]
-  let text = `${row.label}: ${years(row.years.length)}, ${first}–${last}`
-  const deciding = DECIDING.get(row.id) ?? []
-  if (state === 'fragile' && deciding.length) {
-    text += `, категория меняется при исключении одной пары изменений за любой из годов ${deciding.join(', ')}`
-  }
-  return text
+function Pager({
+  count,
+  size,
+  index,
+  choose,
+}: {
+  count: number
+  size: number
+  index: number
+  choose: (i: number) => void
+}) {
+  if (size >= count) return null
+  return (
+    <nav className="dc-pages" aria-label="Группы показателей">
+      {Array.from({ length: Math.ceil(count / size) }, (_, i) => (
+        <button
+          type="button"
+          key={i}
+          aria-current={i === Math.floor(index / size) ? 'page' : undefined}
+          onClick={() => choose(i * size)}
+        >
+          {i * size + 1}–{Math.min((i + 1) * size, count)}
+        </button>
+      ))}
+    </nav>
+  )
 }
 
-/**
- * Chapter 6: which years each series has. Few years per decade and the
- * missing series are the limits of everything the story counts.
- */
-export function DataCoverage({ state }: { state: CoverageState | null }) {
-  const [ref, { width: W, height: H }] = useSize<HTMLDivElement>()
-  const width = W || 600
-  const compact = width < 520 || H < 520
-  const labelW = compact ? 96 : 206
-  const countW = compact ? 22 : 40
-  const tight = H < 385
-  const rowGap = tight ? 1 : compact ? 2 : 3
-  const headH = tight ? 14 : compact ? 17 : 24
-  const groupGap = tight ? 2 : compact ? 4 : 6
-  const top = tight ? 18 : compact ? 22 : 28
-  const bottom = compact ? 16 : 22
-  const spaceForRows = H - 2 - top - bottom - (headH + groupGap) * Object.keys(GROUP_NAME).length
-  const rowH = Math.max(
-    10,
-    Math.min(compact ? 12 : 17, spaceForRows / COVERAGE_ROWS.length - rowGap),
-  )
-  const x0 = labelW + 6
-  const colW = (width - x0 - countW) / YEARS.length
-  const gap = compact ? 1.5 : 2
-  const x = (year: number) => x0 + (year - STORY_YEARS.from) * colW
-
-  type Placed = CoverageRow & { y: number; head?: string; headY?: number }
-  const rows: Placed[] = []
-  let y = top
-  for (const [i, row] of COVERAGE_ROWS.entries()) {
-    const prev = COVERAGE_ROWS[i - 1]
-    let head: string | undefined
-    let headY: number | undefined
-    if (!prev || prev.group !== row.group) {
-      if (prev) y += groupGap
-      if (GROUP_NAME[row.group]) {
-        head = GROUP_NAME[row.group]
-        headY = y
-        y += headH
-      }
-    }
-    rows.push({ ...row, y, head, headY })
-    y += rowH + rowGap
-  }
-  const plotBottom = y
-  const height = plotBottom + bottom
-
-  const lit = (row: CoverageRow) => {
-    if (state === 'fund') return row.group === 'tax' || row.group === 'fund'
-    if (state === 'fragile') return (DECIDING.get(row.id) ?? []).length > 0
-    return true
-  }
-  const showWindow = (period: 'p1' | 'p2') =>
-    state === 'periods' || (state === 'fragile' && period === 'p2')
-  const ticks = compact ? [2006, 2016, 2025] : [2006, 2010, 2016, 2020, 2025]
-
+function Pairs({ link }: { link: Link }) {
   return (
-    <div className={`dc${compact ? ' is-compact' : ''}`} data-state={state ?? 'none'}>
-      <p className="dc-legend">
-        <span className="dc-key">
-          <i className="dc-sw" aria-hidden /> год с данными
+    <p data-kind={link.period}>
+      <span>
+        {pairYears(link)} · n = {link.points.length}
+      </span>
+      <strong>{link.r === null ? formatReason(link) : `r = ${formatSigned(link.r, 2)}`}</strong>
+    </p>
+  )
+}
+
+function Periods({ size }: { size: number }) {
+  const [index, select] = useState(() =>
+    Math.max(
+      0,
+      series.findIndex((s) => s.id === 'tax'),
+    ),
+  )
+  const start = Math.floor(index / size) * size
+  const row = series[index]
+  const n = row.years.length
+  return (
+    <>
+      <div className="dc-summary" aria-live="polite">
+        <div className="dc-title">
+          <b className="display">{row.label}</b>
+          <span>
+            {row.missing
+              ? 'Нет ряда'
+              : `${row.years[0]}–${row.years.at(-1)} · ${n} ${plural(n, 'год', 'года', 'лет')}`}
+          </span>
+        </div>
+        {row.first && row.second ? (
+          <div className="dc-pair">
+            <Pairs link={row.first} />
+            <Pairs link={row.second} />
+          </div>
+        ) : (
+          <p className="dc-note">
+            {row.missing
+              ? row.id === 'pit'
+                ? 'Изменения ставки приведены в хронологии.'
+                : 'Сопоставимый показатель пока не выбран.'
+              : row.group === 'oil'
+                ? 'С изменениями цены Brent сравниваем остальные ряды.'
+                : 'Данных фонда мало для сравнения двух периодов.'}
+          </p>
+        )}
+      </div>
+      <p className="dc-key">
+        <span>
+          <i data-kind="p1" />
+          <i data-kind="p2" />
+          Пара изменений
         </span>
-        <span className="dc-key">
-          <i className="dc-sw is-missing" aria-hidden /> нет ряда для расчёта
+        <span>
+          <i data-kind="level" />
+          Только уровень
         </span>
-        <span className={`dc-key${state === 'fragile' ? '' : ' is-hidden'}`}>
-          <i className="dc-sw is-deciding" aria-hidden /> без пары за год меняется категория
+        <span>
+          <i data-kind="empty" />
+          Нет
         </span>
       </p>
-      <div ref={ref} className="dc-panel">
-        <div className="dc-plot" style={{ height }}>
-          <svg className="dc-svg" width={width} height={height} aria-hidden>
-            {/* the two decades of yearly changes */}
-            {WINDOWS.map((w) => (
-              <g
-                key={w.period}
-                className="dc-window"
-                style={{ opacity: showWindow(w.period) ? 1 : 0 }}
-              >
-                <rect
-                  className="dc-window-band"
-                  x={x(w.from) - gap / 2}
-                  y={top - 6}
-                  width={x(w.to) - x(w.from) + colW}
-                  height={plotBottom - top + 6}
-                  rx={3}
-                />
-                <path
-                  className="dc-bracket"
-                  d={`M${x(w.from)} ${top - 4}V${top - 9}H${x(w.to) + colW - gap}V${top - 4}`}
-                />
-                <text className="dc-window-label" x={(x(w.from) + x(w.to) + colW) / 2} y={top - 13}>
-                  {compact ? years(w.n) : `${w.from}–${w.to} · ${years(w.n)}`}
-                </text>
-              </g>
-            ))}
-
-            {rows.map((row) => (
-              <g key={row.id} className="dc-row" style={{ opacity: lit(row) ? 1 : 0.22 }}>
-                {row.missing ? (
-                  <g>
-                    <rect
-                      className="dc-missing"
-                      x={x0}
-                      y={row.y + 0.5}
-                      width={colW * YEARS.length - gap}
-                      height={rowH - 1}
-                      rx={2}
-                    />
-                    <text className="dc-missing-text" x={x0 + 8} y={row.y + rowH / 2}>
-                      {row.missing}
-                    </text>
-                  </g>
-                ) : (
-                  row.years.map((year) => {
-                    const deciding =
-                      state === 'fragile' && (DECIDING.get(row.id) ?? []).includes(year)
-                    return (
-                      <rect
-                        key={year}
-                        className={`dc-cell${row.group === 'oil' ? ' is-oil' : ''}${deciding ? ' is-deciding' : ''}`}
-                        x={x(year)}
-                        y={row.y}
-                        width={colW - gap}
-                        height={rowH}
-                        rx={compact ? 1.5 : 2}
-                      />
-                    )
-                  })
-                )}
-                <text className="dc-count" x={width} y={row.y + rowH / 2}>
-                  {row.missing ? '—' : row.years.length}
-                </text>
-              </g>
-            ))}
-
-            <text className="dc-count is-head" x={width} y={top - 13}>
-              лет
-            </text>
-            {ticks.map((t) => (
-              <text key={t} className="dc-tick" x={x(t) + (colW - gap) / 2} y={plotBottom + 12}>
-                {t}
-              </text>
-            ))}
-          </svg>
-
-          {rows
-            .filter((row) => row.head)
-            .map((row) => (
-              <p
-                key={`head-${row.group}`}
-                className="dc-head"
-                style={{ top: row.headY, height: headH, opacity: lit(row) ? 1 : 0.22 }}
-                aria-hidden
-              >
-                {row.group !== 'fund' && row.group !== 'oil' && (
-                  <ChannelMark channel={row.group} size={compact ? 8 : 10} />
-                )}
-                {row.head}
-              </p>
-            ))}
-
-          <ul className="dc-labels" aria-label="Какие годы есть у каждого ряда">
-            {rows.map((row) => (
-              <li
-                key={row.id}
-                style={{
-                  top: row.y,
-                  height: rowH,
-                  width: labelW,
-                  opacity: lit(row) ? 1 : 0.22,
-                }}
-                aria-label={describe(row, state)}
-              >
-                <span aria-hidden>{compact ? row.short : row.label}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+      <div className="dc-axis" aria-hidden>
+        <span>Выбрать ряд</span>
+        {YEARS.map((y) => (
+          <span key={y}>
+            {[STORY_YEARS.from, 2010, 2016, 2020, STORY_YEARS.to].includes(y) ? y : null}
+          </span>
+        ))}
       </div>
+      <div className="dc-grid">
+        {series.slice(start, start + size).map((s, i) => (
+          <button
+            type="button"
+            key={s.id}
+            aria-pressed={s === row}
+            aria-label={s.label}
+            onClick={() => select(start + i)}
+          >
+            <span>{s.short}</span>
+            {s.missing ? (
+              <small>{s.missing}</small>
+            ) : (
+              s.cells.map((kind, j) => (
+                <i
+                  key={YEARS[j]}
+                  data-kind={kind}
+                  title={`${YEARS[j]} · ${kind === 'empty' ? 'нет данных' : kind === 'level' ? 'только уровень' : 'есть пара изменений'}`}
+                />
+              ))
+            )}
+          </button>
+        ))}
+      </div>
+      <Pager index={index} size={size} count={series.length} choose={select} />
+    </>
+  )
+}
+
+function Score({ link }: { link: Link }) {
+  return (
+    <p>
+      <span>
+        {link.strength ? STRENGTH_LABEL[link.strength] : formatReason(link)} · n ={' '}
+        {link.points.length}
+      </span>
+      <strong className="display">
+        {link.r !== null ? `r = ${formatSigned(link.r, 3)}` : '—'}
+      </strong>
+    </p>
+  )
+}
+
+function Fragile({ size }: { size: number }) {
+  const [index, select] = useState(() =>
+    Math.max(
+      0,
+      checks.findIndex((s) => s.id === 'imp'),
+    ),
+  )
+  const [year, setYear] = useState(2020)
+  const start = Math.floor(index / size) * size
+  const row = checks[index]
+  const test =
+    row.tests.find((t) => t.year === year) ?? row.tests.find((t) => t.changed) ?? row.tests[0]
+  return (
+    <>
+      <div className="dc-title">
+        <b className="display" title={row.label}>
+          {row.short}
+        </b>
+        <label>
+          Без пары за
+          <select value={test.year} onChange={(e) => setYear(Number(e.target.value))}>
+            {row.tests.map((t) => (
+              <option key={t.year} value={t.year}>
+                {t.year}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="dc-pair" aria-live="polite" data-changed={test.changed || undefined}>
+        <Score link={row.full} />
+        <Score link={test.link} />
+      </div>
+      <p className="dc-key">
+        <span>
+          <i data-kind="changed" />
+          Смена категории
+        </span>
+        <span>
+          <i data-kind="same" />
+          Та же
+        </span>
+        <span>
+          <i data-kind="empty" />
+          Нет пары
+        </span>
+      </p>
+      <div className="dc-axis" aria-hidden>
+        <span>Без пары за</span>
+        {LATER.map((y) => (
+          <span key={y} data-picked={test.year === y || undefined}>
+            <span>{String(y).slice(0, -2)}</span>
+            {String(y).slice(-2)}
+          </span>
+        ))}
+      </div>
+      <div className="dc-grid">
+        {checks.slice(start, start + size).map((s, i) => {
+          const note = s.changed.length
+            ? `Категория меняется без пары за ${s.changed.join(', ')}`
+            : 'Категория сохраняется'
+          return (
+            <button
+              type="button"
+              key={s.id}
+              aria-pressed={row === s}
+              aria-label={`${s.label}. ${note}`}
+              onClick={(event) => {
+                const target = event.target
+                if (target instanceof HTMLElement && target.dataset.kind === 'empty') return
+                select(start + i)
+                if (target instanceof HTMLElement && target.dataset.year)
+                  setYear(Number(target.dataset.year))
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+                event.preventDefault()
+                select(start + i)
+                const from = Math.max(
+                  0,
+                  s.tests.findIndex((t) => t.year === test.year),
+                )
+                const direction = event.key === 'ArrowLeft' ? -1 : 1
+                setYear(s.tests[(from + direction + s.tests.length) % s.tests.length].year)
+              }}
+            >
+              <span title={note}>{s.short}</span>
+              {LATER.map((y) => {
+                const t = s.tests.find((t) => t.year === y)
+                return (
+                  <i
+                    key={y}
+                    data-kind={!t || !t.link.strength ? 'empty' : t.changed ? 'changed' : 'same'}
+                    data-year={t?.year}
+                    data-picked={(s === row && test.year === y) || undefined}
+                    title={
+                      t?.link.r != null
+                        ? `Без пары за ${y} · r = ${formatSigned(t.link.r, 3)}`
+                        : `${y} · нет оценки`
+                    }
+                  />
+                )
+              })}
+            </button>
+          )
+        })}
+      </div>
+      <Pager index={index} size={size} count={checks.length} choose={select} />
+    </>
+  )
+}
+
+export function DataCoverage({ state }: { state: CoverageState }) {
+  const [ref, { width, height }] = useSize<HTMLDivElement>()
+  const periods = state === 'periods'
+  const count = periods ? series.length : checks.length
+  const capacity = Math.floor((height - 110) / (width < 520 ? 26 : 17))
+  const size = capacity >= count ? count : height < 260 ? 4 : height < 370 ? 6 : 8
+  const style = { '--dc-years': periods ? YEARS.length : LATER.length } as CSSProperties
+  return (
+    <div className="dc" ref={ref} data-state={state} style={style}>
+      <div className="dc-panel">{periods ? <Periods size={size} /> : <Fragile size={size} />}</div>
     </div>
   )
 }

@@ -34,12 +34,15 @@
   }
 }
 
+.ocp[data-scene='balance'],
+.ocp[data-scene='gap'],
 .ocp[data-graphic='shift'],
 .ocp[data-scene='kzt'],
 .ocp[data-scene='economy'],
 #read[data-scene='scatter'] {
   --accent: #85c8ff;
 }
+.ocp[data-graphic='taxes'],
 .ocp[data-graphic='method'],
 .ocp[data-scene='shock'],
 .ocp[data-scene='tax'],
@@ -47,6 +50,8 @@
 #read[data-scene='changes-p1'] {
   --accent: #7edfc3;
 }
+.ocp[data-scene='periods'],
+.ocp[data-scene='fragile'],
 .ocp[data-graphic='governance'],
 .ocp[data-scene='institutions'],
 #read[data-scene='p2'],
@@ -146,12 +151,12 @@
   font-weight: 500;
 }
 
-.ocp-questions {
+.ocp-groups {
   display: flex;
   gap: clamp(14px, 2.1vw, 34px);
   margin-right: auto;
 }
-.ocp-questions button {
+.ocp-groups button {
   display: flex;
   align-items: baseline;
   gap: 0.55em;
@@ -160,22 +165,22 @@
   font-weight: 500;
   color: var(--ink-2);
 }
-.ocp-questions button span {
+.ocp-groups button span {
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   opacity: 0.8;
 }
-.ocp-questions button[aria-current] {
+.ocp-groups button[aria-current] {
   color: var(--accent);
 }
-.ocp-questions select {
+.ocp-groups select {
   display: none;
 }
 @media (max-width: 1030px) {
-  .ocp-questions button {
+  .ocp-groups button {
     display: none;
   }
-  .ocp-questions select {
+  .ocp-groups select {
     display: block;
     padding: 8px 0;
     font: inherit;
@@ -187,14 +192,14 @@
   }
 }
 @media (max-width: 900px) and (orientation: portrait), (max-width: 780px) {
-  #questions .ocp-top h2 {
+  .ocp:has(.ocp-groups) .ocp-top h2 {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .ocp-questions select {
+  .ocp-groups select {
     font-size: 13px;
   }
 }
@@ -586,6 +591,10 @@
   }
   .ocp-top h2 {
     font-size: 12px;
+  }
+  #open .ocp-kicker {
+    font-size: 11px;
+    letter-spacing: 0.09em;
   }
   #theory .ocp-top h2 {
     min-width: 60px;

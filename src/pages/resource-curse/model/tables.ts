@@ -14,6 +14,7 @@ import {
   methodLink,
   rateLink,
   shortLabel,
+  withoutEachYear,
   source,
   type Link,
 } from '@/entities/resource-curse'
@@ -23,8 +24,7 @@ import type { ChartTableData } from '@/shared/ui/chart'
 import { COVERAGE_ROWS } from '@/widgets/data-coverage'
 import { BOUNDARIES, COMMON_INDICATORS, SHIFT_ROWS } from '@/widgets/link-shift'
 import { SHOCK_KEYS, SHOCK_POINTS, type ShockKey } from '@/widgets/oil-chart'
-
-/* The data behind each graphic of the story, as a table under it. */
+import { FUND_YEARS as years, MONTHS, MONTHLY_TRANSFERS, transferAmount } from './finance'
 
 const SERIES = { href: '/data/resource-curse-series.csv', label: 'ряды по годам' }
 const BRENT = { href: '/data/resource-curse-brent.csv', label: 'Brent' }
@@ -231,25 +231,37 @@ export const GOVERNANCE_TABLE: ChartTableData = {
 const { fund, revenue, balance, consolidated, state } = finance
 const bn = (value: number) => formatNumber(value, 1)
 const pct = (value: number) => `${formatNumber(value, 2)}%`
-const years = [2023, 2024, 2025] as const
 
 export const FISCAL_TABLE: ChartTableData = {
   caption: 'Бюджет и Нацфонд · млрд ₸ и доли',
   columns: [{ label: 'Показатель' }, ...years.map((y) => ({ label: String(y), numeric: true }))],
   rows: [
+    ['Фонд · на начало года', ...years.map((y) => bn(fund[y].opening))],
     ['Фонд · поступления без инвестдохода', ...years.map((y) => bn(fund[y].inflows))],
     ['Фонд · инвестиционный доход', ...years.map((y) => bn(fund[y].investment_income))],
+    ['В инвестдоходе · курсовая разница', ...years.map((y) => bn(fund[y].fx_in_investment))],
+    [
+      'Фонд · прочие корректировки',
+      ...years.map((y) => formatNumber(fund[y].other_adjustments, 3)),
+    ],
     ['Фонд · использование', ...years.map((y) => bn(fund[y].total_uses))],
     ['Фонд · гарантированный трансферт', ...years.map((y) => bn(fund[y].guaranteed))],
     ['Фонд · целевые трансферты', ...years.map((y) => bn(fund[y].targeted))],
     ['Фонд · сумма трансфертов', ...years.map((y) => bn(fund[y].transfers))],
     ['Фонд · сумма по месяцам НБК', ...years.map((y) => bn(fund[y].monthly_sum))],
+    ['Фонд · на конец года', ...years.map((y) => bn(fund[y].closing))],
     ['Фонд · изменение остатка', ...years.map((y) => bn(fund[y].balance_change))],
     [
       'Республиканский · доходы',
       '—',
       bn(revenue[2024].revenue_incl_transfers),
       bn(revenue[2025].revenue_incl_transfers),
+    ],
+    [
+      'Республиканский · все трансферты',
+      '—',
+      bn(revenue[2024].all_transfers),
+      bn(revenue[2025].all_transfers),
     ],
     [
       'Республиканский · доля Нацфонда',
@@ -265,6 +277,10 @@ export const FISCAL_TABLE: ChartTableData = {
       bn(state[2025].crude_export_duty),
     ],
     ['Республиканский · ненефтяной дефицит', ...years.map((y) => bn(-balance[y].non_oil_balance))],
+    [
+      'Ненефтяной дефицит к ВВП',
+      ...years.map((y) => formatNumber(-balance[y].non_oil_balance_pct_gdp, 1) + '%'),
+    ],
     ['ВВП в отчёте ВАП', ...years.map((y) => bn(balance[y].gdp))],
     ['Консолидированный · налоги', ...years.map((y) => bn(consolidated[y].total_tax))],
     ['Из них ненефтяные', ...years.map((y) => bn(consolidated[y].nonoil_tax))],
@@ -273,6 +289,8 @@ export const FISCAL_TABLE: ChartTableData = {
       ...years.map((y) => formatNumber(consolidated[y].nonoil_share_pct, 1) + '%'),
     ],
     ['Их отношение к ВВП', ...years.map((y) => pct(consolidated[y].nonoil_gdp_pct))],
+    ['Государственный · налоги', bn(state[2023].tax_total), '—', bn(state[2025].tax_total)],
+    ['Государственный · ИПН', bn(state[2023].pit), '—', bn(state[2025].pit)],
     [
       'Государственный · доля ИПН в налогах',
       pct(state[2023].pit_share_pct),
@@ -298,4 +316,47 @@ export const COVERAGE_TABLE: ChartTableData = {
     MONTHLY,
     { href: '/data/resource-curse-omissions.csv', label: 'без одной пары' },
   ],
+}
+
+export const MONTHLY_TABLE: ChartTableData = {
+  caption: 'Переводы Нацфонда по месяцам · млрд ₸',
+  columns: [
+    { label: 'Месяц' },
+    ...MONTHLY_TRANSFERS.map((row) => ({ label: String(row.year), numeric: true })),
+  ],
+  rows: [
+    ...MONTHS.map((name, i) => [
+      name,
+      ...MONTHLY_TRANSFERS.map((row) => transferAmount(row.values[i])),
+    ]),
+    ['Сумма месяцев', ...MONTHLY_TRANSFERS.map((row) => transferAmount(row.total))],
+    [
+      'Годовой отчёт',
+      ...MONTHLY_TRANSFERS.map((row) =>
+        row.reportedTotal === undefined ? '—' : transferAmount(row.reportedTotal),
+      ),
+    ],
+  ],
+  files: [MONTHLY, FINANCE],
+}
+
+export const OMISSIONS_TABLE: ChartTableData = {
+  caption: 'Корреляция изменений с Brent без одной пары · 2017–2025',
+  columns: [
+    { label: 'Показатель' },
+    { label: 'Год пары' },
+    { label: 'Исходная связь', wrap: true },
+    { label: 'Без пары', wrap: true },
+  ],
+  rows: BY_CHANNEL.flatMap((ind) => {
+    const original = methodLink(ind.id, 'changes-p2')
+    if (original.r === null) return []
+    return withoutEachYear(ind.id, 'changes-p2').map(({ year, link }) => [
+      shortLabel(ind, 'changes'),
+      year,
+      linkCell(original),
+      linkCell(link),
+    ])
+  }),
+  files: [{ href: '/data/resource-curse-omissions.csv', label: 'без одной пары' }, PAIRS],
 }

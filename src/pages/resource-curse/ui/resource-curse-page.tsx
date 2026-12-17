@@ -1,26 +1,10 @@
-import type { ReactNode } from 'react'
-import { CARD_INDICATORS, RefsLine, SOURCES, source, sourceAnchor } from '@/entities/resource-curse'
+import { CARD_INDICATORS, SOURCES, source, sourceAnchor } from '@/entities/resource-curse'
 import { useActiveStep } from '@/shared/lib/use-active-step'
-import { ChartTable, type ChartTableData } from '@/shared/ui/chart'
 import { CoreSample } from '@/widgets/core-sample'
-import { DataCoverage, type CoverageState } from '@/widgets/data-coverage'
 import { SourcesTable } from '@/widgets/sources-table'
 import { StoryList } from '@/widgets/story-list'
-import { StoryProgress } from '@/widgets/story-progress'
-import {
-  CHAPTERS,
-  DOWNLOADS,
-  STEPS,
-  STORY,
-  chapterIndex,
-  type ChapterId,
-  type FiscalStep,
-  type OpenStep,
-  type Step,
-} from '../model/chapters'
-import { COVERAGE_TABLE, FISCAL_TABLE } from '../model/tables'
+import { CHAPTERS, DOWNLOADS, STEPS, STORY, chapterIndex } from '../model/chapters'
 import { OpeningChapter } from './opening-chapter'
-import { FiscalChart } from './fiscal-chart'
 import './resource-curse-page.css'
 
 const PRINCIPLES = [
@@ -34,7 +18,7 @@ const PRINCIPLES = [
   },
   {
     title: 'Как перепроверить',
-    text: 'В главах 1, 3, 4 и 5 откройте «Данные», во второй — «Источники». В шестой главе таблицы находятся под текстом. Исходные ряды, пары для расчёта и проверки устойчивости можно скачать в CSV.',
+    text: 'В верхней панели каждой главы откройте «Данные» или «Источники». Исходные ряды, пары для расчёта и проверки устойчивости можно скачать в CSV.',
   },
 ]
 
@@ -48,74 +32,25 @@ const CITED = [
   ),
 ]
 
-/** The step a chapter's graphic shows: the active one, the last once read, none before. */
-function stepOf<S extends Step>(steps: S[], active: number): S | null {
-  const first = STEPS.indexOf(steps[0])
-  const last = STEPS.indexOf(steps[steps.length - 1])
-  if (active < first) return null
-  return STEPS[Math.min(active, last)] as S
-}
-
-const stateOf = <S extends Step>(steps: S[], active: number): S['state'] | null =>
-  stepOf(steps, active)?.state ?? null
+const chapters = CHAPTERS.filter((c) => c.ready).map(({ id }) => {
+  const steps = STEPS.filter((s) => s.chapter === id)
+  return { id, steps, first: STEPS.indexOf(steps[0]) }
+})
 
 export function ResourceCursePage() {
   const [active, register] = useActiveStep(STEPS.length)
-  const current = active < 0 ? -1 : chapterIndex(STEPS[active].chapter)
-
-  const fiscalSteps = STEPS.filter(
-    (s): s is FiscalStep => s.chapter === 'open' && s.graphic === 'finance',
-  )
-  const openSteps = STEPS.filter(
-    (s): s is OpenStep => s.chapter === 'open' && s.graphic === 'coverage',
-  )
-  const coverageState = stateOf(openSteps, active) as CoverageState | null
-
-  const renderSteps = (steps: Step[]) =>
-    steps.map((step) => {
-      const index = STEPS.indexOf(step)
-      return (
-        <StepCard
-          key={step.id}
-          step={step}
-          active={index === active}
-          first={index === 0 || STEPS[index - 1].chapter !== step.chapter}
-          nodeRef={register(index)}
-        />
-      )
-    })
-
   return (
     <main>
       <CoreSample {...STORY} />
-      <OpeningChapter id="problem" active={active} register={register} />
-      <OpeningChapter id="theory" active={active} register={register} />
-      <OpeningChapter id="indicators" active={active} register={register} />
-      <OpeningChapter id="read" active={active} register={register} />
-
-      <OpeningChapter id="questions" active={active} register={register} />
-
-      <div className="rc-story">
-        <aside className="rc-progress" style={{ gridRow: '1 / span 2' }}>
-          <StoryProgress chapters={CHAPTERS} current={current} />
-        </aside>
-
-        <Chapter
-          id="open"
-          graphic={<FiscalChart state={stepOf(fiscalSteps, active)?.state ?? 'income'} />}
-          table={FISCAL_TABLE}
-        >
-          {renderSteps(fiscalSteps)}
-        </Chapter>
-        <Chapter
-          id="open"
-          part={2}
-          graphic={<DataCoverage state={coverageState} />}
-          table={COVERAGE_TABLE}
-        >
-          {renderSteps(openSteps)}
-        </Chapter>
-      </div>
+      {chapters.map(({ id, steps, first }) => (
+        <OpeningChapter
+          key={id}
+          stops={steps}
+          firstIndex={first}
+          index={Math.max(0, Math.min(steps.length - 1, active - first))}
+          register={register}
+        />
+      ))}
 
       {CHAPTERS.some((c) => !c.ready) && (
         <section id="next" className="rc-section">
@@ -133,7 +68,7 @@ export function ResourceCursePage() {
         </section>
       )}
 
-      <section id="downloads" className="rc-section">
+      <section id="downloads" className="rc-section" tabIndex={-1}>
         <h2 className="rc-h2 display">Данные и расчёты</h2>
         <p className="rc-section-lede">
           В CSV с результатами выберите показатель (id), метод (mode), период (period) и раздел
@@ -221,69 +156,6 @@ export function ResourceCursePage() {
         </div>
       </section>
     </main>
-  )
-}
-
-function Chapter({
-  id,
-  part,
-  graphic,
-  table,
-  children,
-}: {
-  id: ChapterId
-  /** A chapter with several graphics is split into parts; the first keeps the chapter's id. */
-  part?: number
-  graphic: ReactNode
-  /** The graphic's data, folded under the last step. */
-  table?: ChartTableData
-  children: ReactNode
-}) {
-  return (
-    <section id={part ? `${id}-${part}` : id} className="rc-chapter" aria-labelledby={`${id}-name`}>
-      <div className="rc-steps">
-        {children}
-        {table && <ChartTable table={table} />}
-      </div>
-      <div className="rc-graphic-wrap">
-        <div className="rc-graphic">{graphic}</div>
-      </div>
-    </section>
-  )
-}
-
-function StepCard({
-  step,
-  active,
-  first,
-  nodeRef,
-}: {
-  step: Step
-  active: boolean
-  first: boolean
-  nodeRef: (node: HTMLElement | null) => void
-}) {
-  const index = chapterIndex(step.chapter)
-  const chapter = CHAPTERS[index]
-  return (
-    <article ref={nodeRef} className={`rc-step${active ? ' is-active' : ''}`}>
-      {first && (
-        <header className="rc-chapter-head">
-          <p id={`${chapter.id}-name`} className="rc-chapter-name">
-            Глава {index + 1} · {chapter.name}
-          </p>
-          <p className="rc-chapter-q display">{chapter.question}</p>
-        </header>
-      )}
-      <h2 className="rc-step-title display">{step.title}</h2>
-      <p className="rc-step-text">{step.text}</p>
-      {step.extra === 'downloads' && (
-        <a className="link mt-4" href="#downloads">
-          Скачать данные и расчёты
-        </a>
-      )}
-      <RefsLine works={step.works} data={step.data} />
-    </article>
   )
 }
 

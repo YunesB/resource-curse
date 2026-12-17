@@ -1,29 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 const LINE = { wide: 0.55, narrow: 0.8 }
-export const NARROW_QUERY = '(max-width: 900px)'
+const STACKED_QUERY = '(max-width: 900px) and (orientation: portrait)'
 
 /** Keep the last step whose top crossed the reading line, including jumps directly to tables. */
 export function useActiveStep(count: number) {
-  const nodes = useRef<({ node: HTMLElement; splitInLandscape: boolean } | null)[]>([])
+  const nodes = useRef<(HTMLElement | null)[]>([])
   const [active, setActive] = useState(-1)
 
   useEffect(() => {
-    const media = matchMedia(NARROW_QUERY)
-    const landscape = matchMedia('(orientation: landscape)')
+    const stacked = matchMedia(STACKED_QUERY)
     let frame = 0
     const measure = () => {
       frame = 0
-      const height = window.innerHeight
+      const line = window.innerHeight * (stacked.matches ? LINE.narrow : LINE.wide)
       let lo = 0
       let hi = count
       while (lo < hi) {
         const mid = (lo + hi) >>> 1
         const step = nodes.current[mid]
-        // Some graphics still sit beside their text in a narrow landscape viewport.
-        const stacked = media.matches && !(step?.splitInLandscape && landscape.matches)
-        const line = height * (stacked ? LINE.narrow : LINE.wide)
-        if (step && step.node.getBoundingClientRect().top <= line) lo = mid + 1
+        if (step && step.getBoundingClientRect().top <= line) lo = mid + 1
         else hi = mid
       }
       setActive(lo - 1)
@@ -45,10 +41,9 @@ export function useActiveStep(count: number) {
   }, [count])
 
   const register = useCallback(
-    (index: number, splitInLandscape = false) =>
-      (node: HTMLElement | null) => {
-        nodes.current[index] = node ? { node, splitInLandscape } : null
-      },
+    (index: number) => (node: HTMLElement | null) => {
+      nodes.current[index] = node
+    },
     [],
   )
 

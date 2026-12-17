@@ -1,0 +1,285 @@
+.fi {
+  width: 100%;
+  height: 100%;
+  container-type: size;
+  font-variant-numeric: tabular-nums;
+}
+.fi-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  font-size: clamp(12px, min(2.6cqw, 4.8cqh), 18px);
+  line-height: 1.25;
+  color: var(--ink-2);
+}
+.fi-panel figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 2.5cqh;
+  border-bottom: 1px solid var(--rule);
+}
+.fi-panel figcaption strong {
+  color: var(--ink);
+  font-weight: 550;
+}
+.fi-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 0.92em;
+}
+.fi-tabs button {
+  padding: 0.55em 0.85em;
+  min-height: 30px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-weight: 540;
+  transition:
+    color 0.2s,
+    background-color 0.2s,
+    border-color 0.2s;
+}
+.fi-tabs button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+.fund-ring {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+.fund-fill {
+  animation: fi-gold 0.35s ease-out;
+}
+@keyframes fi-gold {
+  from {
+    opacity: 0.56;
+  }
+}
+.fi-composition {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 31%;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 5%;
+  align-items: center;
+  min-height: 0;
+  flex: 1;
+  padding-top: 3cqh;
+  color: var(--accent);
+}
+.fi-composition dl {
+  display: grid;
+  gap: 6cqh;
+  font-size: clamp(11px, 2.3cqw, 18px);
+  color: var(--ink-2);
+}
+.fi-composition dl div:first-child {
+  color: var(--amber);
+}
+.fi-composition dt {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+.fi-composition dl div:not(:last-child) dt::before {
+  content: '';
+  display: block;
+  width: 0.75em;
+  height: 0.75em;
+  border-radius: 2px;
+  background: var(--amber);
+}
+.fi-composition dl div:nth-child(2) dt::before {
+  background: #55626a;
+}
+.fi-composition dl div:last-child {
+  border-top: 1px solid var(--rule);
+  padding-top: 3cqh;
+}
+.fi-composition dd {
+  font-size: clamp(19px, min(5.6cqw, 8.8cqh), 46px);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  margin-top: 0.1em;
+}
+.fi-composition dl div:last-child dd {
+  color: var(--ink);
+}
+.fi-results figcaption strong {
+  font-size: 1.17em;
+}
+.fi-results figcaption span {
+  color: var(--amber);
+  font-size: 0.9em;
+}
+.fi-results > div {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3.5cqw;
+  padding-block: 5cqh;
+}
+.fi-results button {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+  text-align: left;
+  color: var(--ink);
+  --metal: #85c8ff;
+}
+.fi-results button:nth-child(2) {
+  --metal: #7edfc3;
+}
+.fi-results button:last-child {
+  --metal: var(--amber);
+}
+.fi-title strong {
+  font-weight: 520;
+  font-size: 1.1em;
+  letter-spacing: -0.02em;
+}
+.fi-title > span {
+  display: block;
+  color: var(--ink-2);
+  font-size: 0.84em;
+  margin-top: 0.3em;
+}
+.fi-results .fund-ring {
+  color: var(--metal);
+  padding-block: 2cqh;
+  transition: transform 0.3s;
+}
+.fi-results button:is(:hover, :focus-visible) .fund-ring {
+  transform: translateY(-4px);
+}
+.fi-pairs {
+  font-size: 0.85em;
+}
+.fi-pairs > span {
+  border-top: 1px solid var(--rule);
+  padding-block: 0.45em;
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-2);
+}
+.fi-pairs b {
+  font-weight: 550;
+  color: var(--ink);
+}
+.fi-pairs > span:last-child b {
+  color: var(--metal);
+}
+.fi-results p {
+  font-size: 0.87em;
+  line-height: 1.4;
+}
+@container (width < 480px) {
+  .fi-tabs button {
+    padding: 0.38em 0.6em;
+  }
+  .fi-composition {
+    grid-template-columns: minmax(0, 1fr) 37%;
+    gap: 3%;
+  }
+  .fi-composition dt {
+    gap: 0.35em;
+  }
+  .fi-results > div {
+    grid-template-columns: 1fr;
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 1cqh;
+    padding-block: 1.8cqh;
+  }
+  .fi-results button {
+    grid-template-columns: 27% minmax(0, 1fr) 35%;
+    grid-template-rows: 100%;
+    align-items: center;
+    gap: 3%;
+  }
+  .fi-results .fund-ring {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 0;
+  }
+  .fi-title {
+    grid-column: 2;
+  }
+  .fi-pairs {
+    font-size: 0.92em;
+  }
+}
+@container (aspect-ratio < 5/4) and (height >= 260px) {
+  .fi-composition {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 1.5cqh;
+    padding-top: 1cqh;
+  }
+  .fi-composition dl {
+    display: flex;
+    justify-content: space-between;
+    gap: 1cqw;
+    font-size: clamp(10.5px, 3.45cqw, 14px);
+  }
+  .fi-composition dl div:last-child {
+    padding-top: 0;
+    border: 0;
+  }
+  .fi-composition dd {
+    font-size: clamp(18px, 5.9cqw, 32px);
+  }
+}
+@container (width < 335px) {
+  .fi-panel {
+    font-size: 11px;
+  }
+  .fi-income figcaption strong span {
+    display: none;
+  }
+  .fi-tabs button {
+    padding: 0.35em 0.5em;
+  }
+  .fi-results .fi-title strong {
+    font-size: 1em;
+  }
+  .fi-composition dl {
+    font-size: 10.5px;
+    gap: 4cqh;
+  }
+}
+@container (height < 275px) {
+  .fi-panel figcaption {
+    padding-bottom: 1cqh;
+  }
+  .fi-composition dl {
+    gap: 3.5cqh;
+  }
+  .fi-composition dl div:last-child {
+    padding-top: 1.5cqh;
+  }
+  .fi-results > div {
+    padding-block: 1cqh;
+  }
+  .fi-results p {
+    line-height: 1.25;
+  }
+}
+
+@container (width < 355px) and (height < 260px) {
+  .fi-income .fund-ring text + text {
+    display: none;
+  }
+  .fi-income .fund-ring text:first-child {
+    transform: translateY(12px);
+  }
+  .fi-results p {
+    font-size: 9.5px;
+  }
+}

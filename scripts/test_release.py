@@ -94,6 +94,17 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(data['fund']['2023']['monthly_sum'],3999)
         self.assertEqual(data['fund']['2023']['transfers'],4000)
 
+    def test_monthly_chart_matches_download_and_annual_checks(self):
+        data = json.loads((ROOT / 'src/shared/data/finance.json').read_text())
+        published = {(int(r['year']), int(r['month'])): float(r['transfer_billion_kzt'])
+                     for r in rows('monthly')}
+        self.assertEqual([row['year'] for row in data['monthly']], list(range(2020, 2026)))
+        for row in data['monthly']:
+            year, values = row['year'], row['values']
+            self.assertEqual(values, [published[year, m] for m in range(1, 13)])
+            if str(year) in data['fund']:
+                self.assertAlmostEqual(sum(values), data['fund'][str(year)]['monthly_sum'])
+
     def test_wgi_comparisons_in_story(self):
         ranges = {(r['indicator'], int(r['year'])): (float(r['lower']),float(r['upper']))
                   for r in rows('wgi') if r['geo']=='KAZ'}
