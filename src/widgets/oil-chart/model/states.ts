@@ -1,19 +1,7 @@
 import type { PeriodId } from '@/entities/resource-curse'
 
 export type OilChartState =
-  | 'blank'
-  | 'brent'
-  | 'kzt'
-  | 'pair'
-  | 'figures'
-  | 'events'
-  | 'scatter'
-  | 'p1'
-  | 'p2'
-  | 'changes-p1'
-  | 'changes-p2'
-
-type Callout = { series: 'brent' | 'kzt'; year: number; below?: boolean }
+  'blank' | 'brent' | 'kzt' | 'pair' | 'scatter' | 'p1' | 'p2' | 'changes-p1' | 'changes-p2'
 
 export type StateSpec = {
   /** Years along x; or Brent along x with each year a point (levels); or both as yearly changes. */
@@ -22,10 +10,7 @@ export type StateSpec = {
   panels: 'brent' | 'both'
   brent: boolean
   kzt: boolean
-  dim?: boolean
-  markers?: boolean
   emph?: PeriodId
-  callouts?: Callout[]
 }
 
 const both = { panels: 'both', brent: true, kzt: true } as const
@@ -33,27 +18,9 @@ const points = { panels: 'both', brent: false, kzt: true } as const
 
 export const STATES: Record<OilChartState, StateSpec> = {
   blank: { mode: 'time', panels: 'brent', brent: false, kzt: false },
-  brent: {
-    mode: 'time',
-    panels: 'brent',
-    brent: true,
-    kzt: false,
-    callouts: [
-      { series: 'brent', year: 2014 },
-      { series: 'brent', year: 2016, below: true },
-    ],
-  },
-  kzt: {
-    mode: 'time',
-    ...both,
-    callouts: [
-      { series: 'kzt', year: 2013, below: true },
-      { series: 'kzt', year: 2016 },
-    ],
-  },
+  brent: { mode: 'time', panels: 'brent', brent: true, kzt: false },
+  kzt: { mode: 'time', ...both },
   pair: { mode: 'time', ...both },
-  figures: { mode: 'time', ...both, dim: true },
-  events: { mode: 'time', ...both, markers: true },
   scatter: { mode: 'levels', ...points },
   p1: { mode: 'levels', ...points, emph: 'p1' },
   p2: { mode: 'levels', ...points, emph: 'p2' },
@@ -66,8 +33,6 @@ export const DESCRIBE: Record<OilChartState, string> = {
   brent: 'Цена нефти Brent по годам, 2006–2025',
   kzt: 'Цена нефти и курс тенге по годам: две панели с общей шкалой лет',
   pair: 'Цена нефти и курс тенге по годам: две панели с общей шкалой лет',
-  figures: 'Цена нефти и курс тенге по годам',
-  events: 'Цена нефти и курс тенге по годам, отмечены события 2016, 2022 и 2025 годов',
   scatter:
     'Точечная диаграмма: каждый год — точка, по горизонтали цена нефти, по вертикали курс тенге',
   p1: 'Точечная диаграмма цены нефти и курса тенге, выделены 2006–2016 годы',

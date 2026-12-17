@@ -1,3 +1,5 @@
 export { brentPosition } from './model/geometry'
+export { SHOCK_KEYS, SHOCK_POINTS, type ShockKey, type ShockPoint } from './model/shock'
 export { type OilChartState } from './model/states'
-export { OilChart, type ChartMarker } from './ui/oil-chart'
+export { OilChart } from './ui/oil-chart'
+export { OilLens } from './ui/oil-lens'

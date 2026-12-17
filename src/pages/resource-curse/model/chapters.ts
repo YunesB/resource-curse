@@ -27,7 +27,7 @@ import type { CoverageState } from '@/widgets/data-coverage'
 import type { GovernanceState } from '@/widgets/governance-slopes'
 import type { BoardState } from '@/widgets/indicator-board'
 import { SHIFT_ROWS, type ShiftState } from '@/widgets/link-shift'
-import type { ChartMarker, OilChartState } from '@/widgets/oil-chart'
+import type { OilChartState } from '@/widgets/oil-chart'
 
 export type ChapterId = 'problem' | 'theory' | 'indicators' | 'read' | 'questions' | 'open'
 
@@ -74,10 +74,15 @@ type StepBase = {
   works?: string[]
   data?: DataRef[]
   /** Extra block under the text. */
-  extra?: 'figures' | 'events' | 'downloads'
+  extra?: 'downloads'
 }
 
-export type OilStep = StepBase & { chapter: 'problem'; state: OilChartState }
+export type OilStep = StepBase & {
+  chapter: 'problem'
+  state: 'brent' | 'kzt' | 'shock' | 'figures' | 'events'
+  period: string
+  label: string
+}
 export type TheoryStep = StepBase & { chapter: 'theory'; state: ChannelsState }
 export type BoardStep = StepBase & {
   chapter: 'indicators'
@@ -161,12 +166,6 @@ export const FIGURES = [
 ]
 
 export const TIMELINE = EVENTS
-export const MARKERS: ChartMarker[] = [
-  { year: 2016, label: 'Кашаган' },
-  { year: 2022, label: 'Протесты' },
-  { year: 2025, label: 'Добыча', row: 1 },
-]
-
 const cards = CARD_INDICATORS
 const counted = cards.filter((i) => countable(i.id))
 const arrows = cards.filter((i) => i.signSupport === 'indirect')
@@ -199,36 +198,52 @@ export const STEPS: Step[] = [
     id: 'brent',
     chapter: 'problem',
     state: 'brent',
-    title: 'Баррель потерял больше половины цены',
-    text: `В 2014 году баррель Brent в среднем стоил ${fmt(oilPoint(2014).brent, 1)} доллара, в 2016-м — ${fmt(oilPoint(2016).brent, 1)}. За это время стоимость казахстанского экспорта товаров и услуг в долларах ${growth('exp', 2014, 2016, true)}. При этом реальный ВВП к концу периода был выше, чем в 2014-м.`,
-    data: [brent, trade, current, real],
+    period: '2014 — 2016',
+    label: 'Нефть',
+    title: `От $${fmt(oilPoint(2014).brent)} до $${fmt(oilPoint(2016).brent)} за два года`,
+    text: `Средняя цена барреля Brent упала больше чем вдвое. За те же два года стоимость казахстанского экспорта товаров и услуг в текущих долларах ${growth('exp', 2014, 2016, true)}.`,
+    data: [brent, trade],
   },
   {
     id: 'kzt',
     chapter: 'problem',
     state: 'kzt',
-    title: 'Сколько стоил доллар',
-    text: `С 2013 по 2016 год средний курс вырос с ${fmt(k13)} до ${fmt(k16)} тенге за доллар. 20 августа 2015 года Казахстан перешёл к плавающему курсу. В четвёртом квартале цены выросли на 10,4%. По этой цифре нельзя определить, какая часть подорожания вызвана изменением курса.`,
+    period: '2013 — 2016',
+    label: 'Тенге',
+    title: `Доллар подорожал в ${fmt(k16 / k13, 2)} раза`,
+    text: `Средний курс вырос с ${fmt(k13)} до ${fmt(k16)} тенге за доллар. 20 августа 2015 года Казахстан перешёл к плавающему курсу. В четвёртом квартале цены выросли на 10,4%. По этому графику нельзя оценить вклад курса в рост цен.`,
     works: ['nbk_float2015', 'nbk2015q4'],
     data: [brent, kzt],
+  },
+  {
+    id: 'shock',
+    chapter: 'problem',
+    state: 'shock',
+    period: '2014 — 2016',
+    label: 'ВВП и экспорт',
+    title: 'ВВП упал или вырос?',
+    text: `В текущих долларах ВВП ${growth('gdp', 2014, 2016)}, а в постоянных ценах ${growth('realgdp', 2014, 2016)}. На сумму в долларах влияют цены и курс тенге. Реальный ВВП показывает, как изменился объём производства.`,
+    data: [brent, trade, current, real],
   },
   {
     id: 'figures',
     chapter: 'problem',
     state: 'figures',
-    title: 'Какая часть экономики связана с нефтью?',
-    text: 'Всемирный банк объединяет в экспорте топлива нефть, газ и другие виды топлива. По данным Бюро национальной статистики, на сырую нефть и сырые нефтепродукты из битуминозных минералов в 2025 году пришлось 50,5% товарного экспорта.',
+    period: '2025',
+    label: 'Структура',
+    title: 'Половина товарного экспорта',
+    text: 'Сырая нефть и сырые нефтепродукты из битуминозных минералов дали 50,5% товарного экспорта. У Всемирного банка доля топлива выше, потому что в неё входят также газ и другие виды топлива.',
     works: ['wdi_fuel', 'stat_oil2025', 'vap2025', 'fund2024', 'fund2025'],
-    data: [wdi('fuel', 'топливо'), wdi('manuf', 'обработка'), kzt],
-    extra: 'figures',
+    data: [wdi('fuel', 'топливо'), wdi('manuf', 'обработка')],
   },
   {
     id: 'events',
     chapter: 'problem',
     state: 'events',
-    title: 'Что происходило дальше',
-    text: 'Для сравнения выбрали 2016 год, когда среднегодовая цена Brent достигла локального минимума. Это условная граница. В расчёты входят данные до конца 2025 года, изменения налогов с января 2026-го приведены для контекста.',
-    extra: 'events',
+    period: '2016 — 2026',
+    label: 'События',
+    title: 'Что было дальше?',
+    text: 'В 2016 году средняя цена Brent достигла локального минимума. Дальше мы сравним связь нефти с экономикой до и после этой условной границы. В расчётах учтены данные по 2025 год включительно. Налоговые изменения 2026 года приведены для контекста.',
     works: ['tax_vat2026', 'tax_pit2026'],
   },
   {

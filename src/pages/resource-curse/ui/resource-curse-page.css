@@ -98,64 +98,6 @@
   max-height: 86vh;
 }
 
-.rc-figs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin: 22px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.rc-fig {
-  padding: 14px;
-  border-radius: 10px;
-  background: var(--raised);
-}
-
-.rc-fig b {
-  display: block;
-  font-family: var(--font-display);
-  font-size: 1.875rem;
-  font-weight: 760;
-  font-variant-numeric: tabular-nums;
-}
-
-.rc-fig span {
-  display: block;
-  margin-top: 4px;
-  font-size: 0.8125rem;
-  line-height: 1.4;
-}
-
-.rc-fig small {
-  display: block;
-  margin-top: 8px;
-  font-size: 0.71875rem;
-  color: var(--ink-2);
-}
-
-.rc-timeline {
-  display: grid;
-  gap: 10px;
-  margin: 22px 0 0;
-  padding: 0 0 0 16px;
-  list-style: none;
-  border-left: 2px solid var(--rule);
-}
-
-.rc-timeline li {
-  font-size: 0.875rem;
-  line-height: 1.45;
-}
-
-.rc-timeline .when {
-  display: block;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--ink-2);
-}
-
 .rc-downloads {
   display: grid;
   gap: 12px;

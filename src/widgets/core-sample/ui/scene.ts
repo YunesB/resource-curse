@@ -138,10 +138,7 @@ export function mountScene(root: HTMLElement) {
     if (done && frame.hasAttribute('data-done')) return
     frame.toggleAttribute('data-done', done)
     frame.inert = done
-    if (done) {
-      chart.style.translate = ''
-      return
-    }
+    if (done) return
 
     const w = frame.clientWidth,
       h = frame.clientHeight
@@ -160,18 +157,15 @@ export function mountScene(root: HTMLElement) {
     pitch = mix(0.33, 0.235, focus)
     const dpr = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(3900000 / (w * h)))
 
-    // Lift the real chart into its final sticky position during the cross-fade.
-    // Its own D3 scales also supply destinations for the moving samples.
-    if (p >= 0.54) {
+    // The chart is already pinned beneath the cover during the cross-fade.
+    if (p >= 0.54 && !targets.length) {
       const rect = chart.getBoundingClientRect()
-      const offset = (chart.parentElement!.getBoundingClientRect().height - rect.height) / 2
-      if (!targets.length)
-        targets = OIL_POINTS.map(({ year, brent }) => {
-          const point = brentPosition(rect.width, rect.height, year, brent)
-          return { x: rect.x + point.x, y: offset + point.y }
-        })
-      chart.style.translate = `0 ${-Math.max(0, run - scroll)}px`
-    } else chart.style.translate = ''
+      const offset = chart.offsetTop
+      targets = OIL_POINTS.map(({ year, brent }) => {
+        const point = brentPosition(rect.width, rect.height, year, brent)
+        return { x: rect.x + point.x, y: offset + point.y }
+      })
+    }
 
     frame.style.pointerEvents = fade === 1 ? 'none' : ''
     sky.style.opacity = String(1 - fade)
@@ -332,7 +326,7 @@ export function mountScene(root: HTMLElement) {
   }
   // A keyboard user can tab straight from the introduction to a chapter link.
   // Make that focused link visible even when the sticky cover would obscure it.
-  const story = chart.closest('.rc-story')
+  const story = chart.closest('#problem')
   function revealStory() {
     if (!frame.inert && root.offsetHeight > frame.offsetHeight)
       story?.scrollIntoView({ behavior: 'instant' })
@@ -372,6 +366,5 @@ export function mountScene(root: HTMLElement) {
     observer.disconnect()
     cancelAnimationFrame(raf)
     window.clearTimeout(refinement)
-    chart.style.translate = ''
   }
 }

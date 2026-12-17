@@ -11,7 +11,6 @@
   height: 100%;
   overflow: visible;
   font-family: var(--font-sans);
-  transition: opacity 0.6s ease;
 }
 
 .oc-svg g,
@@ -24,10 +23,6 @@
     d 0.9s var(--ease),
     r 0.6s ease,
     fill 0.4s ease;
-}
-
-.oil-chart.is-dim .oc-svg {
-  opacity: 0.16;
 }
 
 .oc-tick {
@@ -57,51 +52,6 @@
 
 .oc-brent {
   stroke: var(--oil);
-}
-
-/* Keep the path, its fill and the incoming core layers together during a resize. */
-.oc-svg.is-explorable g,
-.oc-svg.is-explorable path {
-  transition: none;
-}
-
-.oc-years .oc-year {
-  stroke: var(--page);
-  stroke-width: 1.5;
-  fill: var(--oil);
-  transition: r 0.12s ease-out;
-}
-
-.oc-halo {
-  fill: var(--oil);
-  fill-opacity: 0.16;
-}
-
-.oc-guide {
-  stroke: var(--oil);
-  stroke-opacity: 0.7;
-  stroke-dasharray: 2 3;
-}
-
-.oc-year-track {
-  cursor: crosshair;
-  touch-action: pan-y pinch-zoom;
-}
-
-.oc-year-tip rect {
-  fill: var(--ink);
-}
-
-.oc-year-tip text {
-  fill: var(--page);
-  font-size: 13px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.is-explorable:has(.oc-year-tip) .oc-callout .lbl {
-  opacity: 0;
-  transition-duration: 0.12s;
 }
 
 .oc-kzt {
@@ -165,45 +115,6 @@
   stroke: var(--axis);
   stroke-width: 1;
   shape-rendering: crispEdges;
-}
-
-.oc-marker {
-  stroke: var(--ink-2);
-  stroke-width: 1;
-  stroke-dasharray: 2 4;
-}
-
-.oc-marker-label {
-  font-size: 12px;
-  font-weight: 600;
-  fill: var(--ink);
-}
-
-.oc-callout {
-  animation: oc-in 0.5s 0.45s both;
-}
-
-.oc-callout .pin {
-  stroke: var(--page);
-  stroke-width: 2;
-}
-
-.oc-callout.is-brent .pin {
-  fill: var(--oil);
-}
-
-.oc-callout.is-kzt .pin {
-  fill: var(--tenge);
-}
-
-.oc-callout .lbl {
-  font-size: 13px;
-  font-weight: 650;
-  fill: var(--ink);
-  paint-order: stroke;
-  stroke: var(--page);
-  stroke-width: 4px;
-  stroke-linejoin: round;
 }
 
 @keyframes oc-in {
@@ -366,9 +277,7 @@
   font-size: 10.5px;
 }
 
-.is-short .oc-title,
-.is-short .oc-marker-label,
-.is-short .oc-callout .lbl {
+.is-short .oc-title {
   font-size: 11px;
 }
 
@@ -381,7 +290,6 @@
     transition: none !important;
   }
 
-  .oc-callout,
   .oc-readout,
   .oc-dot-label {
     animation: none;

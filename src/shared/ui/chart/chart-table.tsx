@@ -12,9 +12,9 @@ export type ChartTableData = Omit<TableView, 'columns'> & {
  * The data behind a chart, folded under it: every value stays readable
  * without the picture, and the CSV is one click away.
  */
-export function ChartTable({ table }: { table: ChartTableData }) {
+export function ChartTable({ table, expanded }: { table: ChartTableData; expanded?: boolean }) {
   return (
-    <details className="chart-table">
+    <details className="chart-table" open={expanded}>
       <summary>Таблица: {table.caption}</summary>
       <div className="chart-table-scroll" tabIndex={0} role="region" aria-label={table.caption}>
         <table className="data-table">

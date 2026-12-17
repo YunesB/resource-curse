@@ -19,10 +19,11 @@ import {
   type Link,
 } from '@/entities/resource-curse'
 import finance from '@/shared/data/finance.json'
-import { formatLogChange, formatNumber, formatSigned } from '@/shared/lib/format'
+import { formatChange, formatLogChange, formatNumber, formatSigned } from '@/shared/lib/format'
 import type { ChartTableData } from '@/shared/ui/chart'
 import { COVERAGE_ROWS } from '@/widgets/data-coverage'
 import { SHIFT_ROWS } from '@/widgets/link-shift'
+import { SHOCK_KEYS, SHOCK_POINTS, type ShockKey } from '@/widgets/oil-chart'
 
 /* The data behind each graphic of the story, as a table under it. */
 
@@ -58,8 +59,30 @@ export const OIL_TABLE: ChartTableData = {
     { label: 'Brent, $ за баррель', numeric: true },
     { label: 'Тенге за доллар', numeric: true },
   ],
-  rows: OIL_POINTS.map((p) => [p.year, formatNumber(p.brent, 1), formatNumber(p.kzt, 1)]),
+  rows: OIL_POINTS.map((p) => [p.year, formatNumber(p.brent, 2), formatNumber(p.kzt, 2)]),
   files: [BRENT, SERIES, FINANCE],
+}
+
+const SHOCK_LABEL: Record<ShockKey, string> = {
+  brent: 'Цена Brent',
+  exp: 'Экспорт товаров и услуг, текущие $',
+  gdp: 'ВВП, текущие $',
+  realgdp: 'Реальный ВВП',
+}
+
+export const SHOCK_TABLE: ChartTableData = {
+  caption: 'Индексы за 2014–2016 годы (2014 = 100)',
+  columns: [
+    { label: 'Показатель', wrap: true },
+    ...SHOCK_POINTS.map(({ year }) => ({ label: String(year), numeric: true })),
+    { label: 'За два года', numeric: true },
+  ],
+  rows: SHOCK_KEYS.map((key) => [
+    SHOCK_LABEL[key],
+    ...SHOCK_POINTS.map((p) => formatNumber(p[key], 1)),
+    formatChange(SHOCK_POINTS.at(-1)![key] / 100 - 1),
+  ]),
+  files: [BRENT, SERIES],
 }
 
 export const BOARD_TABLE: ChartTableData = {

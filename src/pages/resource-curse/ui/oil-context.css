@@ -1,0 +1,310 @@
+.oilctx {
+  container-type: size;
+  width: 100%;
+  height: 100%;
+  color: #f6f3eb;
+  font-variant-numeric: tabular-nums;
+  --oilctx-sub: #b2babc;
+  --oilctx-gold: #f2b967;
+  --oilctx-rule: #ffffff29;
+}
+
+.oilctx-shares,
+.oilctx-dates {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--oilctx-rule) transparent;
+  gap: clamp(5px, 3cqh, 24px);
+  padding: 1cqh 4px;
+}
+
+.oilctx-shares figcaption,
+.oilctx-share > div:not(.oilctx-track) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1ch;
+}
+
+.oilctx-shares figcaption,
+.oilctx-ref,
+.oilctx-when,
+.oilctx-context {
+  font-size: clamp(12px, 2.25cqi, 15px);
+  color: var(--oilctx-sub);
+  line-height: 1.3;
+}
+
+.oilctx-share {
+  font-size: clamp(13px, min(3.3cqi, 5cqh), 23px);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.oilctx-share strong {
+  font-size: clamp(24px, min(7.8cqi, 10.5cqh), 56px);
+  font-weight: 620;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.oilctx-track {
+  position: relative;
+  margin: clamp(7px, 2.15cqh, 14px) 0;
+  height: clamp(5px, 2.1cqh, 10px);
+  background: #ffffff1f;
+}
+
+.oilctx-track i {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background:
+    linear-gradient(90deg, transparent, currentColor),
+    color-mix(in srgb, currentColor 60%, transparent);
+  border-right: 2px solid #fff9;
+}
+
+.oilctx-track::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to right,
+    transparent 0 calc(10% - 1px),
+    #10141766 calc(10% - 1px) 10%
+  );
+}
+
+.oilctx-track b,
+.oilctx-ref > span:first-child::before {
+  display: inline-block;
+  width: 0.53em;
+  height: 0.53em;
+  rotate: 45deg;
+  background: #fff9ed;
+}
+
+.oilctx-track b {
+  position: absolute;
+  top: 50%;
+  translate: -50% -50%;
+  outline: 2px solid #101417;
+  z-index: 1;
+}
+
+.oilctx-ref > span:first-child::before {
+  content: '';
+  margin: 0 0.7em 0.1em 0.1em;
+}
+
+.oilctx-ref > span:first-child {
+  color: #e5e3dd;
+}
+
+.oilctx-dates [role='tablist'] {
+  display: flex;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--dark);
+}
+
+.oilctx-dates button {
+  flex: 1;
+  min-height: 44px;
+  position: relative;
+  padding: 0 0 clamp(22px, 6.75cqh, 36px);
+  font-weight: 570;
+  font-size: clamp(17px, min(5.6cqi, 9.5cqh), 35px);
+  color: var(--oilctx-sub);
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+/* These are year selectors, spaced categorically. A dashed end marks the year outside the analysis. */
+.oilctx-dates button::before,
+.oilctx-dates button::after {
+  content: '';
+  position: absolute;
+  bottom: 8px;
+}
+
+.oilctx-dates button:not(:last-child)::before {
+  left: 50%;
+  width: 100%;
+  border-top: 1px solid #677279;
+}
+.oilctx-dates button:nth-last-child(2)::before {
+  border-top-style: dashed;
+}
+
+.oilctx-dates button::after {
+  left: 50%;
+  translate: -50% 50%;
+  width: 9px;
+  height: 9px;
+  border: 2px solid currentColor;
+  background: #101417;
+  border-radius: 50%;
+}
+
+.oilctx-dates button[aria-selected='true'],
+.oilctx-dates button:hover {
+  color: var(--oilctx-gold);
+}
+
+.oilctx-dates button[aria-selected='true']::after {
+  background: currentColor;
+  box-shadow:
+    0 0 0 5px #f2b96726,
+    0 0 15px #f2b96777;
+}
+
+.oilctx-dates :focus-visible {
+  outline: 2px solid var(--oilctx-gold);
+  outline-offset: 1px;
+}
+
+.oilctx-dates [role='tabpanel']:not([hidden]) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.5cqh;
+}
+
+.oilctx-dates ul {
+  margin-block: auto;
+  padding: 0;
+  list-style: none;
+}
+
+.oilctx-dates li + li {
+  border-top: 1px solid var(--oilctx-rule);
+}
+
+.oilctx-dates a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1ch;
+  padding: 2.1cqh 0;
+  font-size: clamp(13px, min(3.15cqi, 4.5cqh), 21px);
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.oilctx-dates li:only-child a {
+  font-size: clamp(20px, min(5cqi, 8.5cqh), 35px);
+  line-height: 1.25;
+}
+
+.oilctx-dates a svg {
+  flex: none;
+  color: var(--oilctx-gold);
+}
+
+.oilctx-dates a:hover {
+  color: #ffd49c;
+}
+
+.oilctx-when {
+  display: block;
+  margin-bottom: 0.4em;
+  color: var(--oilctx-gold);
+}
+
+.oilctx-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 1.5em;
+  border-top: 1px solid var(--oilctx-rule);
+  padding-top: clamp(6px, 3cqh, 15px);
+}
+
+.oilctx-context b {
+  color: var(--oilctx-gold);
+  font-weight: 600;
+}
+.oilctx-context span:last-child b {
+  color: #82c1ff;
+}
+
+@container (width < 460px) or (height < 390px) {
+  .oilctx-dates li:not(:only-child) .oilctx-when {
+    display: inline;
+    margin-right: 0.4em;
+    font-size: inherit;
+  }
+  .oilctx-dates li:not(:only-child) a {
+    padding-block: 1.7cqh;
+    line-height: 1.27;
+  }
+  .oilctx-context {
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .oilctx-ref span:last-child {
+    display: none;
+  }
+}
+
+@container (height < 280px) {
+  .oilctx-shares,
+  .oilctx-dates {
+    gap: 5px;
+  }
+  .oilctx-shares {
+    gap: 3px;
+  }
+  .oilctx-share {
+    font-size: 12px;
+    line-height: 1.1;
+  }
+  .oilctx-share strong {
+    font-size: 21px;
+  }
+  .oilctx-track {
+    margin: 3px 0;
+    height: 4px;
+  }
+  .oilctx-ref {
+    font-size: 11px;
+  }
+  .oilctx-dates li:not(:only-child) a {
+    padding-block: 3px;
+    font-size: 12px;
+  }
+  .oilctx-context {
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .oilctx-track i {
+    animation: oilctx-grow 620ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .oilctx-dates button {
+    transition: color 0.2s;
+  }
+  .oilctx-dates [role='tabpanel'] {
+    animation: oilctx-enter 250ms ease-out;
+  }
+}
+
+@keyframes oilctx-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes oilctx-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}

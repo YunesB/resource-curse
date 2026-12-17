@@ -1,14 +1,5 @@
-import { leastIndex } from 'd3-array'
-import { area, line } from 'd3-shape'
-import {
-  type CSSProperties,
-  type KeyboardEvent,
-  type PointerEvent,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react'
+import { line } from 'd3-shape'
+import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react'
 import {
   KZT_LINKS,
   OIL_POINTS,
@@ -25,17 +16,6 @@ import { useSize } from '@/shared/lib/use-size'
 import { geometry, PANEL_GAP, READOUT_W, toLog } from '../model/geometry'
 import { DESCRIBE, STATES, type OilChartState } from '../model/states'
 import './oil-chart.css'
-
-/** An event line; `row` 1 lifts the label above a neighbour's. */
-export type ChartMarker = { year: number; label: string; row?: 0 | 1 }
-
-type OilChartProps = {
-  state: OilChartState
-  /** The introductory core already traces this line as its layers turn into years. */
-  fromCore?: boolean
-  /** Events drawn as vertical lines in the `events` state. */
-  markers?: ChartMarker[]
-}
 
 const LABELLED: Record<'levels' | 'changes', Set<number>> = {
   levels: new Set([2006, 2008, 2014, 2016, 2020, 2022, 2025]),
@@ -71,7 +51,7 @@ function trajectory(x: (point: OilPoint) => number, y: (point: OilPoint) => numb
  * yearly changes. One chart, many states: the marks move between them, so the
  * reader sees where each point comes from.
  */
-export function OilChart({ state, markers = [], fromCore = false }: OilChartProps) {
+export function OilChart({ state }: { state: OilChartState }) {
   const [ref, { width: W, height: H }] = useSize<HTMLDivElement>()
   const [hover, setHover] = useState<OilPoint | null>(null)
   const brentRef = useRef<SVGPathElement>(null)
@@ -83,12 +63,11 @@ export function OilChart({ state, markers = [], fromCore = false }: OilChartProp
   const time = mode === 'time'
   const showBrent = time && spec.brent
   const showKzt = !time || spec.kzt
-  const exploreBrent = fromCore && state === 'brent' && OIL_POINTS.length > 0
 
   // the Brent line draws itself the first time it appears
   useLayoutEffect(() => {
     const path = brentRef.current
-    if (fromCore || !showBrent || drawn.current || !path || !ready) return
+    if (!showBrent || drawn.current || !path || !ready) return
     drawn.current = true
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const length = path.getTotalLength()
@@ -107,7 +86,7 @@ export function OilChart({ state, markers = [], fromCore = false }: OilChartProp
       },
       { once: true },
     )
-  }, [fromCore, showBrent, ready])
+  }, [showBrent, ready])
 
   if (!g) return <div ref={ref} className="oil-chart" />
 
@@ -184,17 +163,8 @@ export function OilChart({ state, markers = [], fromCore = false }: OilChartProp
   const hoverPos = hover ? place(hover) : null
 
   return (
-    <div
-      ref={ref}
-      className={`oil-chart${spec.dim ? ' is-dim' : ''}${g.short ? ' is-short' : ''}`}
-      data-state={state}
-    >
-      <svg
-        className={exploreBrent ? 'oc-svg is-explorable' : 'oc-svg'}
-        viewBox={`0 0 ${W} ${H}`}
-        role={exploreBrent ? 'group' : 'img'}
-        aria-label={DESCRIBE[state]}
-      >
+    <div ref={ref} className={`oil-chart${g.short ? ' is-short' : ''}`} data-state={state}>
+      <svg className="oc-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={DESCRIBE[state]}>
         {yTicks([0, 40, 80, 120], yBrent, (v) => `$${v}`, showBrent)}
         {yTicks([200, 300, 400, 500], yKzt, (v) => formatNumber(v), showKzt && mode !== 'changes')}
         {yTicks(
@@ -236,28 +206,12 @@ export function OilChart({ state, markers = [], fromCore = false }: OilChartProp
           {mode === 'changes' ? 'Изменение цены Brent за год →' : 'Brent, $ за баррель →'}
         </text>
 
-        <g style={{ opacity: spec.markers ? 1 : 0 }} aria-hidden>
-          {markers.map((m) => (
-            <g key={m.year} style={move(xTime(m.year), 0)}>
-              <line className="oc-marker" y1={g.y0 - 6} y2={g.y1} />
-              <text
-                className="oc-marker-label"
-                y={g.y0 - 12 - (m.row ?? 0) * 14}
-                textAnchor={m.year >= 2024 ? 'end' : 'middle'}
-              >
-                {m.label}
-              </text>
-            </g>
-          ))}
-        </g>
-
         <path
           className="oc-traj"
           d={trajD}
           style={pathStyle(trajD, mode === 'levels' ? (link ? 0.25 : 0.6) : 0)}
         />
         <path className="oc-trend" d={trendD} style={{ opacity: link?.r != null ? 1 : 0 }} />
-        {exploreBrent && <BrentWash g={g} />}
         <path
           ref={brentRef}
           className="oc-line oc-brent"
@@ -303,38 +257,6 @@ export function OilChart({ state, markers = [], fromCore = false }: OilChartProp
             </g>
           )
         })}
-
-        <g key={state} aria-hidden>
-          {spec.callouts?.map((c) => {
-            const p = OIL_POINTS.find((point) => point.year === c.year)
-            if (!p) return null
-            const y = c.series === 'brent' ? yBrent(p.brent) : yKzt(p.kzt)
-            // The high plateau just before 2014 needs the space above it on a narrow chart.
-            const beside = exploreBrent && !c.below
-            const text =
-              c.series === 'brent'
-                ? `${c.year}: $${formatNumber(p.brent)}`
-                : `${c.year}: ${formatNumber(p.kzt)} ₸`
-            return (
-              <g
-                key={`${c.series}${c.year}`}
-                className={`oc-callout is-${c.series}`}
-                style={move(xTime(c.year), y)}
-              >
-                {!exploreBrent && <circle className="pin" r={4.5} />}
-                <text
-                  className="lbl"
-                  x={beside ? 8 : 0}
-                  y={c.below ? 26 : -14}
-                  textAnchor={beside ? 'start' : 'middle'}
-                >
-                  {text}
-                </text>
-              </g>
-            )
-          })}
-        </g>
-        {exploreBrent && <BrentYears g={g} />}
       </svg>
 
       {!time && (
@@ -370,118 +292,6 @@ export function OilChart({ state, markers = [], fromCore = false }: OilChartProp
         </div>
       )}
     </div>
-  )
-}
-
-type OilPlot = { g: ReturnType<typeof geometry> }
-
-function BrentWash({ g }: OilPlot) {
-  const id = useId()
-  const wash = area<OilPoint>()
-    .x((p) => g.xTime(p.year))
-    .y0(g.yBrent(0))
-    .y1((p) => g.yBrent(p.brent))
-  return (
-    <g aria-hidden>
-      <defs>
-        <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
-          <stop stopColor="var(--oil)" stopOpacity={0.2} />
-          <stop offset="1" stopColor="var(--oil)" stopOpacity={0.01} />
-        </linearGradient>
-      </defs>
-      <path fill={`url(#${id})`} d={runs.map((run) => wash(run)).join('')} />
-    </g>
-  )
-}
-
-/** One tab stop for the entire series. The full plot is a touch target, including on phones. */
-function BrentYears({ g }: OilPlot) {
-  const [active, setActive] = useState<number | null>(null)
-  const index = active ?? 0
-  const point = OIL_POINTS[index]
-  const last = OIL_POINTS.length - 1
-  const x = g.xTime(point.year)
-  const y = g.yBrent(point.brent)
-  const price = formatNumber(point.brent, 2)
-
-  const onPointer = (event: PointerEvent<SVGRectElement>) => {
-    const box = event.currentTarget.getBoundingClientRect()
-    const ratio = (event.clientX - box.left) / box.width
-    const year = g.xTime.invert(g.x0 - 8 + ratio * (g.x1 - g.x0 + 16))
-    setActive(leastIndex(OIL_POINTS, (p) => Math.abs(p.year - year)) ?? null)
-  }
-  const onKeyDown = (event: KeyboardEvent<SVGRectElement>) => {
-    switch (event.key) {
-      case 'ArrowRight':
-      case 'ArrowUp':
-        setActive(Math.min(last, index + 1))
-        break
-      case 'ArrowLeft':
-      case 'ArrowDown':
-        setActive(Math.max(0, index - 1))
-        break
-      case 'Home':
-        setActive(0)
-        break
-      case 'End':
-        setActive(last)
-        break
-      case 'Escape':
-        setActive(null)
-        break
-      default:
-        return
-    }
-    event.preventDefault()
-  }
-
-  return (
-    <g className="oc-years">
-      {active !== null && <line x1={x} x2={x} y1={y} y2={g.y1} className="oc-guide" />}
-      {OIL_POINTS.map((p, i) => {
-        const marked = STATES.brent.callouts?.some((c) => c.year === p.year)
-        return (
-          <g key={p.year} transform={`translate(${g.xTime(p.year)} ${g.yBrent(p.brent)})`}>
-            {(marked || active === i) && <circle className="oc-halo" r={active === i ? 11 : 9} />}
-            <circle className="oc-year" r={active === i ? 6 : marked ? 5 : 3.5} />
-          </g>
-        )
-      })}
-      {active !== null && (
-        <g
-          className="oc-year-tip"
-          transform={`translate(${Math.max(60, Math.min(x, g.x1 - 48))} ${Math.max(16, y - 30)})`}
-        >
-          <rect x={-56} y={-14} width={112} height={28} rx={7} />
-          <text textAnchor="middle" dy="0.34em">
-            {point.year} · ${price}
-          </text>
-        </g>
-      )}
-      <rect
-        className="oc-year-track"
-        x={g.x0 - 8}
-        y={g.y0}
-        width={g.x1 - g.x0 + 16}
-        height={g.y1 - g.y0}
-        fill="transparent"
-        role="slider"
-        tabIndex={0}
-        aria-label="Цена Brent по годам"
-        aria-valuemin={OIL_POINTS[0].year}
-        aria-valuemax={OIL_POINTS[last].year}
-        aria-valuenow={point.year}
-        aria-valuetext={`${point.year} год, ${price} доллара за баррель`}
-        onPointerDown={onPointer}
-        onPointerMove={onPointer}
-        onPointerLeave={(event) => {
-          if (event.pointerType !== 'touch') setActive(null)
-        }}
-        onFocus={() => setActive((i) => i ?? 0)}
-        onBlur={() => setActive(null)}
-        onKeyDown={onKeyDown}
-      />
-    </g>
   )
 }
 

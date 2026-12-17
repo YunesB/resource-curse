@@ -15,11 +15,8 @@ import { StoryProgress } from '@/widgets/story-progress'
 import {
   CHAPTERS,
   DOWNLOADS,
-  FIGURES,
-  MARKERS,
   STEPS,
   STORY,
-  TIMELINE,
   chapterIndex,
   type BoardStep,
   type ChapterId,
@@ -37,10 +34,10 @@ import {
   FISCAL_TABLE,
   GOVERNANCE_TABLE,
   METHOD_TABLE,
-  OIL_TABLE,
   READ_TABLE,
   SHIFT_TABLE,
 } from '../model/tables'
+import { OilChapter } from './oil-chapter'
 import { FiscalChart } from './fiscal-chart'
 import './resource-curse-page.css'
 
@@ -55,7 +52,7 @@ const PRINCIPLES = [
   },
   {
     title: 'Как перепроверить',
-    text: 'В таблицах под графиками видны годы и значения. Исходные ряды, пары для расчёта и проверки устойчивости можно скачать в CSV.',
+    text: 'В первой главе таблицы открываются кнопкой «Данные», в остальных они находятся под графиками. Исходные ряды, пары для расчёта и проверки устойчивости можно скачать в CSV.',
   },
 ]
 
@@ -84,9 +81,7 @@ export function ResourceCursePage() {
   const [active, register] = useActiveStep(STEPS.length)
   const current = active < 0 ? -1 : chapterIndex(STEPS[active].chapter)
 
-  const oilSteps = STEPS.filter((s) => s.chapter === 'problem')
   const theorySteps = STEPS.filter((s) => s.chapter === 'theory')
-  const oilState = (stateOf(oilSteps, active) ?? 'brent') as OilChartState
   const theoryState = stateOf(theorySteps, active) as ChannelsState | null
   const boardSteps = STEPS.filter((s): s is BoardStep => s.chapter === 'indicators')
   const boardState = stateOf(boardSteps, active) as BoardState | null
@@ -131,19 +126,12 @@ export function ResourceCursePage() {
   return (
     <main>
       <CoreSample {...STORY} />
+      <OilChapter active={active} register={register} />
 
       <div className="rc-story">
         <aside className="rc-progress" style={{ gridRow: `1 / span ${SECTIONS}` }}>
           <StoryProgress chapters={CHAPTERS} current={current} />
         </aside>
-
-        <Chapter
-          id="problem"
-          graphic={<OilChart fromCore state={oilState} markers={MARKERS} />}
-          table={OIL_TABLE}
-        >
-          {renderSteps(oilSteps)}
-        </Chapter>
 
         <Chapter id="theory" graphic={<ChannelsDiagram state={theoryState} />} kind="diagram">
           {renderSteps(theorySteps)}
@@ -324,8 +312,8 @@ export function ResourceCursePage() {
   )
 }
 
-/** Chapter 5 has three graphics and chapter 6 has two. */
-const SECTIONS = 9
+/** Chapters 2–6. Chapter 5 has three graphics and chapter 6 has two. */
+const SECTIONS = 8
 
 function Chapter({
   id,
@@ -382,8 +370,6 @@ function StepCard({
       )}
       <h2 className="rc-step-title display">{step.title}</h2>
       <p className="rc-step-text">{step.text}</p>
-      {step.extra === 'figures' && <Figures />}
-      {step.extra === 'events' && <Timeline />}
       {step.extra === 'downloads' && (
         <a className="link mt-4" href="#downloads">
           Скачать данные и расчёты
@@ -391,37 +377,6 @@ function StepCard({
       )}
       <RefsLine works={step.works} data={step.data} />
     </article>
-  )
-}
-
-function Figures() {
-  return (
-    <ul className="rc-figs">
-      {FIGURES.map((f) => (
-        <li key={f.text} className="rc-fig">
-          <b>{f.value}</b>
-          <span>{f.text}</span>
-          <small>
-            {f.sub} · {f.src}
-          </small>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-function Timeline() {
-  return (
-    <ol className="rc-timeline">
-      {TIMELINE.map((e) => (
-        <li key={e.text}>
-          <span className="when">{e.when}</span>
-          <a href={e.url} className="link" target="_blank" rel="noreferrer">
-            {e.text}
-          </a>
-        </li>
-      ))}
-    </ol>
   )
 }
 

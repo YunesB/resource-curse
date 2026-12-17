@@ -21,7 +21,7 @@ export function SiteHeader() {
   )
 }
 
-function Wordmark() {
+export function Wordmark() {
   return (
     <>
       <svg width="25" height="32" viewBox="0 0 25 32" aria-hidden>

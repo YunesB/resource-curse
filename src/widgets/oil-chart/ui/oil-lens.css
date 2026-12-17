@@ -1,0 +1,178 @@
+.oil-lens {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  color: #acb4b6;
+  font-size: 13px;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+  --move: 690ms cubic-bezier(0.21, 0.75, 0.19, 1);
+}
+.oil-lens > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: currentColor;
+}
+.ol-title {
+  font-size: 16px;
+  fill: #f9f5ec;
+  font-weight: 550;
+}
+.ol-date {
+  font-size: 14px;
+  fill: #bdc2c2;
+}
+.ol-grid path {
+  stroke: #ffffff21;
+  fill: none;
+}
+.ol-grid g,
+.ol-shift {
+  transition: transform var(--move);
+}
+.ol-move {
+  transition: d var(--move);
+}
+.ol-node {
+  stroke: #191b1c;
+  stroke-width: 1.4px;
+  fill: currentColor;
+}
+.ol-trace {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ol-glow {
+  opacity: 0.07;
+  stroke-width: 10px;
+}
+.ol-notes {
+  font-size: 14px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: #141719;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.ol-note {
+  fill: #e3e0d8;
+  font-weight: 500;
+  font-size: 13px;
+}
+.ol-price {
+  fill: var(--amber);
+  font-size: 17px;
+}
+.ol-track {
+  cursor: crosshair;
+  touch-action: pan-y pinch-zoom;
+}
+.ocp .ol-track:focus:not(:focus-visible) {
+  outline: none;
+}
+.ol-active {
+  fill: #faf6ee;
+  font-weight: 650;
+}
+.ol-tooltip {
+  font-size: 13px;
+  font-weight: 550;
+  pointer-events: none;
+}
+.ol-zoom {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  position: absolute;
+  top: -5px;
+  right: 0;
+  padding: 8px 10px;
+  color: #d7dbda;
+  border: 1px solid #ffffff35;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.ol-key {
+  font-size: 14px;
+}
+.ol-number {
+  font-size: 17px;
+  font-weight: 600;
+}
+@container (max-width:600px) {
+  .oil-lens > svg,
+  .ol-note {
+    font-size: 12px;
+  }
+  .ol-key {
+    font-size: 13px;
+  }
+  .ol-number {
+    font-size: 15px;
+  }
+  .ol-title,
+  .ol-price {
+    font-size: 14px;
+  }
+  .ol-date,
+  .ol-zoom,
+  .ol-notes {
+    font-size: 12px;
+  }
+}
+@container (max-width:519px) {
+  .ol-key {
+    font-size: 11px;
+  }
+  .ol-number {
+    font-size: 12px;
+  }
+  .ol-trace {
+    stroke-width: 2px;
+  }
+  .ol-glow {
+    stroke-width: 7px;
+  }
+}
+@container (max-width:360px) {
+  .ol-zoom {
+    padding: 8px 5px;
+    gap: 0.3em;
+  }
+  .ol-title {
+    font-size: 13px;
+  }
+  .ol-date {
+    font-size: 11px;
+  }
+  .ol-notes {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ol-arrive,
+  .ol-shock {
+    animation: ol-enter 0.52s 0.14s ease-out backwards;
+  }
+  .ol-draw {
+    stroke-dasharray: 1;
+    animation: ol-line 0.86s 0.12s cubic-bezier(0.19, 0.82, 0.24, 0.99) backwards;
+  }
+}
+@keyframes ol-enter {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ol-line {
+  from {
+    stroke-dashoffset: 1;
+  }
+}

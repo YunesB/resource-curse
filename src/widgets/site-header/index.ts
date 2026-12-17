@@ -1,1 +1,1 @@
-export { SiteHeader } from './ui/site-header'
+export { SiteHeader, Wordmark } from './ui/site-header'
