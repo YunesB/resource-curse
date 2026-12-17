@@ -15,7 +15,6 @@ import {
   oilPoint,
   pairYears,
   rateLink,
-  splitLinks,
   withoutEachYear,
   type DataRef,
   type Link,
@@ -29,7 +28,7 @@ import type { CoverageState } from '@/widgets/data-coverage'
 import type { GovernanceState } from '@/widgets/governance-slopes'
 import type { AtlasState } from '@/widgets/indicator-atlas'
 import type { BoardState } from '@/widgets/indicator-board'
-import { SHIFT_ROWS, type ShiftState } from '@/widgets/link-shift'
+import { BOUNDARIES, COMMON_INDICATORS, SHIFT_ROWS, type ShiftState } from '@/widgets/link-shift'
 import type { OilChartState } from '@/widgets/oil-chart'
 
 export type ChapterId = 'problem' | 'theory' | 'indicators' | 'read' | 'questions' | 'open'
@@ -108,18 +107,22 @@ export type ReadStep = StepBase & {
   observation?: string
 }
 /** Chapter 5 asks three questions, each with its own graphic. */
-export type MethodStep = StepBase & {
+type QuestionBase = StepBase & {
   chapter: 'questions'
+  label: string
+  kicker: string
+  observation?: string
+}
+export type MethodStep = QuestionBase & {
   graphic: 'method'
   state: BoardState
   method: MethodId
   compare?: MethodId
 }
-export type ShiftStep = StepBase & { chapter: 'questions'; graphic: 'shift'; state: ShiftState }
-export type GovernanceStep = StepBase & {
-  chapter: 'questions'
+export type ShiftStep = QuestionBase & { graphic: 'shift'; state: ShiftState }
+export type GovernanceStep = QuestionBase & {
   graphic: 'governance'
-  state: GovernanceState
+  state: GovernanceState | 'report'
 }
 export type QuestionStep = MethodStep | ShiftStep | GovernanceStep
 export type FiscalStep = StepBase & { chapter: 'open'; graphic: 'finance'; state: FiscalState }
@@ -199,15 +202,7 @@ const after = (id: string) => coeff(id)
 const expYears = pairYears(methodLink('exp', 'changes-p2'))
 const fragile = counted.filter((i) => decidingYears(i.id, 'changes-p2').length)
 const omitted = withoutEachYear('imp', 'changes-p2').find((d) => d.year === 2020)
-const boundaries = Array.from({ length: 7 }, (_, i) => 2013 + i)
-const balanced = cards
-  .map((i) => boundaries.map((y) => splitLinks(i.id, y)))
-  .filter((series) => series.every(({ before, after }) => before.r !== null && after.r !== null))
-const reducedAt = (year: number) =>
-  balanced.filter((series) => {
-    const { before, after } = series[year - 2013]
-    return before.magnitude! > after.magnitude!
-  }).length
+const reducedAt = (year: number) => BOUNDARIES.find((b) => b.year === year)!.weaker.length
 
 export const STEPS: Step[] = [
   {
@@ -456,8 +451,11 @@ export const STEPS: Step[] = [
     graphic: 'method',
     state: 'method',
     method: 'levels-p1',
-    title: '1. Меняется ли ответ при смене метода?',
-    text: `Чтобы отделить выбор метода от выбора лет, оставим только годы, для которых есть и уровень, и изменение. В первом периоде берём до десяти пар за 2007–2016 годы. Для курса в уровнях теперь r = ${coeff('kzt', 'levels-p1')} вместо ${r(L.levels.p1)}. Для расчёта требуем минимум ${RULE.minYears} пар.`,
+    label: 'Уровни',
+    kicker: 'Вопрос 1 · 2007–2016',
+    title: 'Что меняет метод расчёта?',
+    text: `Начнём с уровней. Для каждого показателя оставим только те годы, за которые известны и сам показатель, и его изменение за год. Получаем до десяти пар с ценой Brent. Для оценки нужно хотя бы ${RULE.minYears} пар.`,
+    observation: `Для курса тенге теперь r = ${coeff('kzt', 'levels-p1')}. В прошлой главе мы включали и 2006 год, тогда было ${r(L.levels.p1)}.`,
   },
   {
     id: 'q1-changes',
@@ -466,8 +464,12 @@ export const STEPS: Step[] = [
     state: 'method',
     method: 'changes-p1',
     compare: 'levels-p1',
+    label: 'Изменения',
+    kicker: 'Вопрос 1 · 2007–2016',
     title: 'Те же годы, другой вопрос',
-    text: `Для ВВП на душу населения по паритету покупательной способности r меняется с ${coeff('gdppc', 'levels-p1')} до ${before('gdppc')}. Для инфляции и роста ВВП берём разность годовых темпов в процентных пунктах. Во втором случае измеряем ускорение или замедление роста. У чистого притока прямых инвестиций берём разность сумм в долларах.`,
+    text: `Теперь сравним годовые изменения. Для ВВП на душу населения по паритету покупательной способности корреляция с Brent меняется с ${coeff('gdppc', 'levels-p1')} до ${before('gdppc')}.`,
+    observation:
+      'Для инфляции и роста ВВП берём разность темпов в процентных пунктах. Для чистого притока прямых инвестиций считаем разницу в долларах.',
     data: [wdi('gdppc', 'ВВП на душу'), wdi('growth', 'рост'), wdi('fdi', 'инвестиции')],
   },
   {
@@ -476,8 +478,11 @@ export const STEPS: Step[] = [
     graphic: 'method',
     state: 'matrix',
     method: 'changes-p2',
-    title: `У ${counted.filter((i) => movesWithMethod(i.id)).length} из ${counted.length} показателей меняется категория`,
-    text: `Сравниваем методы внутри каждого периода. В первом категория меняется у ${counted.filter((i) => movesWithMethod(i.id, 'p1')).length} показателей, во втором у ${counted.filter((i) => movesWithMethod(i.id, 'p2')).length}. Один показатель может попасть в обе группы. Выбор единиц тоже важен. В 2017–2025 годах для изменений долларового ВВП r = ${after('gdp')}, для реального ВВП ${after('realgdp')}.`,
+    label: 'Оба периода',
+    kicker: 'Вопрос 1 · 2007–2025',
+    title: `У ${counted.filter((i) => movesWithMethod(i.id)).length} из ${counted.length} меняется категория связи`,
+    text: `Сравним уровни и изменения внутри каждого периода. В первом сила связи переходит в другую категорию у ${counted.filter((i) => movesWithMethod(i.id, 'p1')).length} показателей, во втором — у ${counted.filter((i) => movesWithMethod(i.id, 'p2')).length}. Часть показателей входит в обе группы.`,
+    observation: `Важны и единицы измерения. В 2017–2025 годах для изменений долларового ВВП r = ${after('gdp')}, для реального ВВП — ${after('realgdp')}.`,
     data: [current, real],
   },
   {
@@ -485,8 +490,11 @@ export const STEPS: Step[] = [
     chapter: 'questions',
     graphic: 'shift',
     state: 'before',
-    title: '2. Ослабла ли связь с нефтью?',
-    text: `Теперь метод один — годовые изменения. Кружки показывают |r| в первом периоде. Чем правее, тем теснее связь любого знака. Сравнить два периода можно у ${rows.length} показателей. В первом периоде у индекса восприятия коррупции всего ${methodLink('cpi', 'changes-p1').points.length} изменения.`,
+    label: 'До 2017 года',
+    kicker: 'Вопрос 2 · 2007–2016',
+    title: 'Ослабла ли связь с нефтью?',
+    text: `Оставим один метод — годовые изменения. Сравнить два периода можно для ${rows.length} показателей. Начнём с первого периода. Чем правее точка, тем теснее связь с Brent при любом знаке корреляции.`,
+    observation: `У индекса восприятия коррупции всего ${methodLink('cpi', 'changes-p1').points.length} годовых изменения в первом периоде. Этого мало для сравнения.`,
     works: ['ti2025'],
   },
   {
@@ -494,34 +502,48 @@ export const STEPS: Step[] = [
     chapter: 'questions',
     graphic: 'shift',
     state: 'after',
-    title: `У ${weaker.length} из ${rows.length} модуль стал меньше`,
-    text: `У курса r изменился с ${before('kzt')} до ${after('kzt')}. У долларовой стоимости экспорта связь осталась высокой, ${before('exp')} и ${after('exp')} (второй период — ${expYears}). У резервов с золотом r сменил знак с ${before('res')} на ${after('res')}, а модуль вырос. Без золота во втором периоде r = ${after('nonGold')}.`,
+    label: 'С 2017 года',
+    kicker: 'Вопрос 2 · 2017–2025',
+    title: `У ${weaker.length} из ${rows.length} связь слабее`,
+    text: `У курса тенге r изменился с ${before('kzt')} до ${after('kzt')}. У долларовой стоимости экспорта связь осталась сильной — ${before('exp')} в первом периоде и ${after('exp')} за ${expYears} годы.`,
+    observation: `У резервов с золотом r сменил знак с ${before('res')} на ${after('res')}, а модуль вырос. Без золота во втором периоде r = ${after('nonGold')}.`,
     data: [trade, wdi('res', 'резервы'), wdi('nonGold', 'без золота')],
   },
   {
     id: 'q2-rates',
     chapter: 'questions',
     graphic: 'shift',
-    state: 'after',
-    title: 'Рост и ускорение дают разные ответы',
-    text: `В строке «Δ роста ВВП» показана корреляция изменений Brent с ускорением роста ВВП. Ускорение измеряем разностью годовых темпов в процентных пунктах. Коэффициент r вырос с ${before('growth')} до ${after('growth')}. Если взять сам темп реального роста, r снизился с ${r(rateLink('growth', 'p1'))} до ${r(rateLink('growth', 'p2'))}. Для реального роста экспорта во втором периоде получаем ${r(rateLink('exportGrowth', 'p2'))} против ${after('exp')} для изменения выручки. Дополнительные сравнения есть в таблице ниже.`,
+    state: 'rates',
+    label: 'Темпы роста',
+    kicker: 'Вопрос 2 · Выбор показателя',
+    title: 'Рост и ускорение',
+    text: `Если сравнивать изменения Brent с темпом роста реального ВВП, r снижается с ${r(rateLink('growth', 'p1'))} до ${r(rateLink('growth', 'p2'))}. Для ускорения роста, то есть разности годовых темпов в процентных пунктах, r растёт с ${before('growth')} до ${after('growth')}.`,
+    observation: `У экспорта за ${expYears} годы связь с нефтью теснее для изменения выручки в долларах (${after('exp')}), чем для реального роста (${r(rateLink('exportGrowth', 'p2'))}).`,
     data: [wdi('growth', 'рост ВВП'), wdi('exportGrowth', 'рост экспорта')],
   },
   {
     id: 'q2-boundary',
     chapter: 'questions',
     graphic: 'shift',
-    state: 'after',
-    title: 'Что меняет граница периода',
-    text: `На графике граница проходит по 2016 году. Для проверки сдвинули её от 2013-го до 2019-го и оставили ${balanced.length} рядов, доступных при всех семи разбиениях. При границе 2016 года модуль снизился у ${reducedAt(2016)} из ${balanced.length}, при границе 2019-го — у ${reducedAt(2019)}. Ряды взаимосвязаны, и простой подсчёт не измеряет зависимость всей экономики.`,
+    state: 'boundary',
+    label: 'Граница',
+    kicker: 'Вопрос 2 · Граница',
+    title: 'Где разделить периоды?',
+    text: `Выберите, каким годом закончится первый период. Только ${COMMON_INDICATORS.length} из ${rows.length} показателей можно сравнить при всех семи разбиениях. Если разделить ряды после 2016 года, связь слабеет у ${reducedAt(2016)} показателей, после 2019-го — у ${reducedAt(2019)}.`,
+    observation:
+      'Показатели связаны между собой. По их количеству нельзя судить о зависимости всей экономики от нефти.',
   },
   {
     id: 'q3-2016',
     chapter: 'questions',
     graphic: 'governance',
     state: 'kaz-2016',
-    title: '3. Как менялись оценки институтов?',
-    text: 'Шесть индикаторов Всемирного банка (WGI) объединяют опросы и экспертные оценки. Чем выше оценка, тем лучше воспринимается эта сторона управления. Ноль — ориентир шкалы. Среднее по странам может меняться. Интервалы показывают неопределённость оценки.',
+    label: 'Казахстан',
+    kicker: 'Вопрос 3 · Казахстан',
+    title: 'Как менялись оценки институтов?',
+    text: 'Шесть индикаторов Всемирного банка (WGI) объединяют опросы и экспертные оценки. Чем выше значение, тем лучше участники оценивают эту сторону управления.',
+    observation:
+      'Ноль служит ориентиром шкалы. Среднее по странам может меняться. Полоса вокруг линии показывает 90%-й интервал неопределённости.',
     works: ['wgi2026', 'wgi_faq'],
   },
   {
@@ -529,8 +551,11 @@ export const STEPS: Step[] = [
     chapter: 'questions',
     graphic: 'governance',
     state: 'kaz-latest',
-    title: 'Где разница заметнее погрешности',
-    text: `Между 2006 и ${latest} годами 90%-е интервалы не пересекаются у эффективности правительства и контроля коррупции. С 2016 года — только у контроля коррупции. По праву голоса и подотчётности оценки ${signed(va[2006])} и ${signed(va[latest])} близки. Последний интервал от ${signed(vaRange.lower)} до ${signed(vaRange.upper)}. Пересечение интервалов допускает изменения.`,
+    label: 'Интервалы',
+    kicker: `Вопрос 3 · 2006–${latest}`,
+    title: 'Где интервалы разошлись?',
+    text: `У Казахстана интервалы 2006 и ${latest} годов не пересекаются по двум оценкам — эффективности правительства и контролю коррупции. Если взять за точку отсчёта 2016 год, останется только контроль коррупции.`,
+    observation: `Оценки права голоса и подотчётности близки — ${signed(va[2006])} и ${signed(va[latest])}. Последний интервал от ${signed(vaRange.lower)} до ${signed(vaRange.upper)}. Пересечение интервалов допускает изменения.`,
     works: ['wgi2026', 'wgi_faq'],
   },
   {
@@ -538,17 +563,24 @@ export const STEPS: Step[] = [
     chapter: 'questions',
     graphic: 'governance',
     state: 'compare',
-    title: 'Что видно в сравнении с другими странами',
-    text: `Азербайджан и Норвегия дают два примера нефтяных экономик с разной историей и уровнем дохода. По ним нельзя выделить эффект нефти. Важны и промежуточные годы. В 2022 году оценка политической стабильности Казахстана составляла ${signed(kazSeries('wgi_pv')[2022])}.`,
+    label: 'Три страны',
+    kicker: 'Вопрос 3 · Сравнение стран',
+    title: 'Две другие нефтяные экономики',
+    text: 'У Азербайджана и Норвегии разная история и разный уровень доходов. Сравнение с ними даёт контекст, но выделить эффект нефти по трём странам нельзя.',
+    observation: `Откройте график политической стабильности и выберите 2022 год. Оценка Казахстана тогда составила ${signed(kazSeries('wgi_pv')[2022])}.`,
     works: ['wgi2026'],
   },
   {
     id: 'q3-report',
     chapter: 'questions',
     graphic: 'governance',
-    state: 'kaz-latest',
-    title: 'Когда опубликовали отчёт о добыче?',
-    text: 'У прозрачности есть проверяемый срок. Отчёт Казахстана по стандарту Инициативы прозрачности добывающих отраслей (EITI) за 2022 год ожидался до конца 2024-го. Его опубликовали 30 октября 2025 года. В ноябре приостановку участия сняли. В июне 2025 года EITI присвоила Казахстану 56 баллов за выполнение стандарта 2019 года и указала 27 необходимых исправлений.',
+    state: 'report',
+    label: 'Отчёт EITI',
+    kicker: 'Вопрос 3 · Отчёт EITI',
+    title: 'Отчёт вышел с опозданием',
+    text: 'Казахстан должен был опубликовать отчёт за 2022 год по стандарту Инициативы прозрачности добывающих отраслей (EITI) до конца 2024-го. Отчёт вышел 30 октября 2025 года. В ноябре EITI сняла приостановку участия.',
+    observation:
+      'Отдельно в июне 2025 года EITI оценила выполнение стандарта 2019 года в 56 баллов и предписала Казахстану 27 исправлений.',
     works: ['eiti_delay', 'eiti2025'],
   },
   {

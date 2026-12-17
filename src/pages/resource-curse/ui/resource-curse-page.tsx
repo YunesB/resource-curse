@@ -4,9 +4,6 @@ import { useActiveStep } from '@/shared/lib/use-active-step'
 import { ChartTable, type ChartTableData } from '@/shared/ui/chart'
 import { CoreSample } from '@/widgets/core-sample'
 import { DataCoverage, type CoverageState } from '@/widgets/data-coverage'
-import { GovernanceSlopes, type GovernanceState } from '@/widgets/governance-slopes'
-import { IndicatorBoard } from '@/widgets/indicator-board'
-import { LinkShift, type ShiftState } from '@/widgets/link-shift'
 import { SourcesTable } from '@/widgets/sources-table'
 import { StoryList } from '@/widgets/story-list'
 import { StoryProgress } from '@/widgets/story-progress'
@@ -18,20 +15,10 @@ import {
   chapterIndex,
   type ChapterId,
   type FiscalStep,
-  type GovernanceStep,
-  type MethodStep,
   type OpenStep,
-  type ShiftStep,
   type Step,
 } from '../model/chapters'
-import {
-  ALTERNATIVES_TABLE,
-  COVERAGE_TABLE,
-  FISCAL_TABLE,
-  GOVERNANCE_TABLE,
-  METHOD_TABLE,
-  SHIFT_TABLE,
-} from '../model/tables'
+import { COVERAGE_TABLE, FISCAL_TABLE } from '../model/tables'
 import { OpeningChapter } from './opening-chapter'
 import { FiscalChart } from './fiscal-chart'
 import './resource-curse-page.css'
@@ -47,7 +34,7 @@ const PRINCIPLES = [
   },
   {
     title: 'Как перепроверить',
-    text: 'В первой, третьей и четвёртой главах откройте «Данные», во второй — «Источники». В пятой и шестой главах таблицы находятся под текстом. Исходные ряды, пары для расчёта и проверки устойчивости можно скачать в CSV.',
+    text: 'В главах 1, 3, 4 и 5 откройте «Данные», во второй — «Источники». В шестой главе таблицы находятся под текстом. Исходные ряды, пары для расчёта и проверки устойчивости можно скачать в CSV.',
   },
 ]
 
@@ -76,19 +63,6 @@ export function ResourceCursePage() {
   const [active, register] = useActiveStep(STEPS.length)
   const current = active < 0 ? -1 : chapterIndex(STEPS[active].chapter)
 
-  const methodSteps = STEPS.filter(
-    (s): s is MethodStep => s.chapter === 'questions' && s.graphic === 'method',
-  )
-  const methodStep = stepOf(methodSteps, active)
-  const methodState = methodStep?.state ?? null
-  const shiftSteps = STEPS.filter(
-    (s): s is ShiftStep => s.chapter === 'questions' && s.graphic === 'shift',
-  )
-  const shiftState = stateOf(shiftSteps, active) as ShiftState | null
-  const governanceSteps = STEPS.filter(
-    (s): s is GovernanceStep => s.chapter === 'questions' && s.graphic === 'governance',
-  )
-  const governanceState = stateOf(governanceSteps, active) as GovernanceState | null
   const fiscalSteps = STEPS.filter(
     (s): s is FiscalStep => s.chapter === 'open' && s.graphic === 'finance',
   )
@@ -119,43 +93,12 @@ export function ResourceCursePage() {
       <OpeningChapter id="indicators" active={active} register={register} />
       <OpeningChapter id="read" active={active} register={register} />
 
+      <OpeningChapter id="questions" active={active} register={register} />
+
       <div className="rc-story">
-        <aside className="rc-progress" style={{ gridRow: `1 / span ${SECTIONS}` }}>
+        <aside className="rc-progress" style={{ gridRow: '1 / span 2' }}>
           <StoryProgress chapters={CHAPTERS} current={current} />
         </aside>
-
-        <Chapter
-          id="questions"
-          graphic={
-            <IndicatorBoard
-              state={methodState ?? 'method'}
-              method={methodStep?.method ?? methodSteps[0].method}
-              compare={methodStep?.compare}
-            />
-          }
-          table={METHOD_TABLE}
-        >
-          {renderSteps(methodSteps)}
-        </Chapter>
-
-        <Chapter
-          id="questions"
-          part={2}
-          graphic={<LinkShift state={shiftState} />}
-          table={SHIFT_TABLE}
-        >
-          {renderSteps(shiftSteps)}
-          <ChartTable table={ALTERNATIVES_TABLE} />
-        </Chapter>
-
-        <Chapter
-          id="questions"
-          part={3}
-          graphic={<GovernanceSlopes state={governanceState} />}
-          table={GOVERNANCE_TABLE}
-        >
-          {renderSteps(governanceSteps)}
-        </Chapter>
 
         <Chapter
           id="open"
@@ -280,9 +223,6 @@ export function ResourceCursePage() {
     </main>
   )
 }
-
-/** Chapter 5 has three graphics and chapter 6 has two. */
-const SECTIONS = 5
 
 function Chapter({
   id,

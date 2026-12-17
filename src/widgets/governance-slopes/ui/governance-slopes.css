@@ -1,155 +1,304 @@
 .gs {
+  --gs-motion: 680ms cubic-bezier(0.21, 0.76, 0.21, 1);
+  container-type: size;
   display: flex;
   flex-direction: column;
+  height: 100%;
   width: 100%;
-  height: min(80svh, 580px);
+  font-variant-numeric: tabular-nums;
+}
+.gs [data-iso='KAZ'] {
+  color: var(--accent);
+}
+.gs [data-iso='NOR'] {
+  color: #7edfc3;
+}
+.gs [data-iso='AZE'] {
+  color: var(--amber);
 }
 
-.gs-legend {
+.gs-legend,
+.gs-head,
+.gs-key,
+.gs-hint {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 14px;
-  margin: 0 0 8px;
-  font-size: 0.8125rem;
-  line-height: 1.35;
 }
-
+.gs-legend {
+  gap: clamp(8px, 3cqw, 24px);
+  min-height: clamp(22px, 9cqh, 56px);
+  padding-bottom: 2cqh;
+  color: var(--ink-2);
+  font-size: clamp(11px, 2.1cqw, 16px);
+  white-space: nowrap;
+}
+.gs-legend strong {
+  margin-left: auto;
+  font-size: clamp(15px, min(4cqw, 5cqh), 28px);
+  color: var(--accent);
+  line-height: 1;
+  font-weight: 540;
+}
 .gs-key {
   display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 600;
+  gap: 0.56em;
+  font-weight: 540;
 }
-
-.gs-note {
-  color: var(--ink-2);
+.gs-key::before {
+  content: '';
+  width: 1.3em;
+  border-top: 2px solid;
 }
-
-.gs-sw {
-  display: inline-block;
-  width: 18px;
-  height: 0;
-  border-top: 2px solid var(--ink-2);
+.gs-key[data-iso='KAZ']::before {
+  box-shadow: 0 0 0 3px #d0adff36;
 }
-
-.gs-sw.is-kaz {
-  border-top: 3px solid var(--tenge);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tenge) 19%, transparent);
-}
-
-.gs-sw.is-aze {
+.gs-key[data-iso='AZE']::before {
   border-top-style: dashed;
 }
 
-.gs-plot {
-  position: relative;
+.gs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 2.2cqh 4cqw;
   flex: 1;
   min-height: 0;
+  padding-bottom: 17px;
+}
+.gs-grid button {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(2px, 1cqh, 6px);
+  text-align: left;
+  border-top: 1px solid var(--rule);
+  min-height: 0;
+  padding-top: clamp(1px, 1.6cqh, 9px);
+}
+.gs-head {
+  gap: 4px;
+  justify-content: space-between;
+  font-size: clamp(11px, 2.23cqw, 17px);
+  font-weight: 520;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+}
+.gs-head span + span {
+  display: none;
+}
+.gs-head svg {
+  width: 0.84em;
+  color: var(--ink-2);
+}
+.gs-grid button:is(:hover, :focus-visible) .gs-head svg {
+  color: var(--amber);
 }
 
-.gs-svg {
+.gs-plot {
+  display: block;
+  position: relative;
+  min-height: 0;
+}
+.gs-plot svg {
   position: absolute;
   inset: 0;
-  font-family: var(--font-sans);
-  font-variant-numeric: tabular-nums;
-}
-
-.gs-pair {
-  font-size: 13px;
-  font-weight: 700;
-  fill: var(--ink);
-}
-
-.gs-title {
-  font-weight: 600;
+  width: 100%;
+  height: 100%;
   fill: var(--ink-2);
+  font-size: clamp(10px, 1.8cqw, 12px);
+  overflow: visible;
 }
-
-.gs-tick {
-  font-size: 10.5px;
-  fill: var(--ink-2);
-  text-anchor: end;
-}
-
-.gs-grid,
-.gs-zero {
-  stroke: var(--rule);
-  shape-rendering: crispEdges;
-}
-
-.gs-zero {
-  stroke: var(--axis);
-}
-
 .gs-line {
   fill: none;
-  stroke: var(--ink-2);
-  stroke-width: 1.5;
-  stroke-linejoin: round;
+  stroke: currentColor;
+  stroke-width: 1.65px;
   stroke-linecap: round;
+  stroke-linejoin: round;
 }
-
-.gs-line.is-aze {
+.gs [data-iso='KAZ'] .gs-line {
+  stroke-width: 2.3px;
+}
+.gs [data-iso='AZE'] .gs-line {
   stroke-dasharray: 4 3;
 }
-
-.gs-line.is-kaz {
-  stroke: var(--tenge);
-  stroke-width: 2.25;
+.gs-halo {
+  fill-opacity: 0.65;
 }
-
-.gs-band {
-  fill: var(--tenge);
-  fill-opacity: 0.19;
-}
-
-.gs-interval {
-  stroke: var(--tenge);
-}
-
-.gs-dot {
-  fill: var(--tenge);
-  stroke: var(--page);
-  stroke-width: 1;
-}
-
 .gs-value {
-  font-size: 11px;
+  fill: var(--accent);
   font-weight: 650;
-  fill: var(--tenge);
-  paint-order: stroke;
-  stroke: var(--page);
+  font-size: clamp(11px, 2.18cqw, 14px);
+  stroke: #101416;
   stroke-width: 3px;
+  paint-order: stroke;
 }
-
-.gs-year {
-  font-size: 11px;
-  fill: var(--ink-2);
-  text-anchor: middle;
+.gs-grid button:is(:hover, :focus-visible) .gs-halo {
+  fill-opacity: 1;
 }
-
-@media (max-width: 900px) {
-  .gs {
-    height: min(49svh, 500px);
-  }
-}
-
-@media (max-width: 520px), (max-height: 540px) {
-  .gs-legend {
-    gap: 2px 8px;
-    margin-bottom: 4px;
-    font-size: 0.75rem;
-  }
-
-  .gs-sw {
-    width: 14px;
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .gs-reveal,
-  .gs-value {
-    transition: transform 0.75s cubic-bezier(0.22, 0.7, 0.2, 1);
+  .gs-grid .gs-motion {
+    transition: transform var(--gs-motion);
+  }
+  .gs-others,
+  .gs-halo {
+    transition:
+      opacity 0.42s,
+      fill-opacity 0.2s;
+  }
+}
+
+@container (width < 525px) {
+  .gs-head span:first-child {
+    display: none;
+  }
+  .gs-head span + span {
+    display: inline;
+  }
+  .gs-head {
+    font-size: clamp(10px, 3.8cqw, 13px);
+  }
+  .gs-legend {
+    gap: 2.6cqw;
+  }
+  .gs-line {
+    stroke-width: 1.25px;
+  }
+  .gs [data-iso='KAZ'] .gs-line {
+    stroke-width: 1.8px;
+  }
+}
+@container (width < 440px) {
+  .gs[data-state='compare'] .gs-interval,
+  .gs[data-state='compare'] .gs-legend strong {
+    display: none;
+  }
+  .gs-legend {
+    justify-content: space-between;
+    font-size: clamp(10px, 3.4cqw, 12px);
+    gap: 1cqw;
+  }
+  .gs-legend .gs-key {
+    gap: 0.4em;
+  }
+  .gs-legend .gs-key::before {
+    width: 0.95em;
+  }
+}
+@container (width < 310px) {
+  .gs-head svg {
+    display: none;
+  }
+}
+@container (height < 280px) {
+  .gs-grid {
+    row-gap: 1.5cqh;
+  }
+  .gs-grid button {
+    padding-top: 1px;
+  }
+}
+
+.ocp-dialog.gs-detail {
+  width: min(94vw, 620px);
+  max-height: 90svh;
+  pointer-events: auto;
+  border-color: #58466f;
+  text-align: left;
+  line-height: 1.4;
+}
+.ocp-dialog.gs-detail header {
+  padding-block: 8px;
+  font-size: 13px;
+  color: var(--accent);
+}
+.gs-detail h3 {
+  font-size: clamp(21px, 5vw, 29px);
+  font-weight: 570;
+  line-height: 1.12;
+}
+.gs-detail p {
+  margin-block: 10px 18px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+.gs-detail .gs-plot {
+  height: clamp(135px, 23svh, 215px);
+  margin-bottom: 24px;
+}
+.gs-detail .gs-plot svg {
+  font-size: 12px;
+}
+.gs-detail input {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  opacity: 0;
+  appearance: none;
+  cursor: crosshair;
+  touch-action: pan-y pinch-zoom;
+}
+.gs-detail input::-webkit-slider-thumb {
+  appearance: none;
+  width: 1px;
+  height: 1px;
+}
+.gs-detail input::-moz-range-thumb {
+  width: 1px;
+  border: 0;
+}
+.gs-detail .gs-plot:has(:focus-visible) {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+}
+.gs-hint {
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.gs-hint button {
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  font-size: 20px;
+}
+.gs-hint button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+.gs-hint strong {
+  color: var(--ink);
+  font-size: 24px;
+  font-weight: 550;
+}
+.gs-reading {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 8px;
+  border-top: 1px solid var(--rule);
+  padding-block: 10px;
+}
+.gs-reading strong {
+  font-weight: 520;
+  text-align: right;
+}
+.gs-reading > span:not(.gs-key) {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.gs-reading > span:last-child {
+  text-align: right;
+}
+@media (max-width: 420px) {
+  .gs-hint {
+    justify-content: center;
+  }
+  .gs-hint span {
+    display: none;
+  }
+  .gs-reading > span:not(.gs-key) {
+    grid-column: 1 / -1;
+    text-align: left;
   }
 }

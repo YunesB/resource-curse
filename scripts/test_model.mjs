@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { BOUNDARIES, COMMON_INDICATORS } from '../src/widgets/link-shift/model/boundaries.ts'
 import { formatLogChange } from '../src/shared/lib/format.ts'
 import {
   CARD_INDICATORS,
@@ -283,4 +284,24 @@ test('every alternative split partitions the same yearly pairs', () => {
     }
   }
   assert.throws(() => splitLinks('kzt', 2025), RangeError)
+})
+
+test('the boundary chart counts declines in absolute correlation over one common sample', () => {
+  assert.deepEqual(
+    BOUNDARIES.map((b) => b.year),
+    [2013, 2014, 2015, 2016, 2017, 2018, 2019],
+  )
+  assert.equal(COMMON_INDICATORS.length, 8)
+  assert.deepEqual(
+    BOUNDARIES.map((b) => b.weaker.length),
+    [5, 5, 5, 5, 5, 4, 3],
+  )
+  for (const { year, weaker } of BOUNDARIES) {
+    for (const ind of COMMON_INDICATORS) {
+      const { before, after } = splitLinks(ind.id, year)
+      assert.notEqual(before.r, null)
+      assert.notEqual(after.r, null)
+      assert.equal(weaker.includes(ind), Math.abs(before.r) > Math.abs(after.r))
+    }
+  }
 })

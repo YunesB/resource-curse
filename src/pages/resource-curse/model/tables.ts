@@ -21,7 +21,7 @@ import finance from '@/shared/data/finance.json'
 import { formatChange, formatLogChange, formatNumber, formatSigned } from '@/shared/lib/format'
 import type { ChartTableData } from '@/shared/ui/chart'
 import { COVERAGE_ROWS } from '@/widgets/data-coverage'
-import { SHIFT_ROWS } from '@/widgets/link-shift'
+import { BOUNDARIES, COMMON_INDICATORS, SHIFT_ROWS } from '@/widgets/link-shift'
 import { SHOCK_KEYS, SHOCK_POINTS, type ShockKey } from '@/widgets/oil-chart'
 
 /* The data behind each graphic of the story, as a table under it. */
@@ -163,6 +163,21 @@ export const SHIFT_TABLE: ChartTableData = {
     formatSigned(row.after.magnitude - row.before.magnitude, 3),
   ]),
   files: [RESULTS, PAIRS, { href: '/data/resource-curse-boundaries.csv', label: 'границы' }],
+}
+
+export const BOUNDARY_TABLE: ChartTableData = {
+  caption: 'Сдвиг границы на постоянном наборе показателей',
+  columns: [
+    { label: 'Периоды' },
+    { label: 'Модуль r снизился', wrap: true },
+    { label: 'У каких показателей', wrap: true },
+  ],
+  rows: BOUNDARIES.map(({ year, weaker }) => [
+    `${b1}–${year} / ${year + 1}–${a2}`,
+    `${weaker.length} из ${COMMON_INDICATORS.length}`,
+    weaker.map((ind) => shortLabel(ind, 'changes')).join(' · ') || '—',
+  ]),
+  files: [{ href: '/data/resource-curse-boundaries.csv', label: 'все разбиения' }, PAIRS],
 }
 
 const alternatives: [string, Link, Link][] = [

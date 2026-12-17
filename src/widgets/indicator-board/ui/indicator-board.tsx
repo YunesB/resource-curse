@@ -1,29 +1,27 @@
-import type { CSSProperties } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import {
   BY_CHANNEL,
-  CARD_INDICATORS,
   CHANNEL_NAME,
   ChannelMark,
   INDICATOR_CHANNEL,
-  INDICATOR_GROUPS,
   METHODS,
+  RULE,
   STRENGTH_LABEL,
   countable,
   formatAgreement,
   formatReason,
-  pairYears,
   levelOf,
   method as methodOf,
   methodLink,
   movesWithMethod,
+  pairYears,
   shortLabel,
-  type ChannelId,
   type Indicator,
   type Level,
+  type Link,
   type MethodId,
 } from '@/entities/resource-curse'
-import { formatSigned } from '@/shared/lib/format'
-import { NARROW_QUERY } from '@/shared/lib/use-active-step'
+import { formatNumber, formatSigned } from '@/shared/lib/format'
 import { useSize } from '@/shared/lib/use-size'
 import './indicator-board.css'
 
@@ -32,7 +30,6 @@ export type BoardState = 'method' | 'matrix'
 type IndicatorBoardProps = {
   state: BoardState
   method: MethodId
-  /** An earlier way of counting: cards whose strength differs from it are outlined. */
   compare?: MethodId
 }
 
@@ -43,299 +40,301 @@ const LEVEL_WORD: Record<Level, string> = {
   weak: 'слабая',
   nodata: 'нет оценки',
 }
-
-const MOVING = new Set(CARD_INDICATORS.filter((i) => movesWithMethod(i.id)).map((i) => i.id))
-const WITH_DATA = CARD_INDICATORS.filter((i) => countable(i.id)).length
-
-function linkText(ind: Indicator, m: MethodId, compact: boolean) {
-  const link = methodLink(ind.id, m)
-  if (link.r === null)
-    return compact && link.reason === 'few'
-      ? `мало пар · ${link.points.length}`
-      : formatReason(link)
-  return compact
-    ? `r ${formatSigned(link.r)} · n ${link.points.length}`
-    : `r = ${formatSigned(link.r)} · n = ${link.points.length}`
-}
+const PERIODS = METHODS.filter((m) => m.mode === 'levels')
+const TICKS = [0, RULE.moderate, RULE.strong, 1]
 
 function describeLink(id: string, m: MethodId) {
   const link = methodLink(id, m)
   const details =
     link.r === null
       ? formatReason(link)
-      : `r = ${formatSigned(link.r)}, n = ${link.points.length}, ${STRENGTH_LABEL[link.strength]}, ${formatAgreement(link)}`
-  return [methodOf(m).how, link.points.length > 0 ? pairYears(link) : link.label, details].join(
-    ', ',
-  )
+      : `r = ${formatSigned(link.r)}, n = ${link.points.length}, ${STRENGTH_LABEL[link.strength]}`
+  return [methodOf(m).how, link.points.length ? pairYears(link) : link.label, details].join(', ')
 }
 
-function describe(ind: Indicator, state: BoardState, m: MethodId) {
-  if (state === 'method') return `${ind.label}. ${describeLink(ind.id, m)}`
-  return [ind.label, ...METHODS.map((x) => describeLink(ind.id, x.id))].join('. ')
+function coefficient(link: Link) {
+  return link.r === null ? '—' : formatSigned(link.r)
 }
 
-type Box = { x: number; y: number; w: number; h: number }
-
-function layout(state: BoardState, W: number, H: number) {
-  const phone = typeof window !== 'undefined' && window.matchMedia(NARROW_QUERY).matches
-  const compact = W < 520 || phone || H < 585
-  const tight = H < 395
-  const gap = tight ? 3 : compact ? 5 : 8
-  const groupGap = compact ? 3 : 8
-  const head = tight ? 17 : compact ? 20 : 28
-  const top = compact ? 54 : 68
-  const cols = W < 300 && !phone ? 2 : 3
-  const rowCount = INDICATOR_GROUPS.reduce(
-    (n, { members }) => n + Math.ceil(members.length / cols),
-    0,
-  )
-  const cardSpace = H - top - INDICATOR_GROUPS.length * (head + groupGap)
-  const h = Math.max(26, Math.min(compact ? 38 : 64, Math.floor(cardSpace / rowCount) - gap))
-  const heads: { channel: ChannelId; y: number; count: number }[] = []
-
-  // Fit all groups into the height available to the sticky graphic.
-  const w = (W - gap * (cols - 1)) / cols
-  const sorted = new Map<string, Box>()
-  let y = top
-  for (const { channel, members } of INDICATOR_GROUPS) {
-    heads.push({ channel, y, count: members.length })
-    y += head
-    members.forEach((ind, i) => {
-      sorted.set(ind.id, {
-        x: (i % cols) * (w + gap),
-        y: y + Math.floor(i / cols) * (h + gap),
-        w,
-        h,
-      })
-    })
-    y += Math.ceil(members.length / cols) * (h + gap) + groupGap
-  }
-
-  // the matrix: a label column and four cells per row, a gap between the decades
-  const labelW = Math.round(compact ? W * 0.36 : Math.min(230, W * 0.36))
-  const cellGap = compact ? 2 : 4
-  const decadeGap = compact ? 6 : 14
-  const cellW = (W - labelW - 8 - cellGap * 3 - decadeGap) / 4
-  const rowGap = tight ? 1 : compact ? 2 : 4
-  const mTop = top + (compact ? 30 : 40)
-  const rowSpace = H - mTop - (INDICATOR_GROUPS.length - 1) * groupGap
-  const rowH = Math.max(
-    13,
-    Math.min(compact ? 21 : 30, Math.floor(rowSpace / BY_CHANNEL.length) - rowGap),
-  )
-  const rows = new Map<string, Box>()
-  const cells: { id: string; m: MethodId; col: number; box: Box }[] = []
-  const colX = (c: number) => labelW + 8 + c * (cellW + cellGap) + (c >= 2 ? decadeGap : 0)
-  let ry = mTop
-  let channel: ChannelId | null = null
-  for (const ind of BY_CHANNEL) {
-    if (channel && INDICATOR_CHANNEL[ind.id] !== channel) ry += groupGap
-    channel = INDICATOR_CHANNEL[ind.id]
-    rows.set(ind.id, { x: 0, y: ry, w: labelW, h: rowH })
-    METHODS.forEach((m, col) =>
-      cells.push({ id: ind.id, m: m.id, col, box: { x: colX(col), y: ry, w: cellW, h: rowH } }),
-    )
-    ry += rowH + rowGap
-  }
-  const matrixHeads = {
-    decades: [
-      { text: methodOf('levels-p1').years, x: colX(0), w: cellW * 2 + cellGap },
-      { text: methodOf('levels-p2').years, x: colX(2), w: cellW * 2 + cellGap },
-    ],
-    methods: METHODS.map((m, c) => ({
-      text: compact ? (m.mode === 'levels' ? 'ур.' : 'изм.') : m.how,
-      x: colX(c),
-      w: cellW,
-    })),
-    y: top,
-  }
-
-  return {
-    compact,
-    boxes: state === 'matrix' ? rows : sorted,
-    heads,
-    cells,
-    matrixHeads,
-    tight,
-  }
-}
-
-/** Compare one estimate per indicator, then unfold the matrix of all four estimates. */
-export function IndicatorBoard({ state, method, compare }: IndicatorBoardProps) {
-  const [ref, { width: W, height: H }] = useSize<HTMLDivElement>()
-  const { compact, boxes, heads, cells, matrixHeads, tight } = layout(state, W || 600, H || 670)
-  const matrix = state === 'matrix'
-  const current = methodOf(method)
-  const baseline = compare && current.period === methodOf(compare).period ? methodOf(compare) : null
-
-  const counts: Record<Level, number> = { strong: 0, moderate: 0, weak: 0, nodata: 0 }
-  const changed = new Set<string>()
-  let comparable = 0
-  if (!matrix) {
-    for (const ind of CARD_INDICATORS) {
-      const level = levelOf(ind.id, method)
-      counts[level] += 1
-      if (!baseline || level === 'nodata') continue
-      const other = levelOf(ind.id, baseline.id)
-      if (other === 'nodata') continue
-      comparable += 1
-      if (level !== other) changed.add(ind.id)
-    }
-  }
-  const outlined = matrix ? MOVING : changed
-
+function ChangeMark() {
   return (
-    <div
-      ref={ref}
-      className={`ib${compact ? ' is-compact' : ''}${tight ? ' is-tight' : ''}`}
-      data-state={state}
-      style={{ maxHeight: W < 520 ? 436 : undefined }}
+    <svg
+      aria-hidden
+      viewBox="0 0 16 14"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      className="ib-change"
     >
-      <div className="ib-legend" key={`${state}-${method}`}>
-        {!matrix ? (
+      <path d="M1 4H14L10.5.6M15 10H2L5.5 13.4" />
+    </svg>
+  )
+}
+
+function Bars({ link, baseline }: { link: Link; baseline?: Link }) {
+  return (
+    <>
+      <span className="ib-track">
+        {TICKS.map((tick) => (
+          <i key={tick} style={{ left: tick * 100 + '%' }} />
+        ))}
+        {link.r !== null && (
           <>
-            <p className="ib-keys">
-              <b>
-                {current.years} · {current.how} · |r|
-              </b>
-              {LEVELS.map((l) => (
-                <span key={l} className="ib-key">
-                  <i className={`ib-sw lv-${l}`} aria-hidden />
-                  {LEVEL_WORD[l]} <b>{counts[l]}</b>
-                </span>
-              ))}
-            </p>
-            {baseline && (
-              <p className="ib-keys">
-                <span className="ib-key">
-                  <i className="ib-sw is-changed" aria-hidden />
-                  другая категория, чем {baseline.mode === 'levels'
-                    ? 'в уровнях'
-                    : 'в изменениях'}{' '}
-                  ·{' '}
-                  <b>
-                    {changed.size} из {comparable}
-                  </b>
-                </span>
-              </p>
-            )}
-          </>
-        ) : (
-          <>
-            <p className="ib-keys">
-              <b>Числа r · цвет по |r|</b>
-              {LEVELS.map((l) => (
-                <span key={l} className="ib-key">
-                  <i className={`ib-sw lv-${l}`} aria-hidden />
-                  {LEVEL_WORD[l]}
-                </span>
-              ))}
-            </p>
-            <p className="ib-keys">
-              <span className="ib-key">
-                <i className="ib-sw is-changed" aria-hidden />
-                метод меняет категорию хотя бы раз ·{' '}
-                <b>
-                  {MOVING.size} из {WITH_DATA}
-                </b>
-              </span>
-            </p>
+            <span className="ib-glass" style={{ transform: `scaleX(${link.magnitude})` }} />
+            <span
+              className="ib-edge"
+              style={{ transform: `translateX(${link.magnitude * 100}%)` }}
+            />
           </>
         )}
-      </div>
+        {baseline?.magnitude != null && (
+          <span className="ib-mark" style={{ left: baseline.magnitude * 100 + '%' }} />
+        )}
+      </span>
+      <span className="ib-value">{coefficient(link)}</span>
+      <span className="ib-n">{link.points.length}</span>
+    </>
+  )
+}
 
-      {heads.map((h) => (
-        <p
-          key={h.channel}
-          className="ib-head"
-          style={{
-            transform: `translateY(${h.y}px)`,
-            opacity: matrix ? 0 : 1,
-          }}
-          aria-hidden={matrix}
-        >
-          <ChannelMark channel={h.channel} size={compact ? 10 : 12} />
-          {CHANNEL_NAME[h.channel]}
-          <span>{h.count}</span>
+function Matrix({ id }: { id: string }) {
+  return (
+    <span className="ib-cells">
+      {METHODS.map((m) => {
+        const link = methodLink(id, m.id)
+        return (
+          <span
+            key={m.id}
+            data-strength={link.strength ?? 'nodata'}
+            data-change={movesWithMethod(id, m.period) || undefined}
+          >
+            {coefficient(link)}
+          </span>
+        )
+      })}
+    </span>
+  )
+}
+
+function MethodDetails({ indicator, onClose }: { indicator: Indicator; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const title = useId()
+  const channel = INDICATOR_CHANNEL[indicator.id]
+  useLayoutEffect(() => {
+    const dialog = ref.current!
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={title}
+      className="ocp-dialog ib-details"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) event.currentTarget.close()
+      }}
+      onClose={(event) => {
+        if (!event.currentTarget.open) onClose()
+      }}
+    >
+      <div>
+        <header>
+          <ChannelMark channel={channel} />
+          {CHANNEL_NAME[channel]} · Казахстан
+          <button type="button" aria-label="Закрыть" onClick={() => ref.current?.close()}>
+            ×
+          </button>
+        </header>
+        <h3 className="display" id={title}>
+          {indicator.label}
+        </h3>
+        {PERIODS.map(({ period, years, id }) => {
+          // Both estimates in a period use the same matched set of years.
+          const sample = methodLink(indicator.id, id)
+          const actual = pairYears(sample)
+          return (
+            <section key={period}>
+              <h4>
+                {years} · n = {sample.points.length}
+                {movesWithMethod(indicator.id, period) && (
+                  <span>
+                    <ChangeMark /> Смена категории
+                  </span>
+                )}
+              </h4>
+              {sample.points.length > 0 && actual !== years && <p>В расчёте {actual}</p>}
+              {METHODS.filter((m) => m.period === period).map((m) => {
+                const link = methodLink(indicator.id, m.id)
+                return (
+                  <div key={m.id} className="ib-estimate" data-strength={link.strength ?? 'nodata'}>
+                    <span>{m.how}</span>
+                    <b>{link.r === null ? formatReason(link) : `r = ${formatSigned(link.r, 4)}`}</b>
+                    {link.r !== null && (
+                      <p>
+                        {STRENGTH_LABEL[link.strength]}, {formatAgreement(link)}
+                      </p>
+                    )}
+                  </div>
+                )
+              })}
+            </section>
+          )
+        })}
+        {indicator.transform ? (
+          <p>
+            Для годовых изменений Brent берём разность логарифмов. Для этого показателя используем{' '}
+            {indicator.transform === 'dlog'
+              ? 'ту же формулу'
+              : 'разность значений за соседние годы'}
+            .
+          </p>
+        ) : (
+          <p>Ряд для расчёта пока не собран.</p>
+        )}
+        <p>
+          Нужно минимум {RULE.minYears} пар. При |r| от {formatNumber(RULE.strong, 1)} связь
+          сильная, ниже {formatNumber(RULE.moderate, 1)} — слабая, между ними — умеренная.
         </p>
-      ))}
-
-      <div className="ib-matrix" aria-hidden>
-        {matrixHeads.decades.map((d) => (
-          <p
-            key={d.text}
-            className="ib-mhead is-decade"
-            style={{ left: d.x, width: d.w, top: matrixHeads.y }}
-          >
-            {d.text}
-          </p>
-        ))}
-        {matrixHeads.methods.map((m, i) => (
-          <p
-            key={i}
-            className="ib-mhead"
-            style={{ left: m.x, width: m.w, top: matrixHeads.y + (compact ? 14 : 18) }}
-          >
-            {m.text}
-          </p>
-        ))}
-        {cells.map(({ id, m, col, box }) => {
-          const link = methodLink(id, m)
-          const level = link.strength ?? 'nodata'
-          return (
-            <span
-              key={`${id}-${m}`}
-              className={`ib-cell lv-${level}`}
-              title={describeLink(id, m)}
-              style={{
-                transform: `translate(${box.x}px, ${box.y}px)`,
-                width: box.w,
-                height: box.h,
-                transitionDelay: matrix ? `${300 + col * 120}ms` : '0ms',
-              }}
-            >
-              {link.r === null ? '—' : formatSigned(link.r)}
-            </span>
-          )
-        })}
       </div>
+    </dialog>
+  )
+}
 
-      <ul className="ib-cards" aria-label="Показатели связи с нефтью">
-        {CARD_INDICATORS.map((ind) => {
-          const box = boxes.get(ind.id)!
-          const channel = INDICATOR_CHANNEL[ind.id]
-          const level = matrix ? null : levelOf(ind.id, method)
-          const style: CSSProperties = {
-            transform: `translate(${box.x}px, ${box.y}px)`,
-            width: box.w,
-            height: box.h,
-            transitionDelay: `${BY_CHANNEL.indexOf(ind) * 28}ms`,
-          }
-          const label = shortLabel(ind, matrix ? undefined : current.mode)
-          const details = describe(ind, state, method)
-          return (
-            <li
-              key={ind.id}
-              className={['ib-card', outlined.has(ind.id) && 'is-highlight', level && `lv-${level}`]
-                .filter(Boolean)
-                .join(' ')}
-              style={style}
-              aria-label={details}
-              title={details}
-            >
-              <span className="ib-label" aria-hidden>
-                <ChannelMark channel={channel} size={compact ? 8 : 10} />
-                <span className="ib-label-text">{label}</span>
-              </span>
-              {!matrix && (
-                <span className="ib-cite" aria-hidden>
-                  {linkText(ind, method, compact)}
+/** Keep the same rows when the bars give way to the two pairs of estimates. */
+export function IndicatorBoard({ state, method, compare }: IndicatorBoardProps) {
+  const [ref, { width, height }] = useSize<HTMLDivElement>()
+  const [page, setPage] = useState(0)
+  const [selected, setSelected] = useState<Indicator | null>(null)
+  const matrix = state === 'matrix'
+  const current = methodOf(method)
+  const baseline =
+    !matrix && compare && methodOf(compare).period === current.period ? methodOf(compare) : null
+  const changed = BY_CHANNEL.filter((i) =>
+    movesWithMethod(i.id, matrix ? undefined : current.period),
+  )
+  const visible = matrix ? METHODS : baseline ? [baseline, current] : [current]
+  const total = BY_CHANNEL.filter((i) =>
+    matrix ? countable(i.id) : visible.every((m) => levelOf(i.id, m.id) !== 'nodata'),
+  )
+
+  const paged = height > 0 && height < (width < 520 ? 420 : 352)
+  const pageSize = 5
+  const rows = paged ? BY_CHANNEL.slice(page * pageSize, (page + 1) * pageSize) : BY_CHANNEL
+
+  return (
+    <div className="ib" ref={ref}>
+      <div className="ib-panel" data-state={state}>
+        <div className="ib-caption">
+          <b className="display">
+            {matrix ? 'Корреляция с Brent' : `${current.years} · ${current.how}`}
+          </b>
+          {baseline && (
+            <span>
+              <i className="ib-mark" />
+              {baseline.how}
+            </span>
+          )}
+          {matrix || baseline ? (
+            <span className="ib-count">
+              <ChangeMark /> <span>Смена категории</span> {changed.length} из {total.length}
+            </span>
+          ) : (
+            <span className="ib-hint">Выберите строку ↗</span>
+          )}
+        </div>
+        <div className="ib-key">
+          <b>
+            <span>Цвет по </span>|r|
+          </b>
+          {LEVELS.map((level) => (
+            <span key={level} data-strength={level}>
+              <i />
+              {LEVEL_WORD[level]}
+              {!matrix && <b>{BY_CHANNEL.filter((i) => levelOf(i.id, method) === level).length}</b>}
+            </span>
+          ))}
+        </div>
+        <div className="ib-head" aria-hidden>
+          <span>Показатель ↗</span>
+          {matrix ? (
+            <div className="ib-cells">
+              {PERIODS.map((m) => (
+                <b key={m.id}>{m.years}</b>
+              ))}
+              {METHODS.map((m) => (
+                <span key={m.id}>
+                  <span>{m.how}</span>
+                  <abbr>{m.mode === 'levels' ? 'ур.' : 'изм.'}</abbr>
                 </span>
-              )}
-            </li>
-          )
-        })}
-      </ul>
+              ))}
+            </div>
+          ) : (
+            <>
+              <div className="ib-axis">
+                {TICKS.map((tick) => (
+                  <span key={tick} style={{ left: tick * 100 + '%' }}>
+                    {formatNumber(tick, Number.isInteger(tick) ? 0 : 1)}
+                  </span>
+                ))}
+              </div>
+              <span className="ib-value">r</span>
+              <span className="ib-n">n</span>
+            </>
+          )}
+        </div>
+        <div className="ib-rows">
+          {rows.map((ind, index) => {
+            const channel = INDICATOR_CHANNEL[ind.id]
+            const moved = (matrix || baseline) && changed.includes(ind)
+            const link = methodLink(ind.id, method)
+            return (
+              <button
+                key={ind.id}
+                className="ib-row"
+                type="button"
+                aria-haspopup="dialog"
+                aria-label={[ind.label, ...visible.map((m) => describeLink(ind.id, m.id))].join(
+                  '. ',
+                )}
+                data-strength={matrix ? undefined : (link.strength ?? 'nodata')}
+                data-divider={
+                  (index > 0 && channel !== INDICATOR_CHANNEL[rows[index - 1].id]) || undefined
+                }
+                onClick={() => setSelected(ind)}
+              >
+                <span className="ib-name">
+                  {moved ? <ChangeMark /> : <ChannelMark channel={channel} />}
+                  {shortLabel(ind, matrix ? undefined : current.mode)}
+                </span>
+                {matrix ? (
+                  <Matrix id={ind.id} />
+                ) : (
+                  <Bars
+                    link={link}
+                    baseline={baseline ? methodLink(ind.id, baseline.id) : undefined}
+                  />
+                )}
+                <span className="ib-more">↗</span>
+              </button>
+            )
+          })}
+        </div>
+        {paged && (
+          <nav className="ib-pages" aria-label="Показатели">
+            {Array.from({ length: Math.ceil(BY_CHANNEL.length / pageSize) }, (_, i) => (
+              <button
+                type="button"
+                key={i}
+                aria-current={page === i ? 'page' : undefined}
+                onClick={() => setPage(i)}
+              >
+                {i * pageSize + 1}–{Math.min((i + 1) * pageSize, BY_CHANNEL.length)}
+              </button>
+            ))}
+          </nav>
+        )}
+      </div>
+      {selected && <MethodDetails indicator={selected} onClose={() => setSelected(null)} />}
     </div>
   )
 }
