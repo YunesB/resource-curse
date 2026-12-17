@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useMemo, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import {
   OIL_POINTS,
   RULE,
@@ -105,8 +105,8 @@ export function OilChart({ state }: { state: OilChartState }) {
   const { year, preview, omitted } = current
   const focus = preview ?? year
   const point = OIL_POINTS.find((p) => p.year === focus)!
-  const link = omitted ? readingSample(state, omitted) : base
-  const g = readingFrame(width, height, mode)
+  const link = useMemo(() => readingSample(state, omitted), [state, omitted])
+  const g = useMemo(() => readingFrame(width, height, mode), [width, height, mode])
   const choose = (v: number) =>
     setSelection({ state, year: Math.max(first, Math.min(last, v)), omitted })
   const brent = changes ? formatLogChange(point.dBrent) : '$' + formatNumber(point.brent, 2)

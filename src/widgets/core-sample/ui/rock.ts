@@ -3,14 +3,18 @@ import textureUrl from './rock.png'
 export const THICKNESS = 0.195
 const SIZE = 1024
 
-/** Read one channel of the height map. A missing texture still leaves a shaded, usable model. */
+/** WebGL can upload the grayscale PNG directly, without a canvas readback. */
 export async function readRock() {
   const stone = new Image()
   stone.src = textureUrl
   await stone.decode()
+  return stone
+}
+
+function readChannel(stone: HTMLImageElement) {
   const surface = document.createElement('canvas')
   surface.width = surface.height = SIZE
-  const ctx = surface.getContext('2d')!
+  const ctx = surface.getContext('2d', { willReadFrequently: true })!
   ctx.drawImage(stone, 0, 0, SIZE, SIZE)
   const pixels = ctx.getImageData(0, 0, SIZE, SIZE).data
   const gray = new Uint8Array(SIZE * SIZE)
@@ -48,13 +52,21 @@ export function createRock() {
     half = Math.ceil(pitch * radius + depth / 2 + 0.045 * radius)
     stride = radius * 2
     const rows = 2 * half * prices.length
-    if (surface.width !== stride || surface.height !== rows || !raster) {
-      surface.width = stride
-      surface.height = rows
-      raster = paint.createImageData(stride, rows)
+    // Reuse the atlas through small changes of pitch and zoom. Shrink again
+    // when switching from the full-resolution still to the moving preview.
+    if (
+      !raster ||
+      surface.width < stride ||
+      surface.height < rows ||
+      surface.width > stride * 1.5
+    ) {
+      surface.width = Math.ceil(stride / 32) * 32
+      surface.height = Math.ceil(rows / 256) * 256
+      raster = paint.createImageData(surface.width, surface.height)
     } else raster.data.fill(0)
 
     const pixels = raster.data
+    const rowWidth = raster.width
     const cos = Math.cos(azimuth),
       sin = Math.sin(azimuth)
     const scale = SIZE / prices.length
@@ -107,7 +119,7 @@ export function createRock() {
           const value = (base + (grain - 127) * (0.34 + base * 0.003)) * light
           const shine = spec * Math.max(0, 0.8 + relief * 5) + vein * 1.75 * light
           const hue = x * x * x * 0.15
-          const pixel = 4 * (row * stride + col)
+          const pixel = 4 * (row * rowWidth + col)
           pixels[pixel] = value + shine
           pixels[pixel + 1] = value * green + shine * (0.93 - hue)
           pixels[pixel + 2] = value * blue + shine * (0.8 - hue * 2)
@@ -126,8 +138,8 @@ export function createRock() {
   return {
     project,
     slice,
-    setMap: (gray: Uint8Array) => {
-      map = gray
+    setMap(stone: HTMLImageElement) {
+      map = readChannel(stone)
     },
   }
 }

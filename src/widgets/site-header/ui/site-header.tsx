@@ -10,7 +10,7 @@ export function SiteHeader() {
         <a href="/#downloads" className="hover:text-ink">
           Данные
         </a>
-        <a href="/#works" className="hover:text-ink">
+        <a href="/#data" className="hover:text-ink">
           Источники
         </a>
         <a href="/#stories" className="hover:text-ink">
@@ -25,7 +25,7 @@ export function Wordmark() {
   return (
     <>
       <svg width="25" height="32" viewBox="0 0 25 32" aria-hidden>
-        <g fill="#eeb46c" transform="rotate(18 12 16)">
+        <g fill="var(--story-amber)" transform="rotate(18 12 16)">
           <ellipse cx="12" cy="5" rx="8.5" ry="3.5" />
           {[7.2, 14.4, 21.6].map((y, i) => (
             <path

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import { oilPoint, OIL_POINTS } from '@/entities/resource-curse'
-import { formatChange, formatNumber, formatShare } from '@/shared/lib/format'
+import { formatChange, formatNumber } from '@/shared/lib/format'
 import { mountScene } from './scene'
 import './core-sample.css'
 
@@ -17,10 +17,13 @@ export function CoreSample({ title, lede }: { title: string; lede: string }) {
     const run =
       section.offsetHeight - section.querySelector<HTMLElement>('.core-frame')!.offsetHeight
     const toDrop = section.getBoundingClientRect().top + run * 0.48
-    if (run && toDrop > run * 0.1) {
+    if (!run) {
+      // Keep the 2014–2016 comparison on the path when the animated intro is disabled.
+      document.getElementById('intro-insight')?.scrollIntoView({ behavior: 'instant' })
+    } else if (toDrop > run * 0.1) {
       window.scrollBy({ top: toDrop, behavior: 'smooth' })
     } else {
-      document.getElementById('problem')?.scrollIntoView({ behavior: run ? 'smooth' : 'instant' })
+      document.getElementById('problem')?.scrollIntoView({ behavior: 'smooth' })
     }
   }
 
@@ -96,9 +99,15 @@ export function CoreSample({ title, lede }: { title: string; lede: string }) {
           <canvas aria-hidden />
         </div>
       </section>
-      <p className="core-plain">
-        С 2014 по 2016 год средняя цена барреля Brent снизилась на {formatShare(-drop)}. {lede}
-      </p>
+      <div id="intro-insight" className="core-plain">
+        <div>
+          <p className="core-kicker">
+            Цена Brent <span>/</span> 2014 — 2016
+          </p>
+          <p className="display">{formatChange(drop, 0)}</p>
+        </div>
+        <p>{lede}</p>
+      </div>
     </>
   )
 }

@@ -69,12 +69,22 @@ export function OilDrop() {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)')
     let renderer: ReturnType<typeof reflector>
     let frame = 0
+    let pending: PointerEvent | undefined
     let x = 0,
       y = 0,
       tx = 0,
       ty = 0
     const paint = () => {
       frame = 0
+      if (pending) {
+        // Read layout at most once per frame, even with a high-rate pointing device.
+        const rect = stage.getBoundingClientRect()
+        if (rect.width && rect.height) {
+          tx = (2 * (pending.clientX - rect.left)) / rect.width - 1
+          ty = (2 * (pending.clientY - rect.top)) / rect.height - 1
+        }
+        pending = undefined
+      }
       x += (tx - x) * 0.22
       y += (ty - y) * 0.22
       renderer?.draw(x, y)
@@ -82,19 +92,28 @@ export function OilDrop() {
     }
     const move = (e: PointerEvent) => {
       if (!renderer || e.pointerType === 'touch' || reduce.matches) return
-      if (e.type === 'pointerleave') tx = ty = 0
-      else {
-        const rect = stage.getBoundingClientRect()
-        tx = (2 * (e.clientX - rect.left)) / rect.width - 1
-        ty = (2 * (e.clientY - rect.top)) / rect.height - 1
-      }
+      if (e.type === 'pointerleave') {
+        pending = undefined
+        tx = ty = 0
+      } else pending = e
       if (!frame) frame = requestAnimationFrame(paint)
     }
-    const lost = () => {
+    const stop = () => {
       cancelAnimationFrame(frame)
+      frame = 0
+      pending = undefined
+      if (x || y) renderer?.draw(0, 0)
+      x = y = tx = ty = 0
+    }
+    const lost = () => {
       renderer = undefined
+      stop()
       el.removeAttribute('data-ready')
     }
+    // End the reflection easing if the scene leaves the viewport mid-gesture.
+    const visibility = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) stop()
+    })
     // Keep startup and normal scrolling free of per-frame GPU work.
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -104,6 +123,8 @@ export function OilDrop() {
         if (renderer) {
           renderer.draw(0, 0)
           el.setAttribute('data-ready', '')
+          visibility.observe(stage)
+          reduce.addEventListener('change', stop)
         }
       },
       { rootMargin: '75% 0px' },
@@ -114,6 +135,8 @@ export function OilDrop() {
     stage.addEventListener('pointerleave', move)
     return () => {
       observer.disconnect()
+      visibility.disconnect()
+      reduce.removeEventListener('change', stop)
       cancelAnimationFrame(frame)
       el.removeEventListener('webglcontextlost', lost)
       stage.removeEventListener('pointermove', move)

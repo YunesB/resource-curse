@@ -75,6 +75,56 @@
   }
 }
 
+/* A single frame for the cover, pinned charts and reading materials. */
+:root {
+  --story-width: 1520px;
+  --story-edge: clamp(40px, 6.2vw, 96px);
+  --story-amber: #f2b967;
+  --story-bg: #101416;
+  --story-ink: #faf6ee;
+  --story-rule: #353b3e;
+  --story-muted: #b8bec1;
+  --story-radius: 7px;
+  --story-ease: 180ms ease-out;
+}
+@media (max-width: 1100px) {
+  :root {
+    --story-edge: 4vw;
+  }
+}
+@media (max-width: 900px) and (orientation: portrait), (max-width: 580px) {
+  :root {
+    --story-edge: 5vw;
+  }
+}
+:root:has(.rc-story) {
+  scrollbar-gutter: stable;
+  color-scheme: dark;
+  background: var(--story-bg);
+}
+html:has(#root:empty) {
+  background: var(--story-bg);
+}
+.rc-story {
+  --dark: var(--story-bg);
+  --page: var(--dark);
+  --ink: var(--story-ink);
+  --ink-2: var(--story-muted);
+  --rule: var(--story-rule);
+  --raised: #1a2023;
+  --amber: var(--story-amber);
+  --mint: #7edfc3;
+  --blue: #85c8ff;
+  --lilac: #d0adff;
+  background: var(--page);
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --story-ease: 0s;
+  }
+}
+
 @theme inline {
   --font-display: 'Geologica Variable', 'Golos Text Variable', system-ui, sans-serif;
   --font-sans: 'Golos Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;

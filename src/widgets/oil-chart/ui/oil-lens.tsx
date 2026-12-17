@@ -1,6 +1,6 @@
 import { scaleLinear } from 'd3-scale'
 import { area, line } from 'd3-shape'
-import { type KeyboardEvent, type PointerEvent, useId, useState } from 'react'
+import { type KeyboardEvent, type PointerEvent, useId, useMemo, useState } from 'react'
 import { OIL_POINTS, oilPoint, type OilPoint } from '@/entities/resource-curse'
 import { formatNumber as fmt } from '@/shared/lib/format'
 import { useSize } from '@/shared/lib/use-size'
@@ -175,13 +175,16 @@ function PriceSeries({
 }) {
   const isOil = metric === 'brent'
   const color = isOil ? series.brent.color : series.gdp.color
-  const curve = line<OilPoint>()
-    .x((p) => x(p.year))
-    .y((p) => y(p[metric]))(OIL_POINTS)!
-  const fill = area<OilPoint>()
-    .x((p) => x(p.year))
-    .y0(bottom)
-    .y1((p) => y(p[metric]))(OIL_POINTS)!
+  const { curve, fill } = useMemo(() => {
+    const curve = line<OilPoint>()
+      .x((p) => x(p.year))
+      .y((p) => y(p[metric]))(OIL_POINTS)!
+    const fill = area<OilPoint>()
+      .x((p) => x(p.year))
+      .y0(bottom)
+      .y1((p) => y(p[metric]))(OIL_POINTS)!
+    return { curve, fill }
+  }, [x, y, metric, bottom])
   return (
     <g color={color}>
       <defs>
@@ -221,6 +224,19 @@ function caption(year: number, scene: Scene) {
   )
 }
 
+// Changing the highlighted year only affects the markers and readout.
+function frame(w: number, h: number, pair: boolean, zoom: boolean) {
+  const g = geometry(pair ? STATES.kzt : STATES.brent, w, h)
+  const { x0, x1, y0, y1, split } = g
+  const short = h < 300
+  const mid = pair ? (y0 + y1) / 2 - (short ? 22 : 32) : y1
+  const yOil = pair ? scaleLinear([0, 120], [mid, y0]) : g.yBrent
+  const tengeTop = pair ? mid + (short ? 43 : 62) : split + 62
+  const yKzt = scaleLinear(zoom ? [100, 400] : [100, 550], [y1, tengeTop])
+  const x = zoom ? scaleLinear([2013, 2016], [x0, x1]) : g.xTime
+  return { x0, x1, y0, y1, short, mid, yOil, tengeTop, yKzt, x }
+}
+
 export function OilLens({ scene }: { scene: Scene }) {
   const [ref, { width: w, height: h }] = useSize<HTMLDivElement>()
   const [hover, setHover] = useState<{ mode: string; year: number } | null>(null)
@@ -232,15 +248,11 @@ export function OilLens({ scene }: { scene: Scene }) {
   const mode = `${scene}-${zoom}`
   const mark = hover?.mode === mode ? hover.year : null
   const year = mark ?? 2016
+  const { x0, x1, y0, y1, short, mid, yOil, tengeTop, yKzt, x } = useMemo(
+    () => frame(w, h, pair, zoom),
+    [w, h, pair, zoom],
+  )
   if (w <= 0 || h <= 0) return <div ref={ref} className="oil-lens" />
-  const g = geometry(pair ? STATES.kzt : STATES.brent, w, h)
-  const { x0, x1, y0, y1, split } = g
-  const short = h < 300
-  const mid = pair ? (y0 + y1) / 2 - (short ? 22 : 32) : y1
-  const yOil = pair ? scaleLinear([0, 120], [mid, y0]) : g.yBrent
-  const tengeTop = pair ? mid + (short ? 43 : 62) : split + 62
-  const yKzt = scaleLinear(zoom ? [100, 400] : [100, 550], [y1, tengeTop])
-  const x = zoom ? scaleLinear([2013, 2016], [x0, x1]) : g.xTime
   const min = shock ? 2014 : zoom ? 2013 : OIL_POINTS[0].year
   const max = shock || zoom ? 2016 : OIL_POINTS.at(-1)!.year
   const set = (v: number) => {

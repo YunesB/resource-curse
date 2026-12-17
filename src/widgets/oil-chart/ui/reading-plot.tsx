@@ -1,5 +1,5 @@
 import { area, line } from 'd3-shape'
-import { useId } from 'react'
+import { memo, useId } from 'react'
 import { OIL_POINTS, type Link, type OilPoint } from '@/entities/resource-curse'
 import { formatLogChange } from '@/shared/lib/format'
 import { coordinates, yearLabels, type ReadingFrame } from '../model/geometry'
@@ -155,12 +155,69 @@ function Fit({ g, link }: { g: ReadingFrame; link: Link }) {
 
 type PlotProps = { g: ReadingFrame; link: Link | null; selected: OilPoint; omitted?: number }
 
+// Keep the axes, fit and observation marks mounted while just the cursor and labels move.
+type LayerProps = Omit<PlotProps, 'selected'> & { id: string }
+
+const Backdrop = memo(function Backdrop({ g, link, omitted, id }: LayerProps) {
+  const time = g.mode === 'time'
+  return (
+    <>
+      <defs>
+        <Glass id={id + 'oil'} color={amber} />
+        <Glass id={id + 'currency'} color={blue} />
+        <Glass id={id + 'sample'} color="var(--accent)" />
+      </defs>
+      {time ? <Timeline g={g} id={id} /> : <Axes key={g.mode} g={g} />}
+      {link && <Fit key={`${link.mode}-${link.period}-${omitted}`} g={g} link={link} />}
+    </>
+  )
+})
+
+const Points = memo(function Points({ g, link, omitted, id }: LayerProps) {
+  const time = g.mode === 'time'
+  const { radius } = g
+  const inSample = (year: number) => !link || (year >= link.from && year <= link.to)
+  return OIL_POINTS.map((p) => {
+    const at = coordinates(g, p)
+    const active = inSample(p.year)
+    const skip = p.year === omitted
+    const xy = at ?? { x: g.x(0), y: g.y(0) }
+    const r = time ? radius * 0.6 : active ? radius : radius * 0.64
+    return (
+      <g key={p.year}>
+        <g
+          className="oc-point oc-oil"
+          style={{ ...translate(xy.x, time ? g.oilY(p.brent) : xy.y), opacity: time ? 1 : 0 }}
+        >
+          <circle r={radius * 0.6} fill={`url(#${id}oil)`} stroke={amber} />
+        </g>
+        <g
+          className="oc-point"
+          style={{ ...translate(xy.x, xy.y), opacity: !at ? 0 : active ? 1 : 0.35 }}
+        >
+          {skip ? (
+            <path d="M-5 -5L5 5M-5 5L5 -5" stroke="#fff" strokeWidth={2} />
+          ) : (
+            <>
+              <circle r={r} fill="#101416" />
+              <circle
+                r={r}
+                fill={active ? `url(#${id}${time ? 'currency' : 'sample'})` : '#5b656d'}
+                stroke={time ? blue : active ? 'var(--accent)' : '#c3ced7'}
+              />
+            </>
+          )}
+        </g>
+      </g>
+    )
+  })
+})
+
 export function ReadingPlot({ g, link, selected, omitted }: PlotProps) {
   const id = useId()
   const time = g.mode === 'time'
   const cursor = coordinates(g, selected)!
   const { radius } = g
-  const inSample = (year: number) => !link || (year >= link.from && year <= link.to)
   const labels = yearLabels(g, selected.year, link)
   const tag = labels.find((t) => t.year === selected.year)
   const cursorPath = time
@@ -169,13 +226,7 @@ export function ReadingPlot({ g, link, selected, omitted }: PlotProps) {
 
   return (
     <svg viewBox={`0 0 ${g.w} ${g.h}`} aria-hidden>
-      <defs>
-        <Glass id={id + 'oil'} color={amber} />
-        <Glass id={id + 'currency'} color={blue} />
-        <Glass id={id + 'sample'} color="var(--accent)" />
-      </defs>
-      {time ? <Timeline g={g} id={id} /> : <Axes key={g.mode} g={g} />}
-      {link && <Fit key={`${link.mode}-${link.period}-${omitted}`} g={g} link={link} />}
+      <Backdrop g={g} link={link} omitted={omitted} id={id} />
       <path d={cursorPath} className="oc-cross" />
       {tag && Math.abs(tag.y - cursor.y) > tag.hh + radius * 2 + 4 && (
         <path
@@ -184,40 +235,7 @@ export function ReadingPlot({ g, link, selected, omitted }: PlotProps) {
           opacity=".6"
         />
       )}
-      {OIL_POINTS.map((p) => {
-        const at = coordinates(g, p)
-        const active = inSample(p.year)
-        const skip = p.year === omitted
-        const xy = at ?? { x: g.x(0), y: g.y(0) }
-        const r = time ? radius * 0.6 : active ? radius : radius * 0.64
-        return (
-          <g key={p.year}>
-            <g
-              className="oc-point oc-oil"
-              style={{ ...translate(xy.x, time ? g.oilY(p.brent) : xy.y), opacity: time ? 1 : 0 }}
-            >
-              <circle r={radius * 0.6} fill={`url(#${id}oil)`} stroke={amber} />
-            </g>
-            <g
-              className="oc-point"
-              style={{ ...translate(xy.x, xy.y), opacity: !at ? 0 : active ? 1 : 0.35 }}
-            >
-              {skip ? (
-                <path d="M-5 -5L5 5M-5 5L5 -5" stroke="#fff" strokeWidth={2} />
-              ) : (
-                <>
-                  <circle r={r} fill="#101416" />
-                  <circle
-                    r={r}
-                    fill={active ? `url(#${id}${time ? 'currency' : 'sample'})` : '#5b656d'}
-                    stroke={time ? blue : active ? 'var(--accent)' : '#c3ced7'}
-                  />
-                </>
-              )}
-            </g>
-          </g>
-        )
-      })}
+      <Points g={g} link={link} omitted={omitted} id={id} />
       {/* Redraw the chosen point above near-coincident years, without jittering their positions. */}
       {[
         ...(time ? [{ y: g.oilY(selected.brent), color: amber }] : []),

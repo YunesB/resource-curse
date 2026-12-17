@@ -1,1 +1,2 @@
-export { StoryProgress, type ProgressChapter } from './ui/story-progress'
+export { StoryProgress } from './ui/story-progress'
+export { useActiveStep } from './model/use-active-step'

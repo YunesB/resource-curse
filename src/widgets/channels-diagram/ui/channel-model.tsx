@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { memo, useId } from 'react'
 import type { ChannelId } from '@/entities/resource-curse'
 
 const colors = {
@@ -184,7 +184,7 @@ function Scales({ light, edge, mid, shade, dark, metal, roof, wall, glass }: Mat
 
 const models = { economy: Factory, tax: Treasury, institutions: Scales }
 
-export function ChannelModel({ channel }: { channel: ChannelId }) {
+export const ChannelModel = memo(function ChannelModel({ channel }: { channel: ChannelId }) {
   const id = useId()
   const [light, edge, mid, shade, dark] = colors[channel]
   const Model = models[channel]
@@ -228,4 +228,4 @@ export function ChannelModel({ channel }: { channel: ChannelId }) {
       />
     </svg>
   )
-}
+})

@@ -15,12 +15,8 @@ function ScrollManager() {
       let cancelled = false
       const frame = requestAnimationFrame(() => {
         void document.fonts.ready.then(() => {
-          if (!cancelled)
-            target.scrollIntoView({
-              behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
-                ? 'instant'
-                : 'smooth',
-            })
+          // Deep links should not play through all earlier charts on the way to the target.
+          if (!cancelled) target.scrollIntoView({ behavior: 'instant' })
         })
       })
       return () => {

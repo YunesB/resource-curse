@@ -98,13 +98,16 @@ export function mountScene(root: HTMLElement) {
   if (!context) return
   const ctx = context
 
-  const rock = createRock()
+  // Only the fallback renderer needs an off-screen canvas and a CPU copy of the texture.
+  let rock: ReturnType<typeof createRock> | undefined
   let gpu = gpuRock(canvas, prices.length, () => {
     gpu?.dispose()
     gpu = undefined
-    projected = ''
-    schedule()
+    rock = createRock()
+    loadTexture()
+    redraw()
   })
+  if (!gpu) rock = createRock()
   let shown = 0,
     lastFrame = 0
   let layers: Disc[] = []
@@ -117,9 +120,25 @@ export function mountScene(root: HTMLElement) {
   let refinement = 0
   let refining = false
 
-  function paint(fine: boolean) {
+  // The pinned frame doesn't move relative to its contents. Measure them together
+  // only after a layout change, before any opacity or transform writes.
+  function measure() {
+    const box = selector.getBoundingClientRect()
+    const stageY = box.y - frame.getBoundingClientRect().top
+    const start = window.scrollY + root.getBoundingClientRect().top
     const run = root.offsetHeight - frame.offsetHeight
-    const scroll = -root.getBoundingClientRect().top
+    // Native anchors and offsetHeight round fractional viewport units differently.
+    const end = start + (run ? run - 1 : frame.offsetHeight)
+    return { w: frame.clientWidth, h: frame.clientHeight, box, stageY, start, run, end }
+  }
+  let layout: ReturnType<typeof measure> | undefined
+  let lastPose = -1
+  let lastYear = 0
+
+  function paint(fine: boolean) {
+    layout ??= measure()
+    const { w, h, box, stageY, start, run, end } = layout
+    const scroll = window.scrollY - start
     const target = run ? Math.min(1, Math.max(0, scroll / run)) : 0
     // Interpolate only the specimen. Native scrolling, links and the reading line
     // remain attached to the page. Snap when jumping to a chapter or resizing.
@@ -132,17 +151,21 @@ export function mountScene(root: HTMLElement) {
     if (Math.abs(shown - target) * run > 0.35) schedule()
     else shown = target
     const p = shown
-    // Static layouts have no pinned interval. Their model needs no updates below the fold.
-    // Native anchor scrolling and offsetHeight round fractional viewport units differently.
-    const done = run ? scroll >= run - 1 : scroll >= frame.offsetHeight
-    if (done && frame.hasAttribute('data-done')) return
-    frame.toggleAttribute('data-done', done)
-    frame.inert = done
+    const done = window.scrollY >= end
+    if (frame.inert !== done) {
+      frame.toggleAttribute('data-done', done)
+      frame.inert = done
+      lastPose = -1
+    }
     if (done) return
 
-    const w = frame.clientWidth,
-      h = frame.clientHeight
-    const box = selector.getBoundingClientRect()
+    // The opening and the 2014–2016 close-up each hold a still pose.
+    // Changing the selected year only affects labels on the 2D overlay.
+    const pose = p <= 0.55 ? Math.max(0.11, Math.min(0.42, p)) : p
+    const samePose = lastPose === pose
+    if (samePose && selected === lastYear && !fine) return
+    lastPose = pose
+    lastYear = selected
     const small = box.width > w * 0.68
     const focus = ease(0.11, 0.42, p)
     const depart = ease(0.55, 0.87, p)
@@ -151,7 +174,6 @@ export function mountScene(root: HTMLElement) {
     const stats = ease(0.245, 0.37, p) * (1 - ease(0.57, 0.75, p))
     const r = Math.min(box.width / (small ? 4.25 : 4.35), box.height / 5.26) * (1 + 0.22 * focus)
     const cx = box.x + box.width * mix(0.49, 0.43, focus)
-    const stageY = box.y - frame.getBoundingClientRect().top
     const cy = stageY + box.height * (0.49 - focus * 0.03)
     const tilt = mix(small ? 0.5 : 0.39, 0.04, focus)
     pitch = mix(0.33, 0.235, focus)
@@ -185,13 +207,13 @@ export function mountScene(root: HTMLElement) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, w, h)
     ctx.globalAlpha = 1 - depart
-    dust(ctx, cx, cy, r, focus)
+    if (depart < 1) dust(ctx, cx, cy, r, focus)
     // Limit work during the camera move and refine the mineral grain when it stops.
     refining = !gpu && !fine && focus > 0 && focus < 1
     const detail = refining ? Math.min(112, r) : Math.min(260, r * Math.max(1.6, dpr))
     const key = `${Math.round(detail)}-${focus.toFixed(3)}`
-    if (gpu) gpu.begin(w, h, dpr, pitch, focus)
-    else if (key !== projected) {
+    if (gpu && !samePose) gpu.begin(w, h, dpr, pitch, focus)
+    if (rock && key !== projected) {
       rock.project(detail, pitch, focus * 1.32, prices, focus * 0.45)
       projected = key
     }
@@ -243,8 +265,8 @@ export function mountScene(root: HTMLElement) {
       const ambient = 0.3 * ease(0.45 * r, 1.55 * r, inset)
       ctx.globalAlpha = (1 - point) * (accent ? 1 : mix(1, ambient, focus))
       if (point < 1 && ctx.globalAlpha > 0.001) {
-        if (gpu) gpu.layer(i, d, ctx.globalAlpha)
-        else rock.slice(ctx, i, d.radius)
+        if (gpu && !samePose) gpu.layer(i, d, ctx.globalAlpha)
+        rock?.slice(ctx, i, d.radius)
       }
       if (point > 0) {
         ctx.globalAlpha = point * (1 - ease(0.94, 1, p))
@@ -260,12 +282,16 @@ export function mountScene(root: HTMLElement) {
     function mark(year: number, left: boolean, dy: number) {
       label(ctx, layers[year - first], pitch, left, left ? box.left : box.right, dy, tight)
     }
-    const gapYears = Math.ceil((tight ? 36 : 45) / (step * r * Math.cos(tilt)))
-    if (selected <= last - gapYears) mark(last, true, -r * 0.36)
-    if (selected >= first + gapYears) mark(first, false, -r * 0.16)
-    mark(selected, selected >= 2018, -r * 0.27)
-    ctx.globalAlpha = stats
-    for (const year of [2014, 2015, 2016]) mark(year, false, (2015 - year) * 12)
+    if (ctx.globalAlpha) {
+      const gapYears = Math.ceil((tight ? 36 : 45) / (step * r * Math.cos(tilt)))
+      if (selected <= last - gapYears) mark(last, true, -r * 0.36)
+      if (selected >= first + gapYears) mark(first, false, -r * 0.16)
+      mark(selected, selected >= 2018, -r * 0.27)
+    }
+    if (stats) {
+      ctx.globalAlpha = stats
+      for (const year of [2014, 2015, 2016]) mark(year, false, (2015 - year) * 12)
+    }
     ctx.globalAlpha = 1
   }
 
@@ -279,9 +305,23 @@ export function mountScene(root: HTMLElement) {
   function schedule() {
     if (!raf) raf = requestAnimationFrame(rafPaint)
   }
-  function resize() {
-    targets = []
+  function onScroll() {
+    // No animation frames below the cover or while the static layout scrolls.
+    // Keep the crossing in both directions, including a jump to the top.
+    if (layout) {
+      const below = window.scrollY >= layout.end
+      if (below === frame.inert && (below || !layout.run)) return
+    }
     schedule()
+  }
+  function redraw() {
+    lastPose = -1
+    schedule()
+  }
+  function resize() {
+    layout = undefined
+    targets = []
+    redraw()
   }
   function choose(year: number) {
     year = Math.min(last, Math.max(first, year))
@@ -333,33 +373,43 @@ export function mountScene(root: HTMLElement) {
   }
   story?.addEventListener('focusin', revealStory)
   const observer = new ResizeObserver(resize)
-  for (const element of [root, selector, chart]) observer.observe(element)
-  window.addEventListener('scroll', schedule, { passive: true })
-  window.addEventListener('resize', resize)
+  for (const element of [root, frame, selector, chart]) observer.observe(element)
+  // Zoom and moving the window between displays can change DPR without a CSS resize.
+  let ratio = window.devicePixelRatio
+  function checkScale() {
+    if (ratio !== window.devicePixelRatio) {
+      ratio = window.devicePixelRatio
+      resize()
+    }
+  }
+  window.addEventListener('resize', checkScale)
+  window.addEventListener('scroll', onScroll, { passive: true })
   selector.addEventListener('keydown', keyboard)
   selector.addEventListener('pointermove', pointer)
   selector.addEventListener('pointerup', pointer)
-  readRock()
-    .then((gray) => {
+  async function loadTexture() {
+    try {
+      const stone = await readRock()
       if (disposed) return
-      rock.setMap(gray)
-      gpu?.setMap(gray)
+      const renderer = gpu ?? rock
+      renderer?.setMap(stone)
       projected = ''
-      schedule()
-    })
-    .catch(() => {
+      redraw()
+    } catch {
       /* Keep the lit stone if its relief map is unavailable. */
-    })
+    }
+  }
+  loadTexture()
   document.fonts.ready.then(() => {
-    if (!disposed) schedule()
+    if (!disposed) resize()
   })
   paint(true)
   return () => {
     disposed = true
     gpu?.dispose()
     story?.removeEventListener('focusin', revealStory)
-    window.removeEventListener('scroll', schedule)
-    window.removeEventListener('resize', resize)
+    window.removeEventListener('scroll', onScroll)
+    window.removeEventListener('resize', checkScale)
     selector.removeEventListener('keydown', keyboard)
     selector.removeEventListener('pointermove', pointer)
     selector.removeEventListener('pointerup', pointer)

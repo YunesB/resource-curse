@@ -57,7 +57,7 @@ const theory = STEPS.filter((s): s is TheoryStep => s.chapter === 'theory')
 const works = [...new Set(theory.flatMap((s) => s.works ?? []))]
 const number = (n: number) => String(n).padStart(2, '0')
 const nextSection = (id: Step['chapter']) =>
-  CHAPTERS[chapterIndex(id) + 1] ?? { id: 'downloads', name: 'Данные и расчёты' }
+  CHAPTERS.at(chapterIndex(id) + 1) ?? { id: 'downloads', name: 'Данные и расчёты' }
 function destination(step: Step) {
   // Keep original public anchors for the former multi-part chapters.
   if (step.chapter === 'questions') {
@@ -69,10 +69,11 @@ function destination(step: Step) {
 }
 
 function goTo(id: string) {
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
-  document
-    .getElementById(id)
-    ?.scrollIntoView({ behavior: reduce ? 'instant' : 'smooth', block: 'start' })
+  const target = document.getElementById(id)
+  if (!target) return
+  const nearby = Math.abs(target.getBoundingClientRect().top) <= 2.25 * window.innerHeight
+  const animate = nearby && !matchMedia('(prefers-reduced-motion: reduce)').matches
+  target.scrollIntoView({ behavior: animate ? 'smooth' : 'instant', block: 'start' })
 }
 
 function Arrow({ back = false }: { back?: boolean }) {
@@ -269,11 +270,15 @@ function ChapterTools({ step }: { step: Step }) {
       <a className="ocp-home" href="#root" aria-label="Керн — к началу">
         <Wordmark />
       </a>
-      <h2 id={step.chapter + '-name'}>
-        <span>Глава {number(index + 1)}</span>
-        {CHAPTERS[index].name}
-      </h2>
-      {grouped(step) && <GroupNav step={step} />}
+      <div className="ocp-heading">
+        <h2 id={step.chapter + '-name'}>
+          <span>
+            Глава {number(index + 1)} <i>/ {number(CHAPTERS.length)}</i>
+          </span>
+          <b>{CHAPTERS[index].name}</b>
+        </h2>
+        {grouped(step) && <GroupNav step={step} />}
+      </div>
       <button
         type="button"
         aria-haspopup="dialog"
@@ -342,6 +347,14 @@ function ChapterTools({ step }: { step: Step }) {
                 <Arrow />
               </a>
             ))}
+            <a
+              href="#downloads"
+              className="ocp-index-files"
+              onClick={() => chapters.current?.close()}
+            >
+              <span aria-hidden>↓</span>
+              Данные и расчёты <Arrow />
+            </a>
           </nav>
         </div>
       </dialog>
@@ -462,20 +475,61 @@ function Graphic({ step }: { step: Step }) {
 type Props = {
   stops: Step[]
   firstIndex: number
+  nearby: boolean
   index: number
-  register: (index: number) => (node: HTMLElement | null) => void
+  register: ((node: HTMLElement | null) => void)[]
 }
+
+// Only the old and new passages change when a chart advances.
+const Passage = memo(function Passage({
+  item,
+  register,
+  current,
+  last,
+}: {
+  item: Step
+  register: Props['register'][number]
+  current: boolean
+  last: boolean
+}) {
+  const next = nextSection(item.chapter)
+  return (
+    <article id={destination(item)} ref={register} data-current={current || undefined}>
+      <div className="ocp-kicker">{item.chapter === 'problem' ? item.period : item.kicker}</div>
+      <h3 className="display">{item.title}</h3>
+      <p>{item.text}</p>
+      {item.chapter !== 'problem' && item.observation && (
+        <p className="ocp-observation">{item.observation}</p>
+      )}
+      <RefsLine works={item.works} data={item.data} />
+      {last && (
+        <a className="ocp-end" href={`#${next.id}`}>
+          <span>
+            {next.id === 'downloads'
+              ? 'Материалы'
+              : `Глава ${number(chapterIndex(item.chapter) + 2)}`}
+          </span>
+          {next.name} <Arrow />
+        </a>
+      )}
+    </article>
+  )
+})
 
 // Off-screen chapters keep their plots and dialog trees unchanged on each scene transition.
 export const OpeningChapter = memo(function OpeningChapter({
   stops,
   firstIndex,
+  nearby,
   index,
   register,
 }: Props) {
+  // Warm up charts one passage before entry. Keep them mounted on return so the
+  // reader's selection survives. The chart box and all anchors always occupy space.
+  const [mounted, setMounted] = useState(nearby)
+  if (nearby && !mounted) setMounted(true)
   const step = stops[index]
   const id = step.chapter
-  const next = nextSection(id)
   return (
     <section
       id={id}
@@ -488,35 +542,19 @@ export const OpeningChapter = memo(function OpeningChapter({
         <div className="ocp-stage">
           <ChapterTools step={step} />
           <div className="ocp-art">
-            <div className="rc-graphic">
-              <Graphic step={step} />
-            </div>
+            <div className="rc-graphic">{mounted && <Graphic step={step} />}</div>
           </div>
           <StepNav index={index} stops={stops} />
         </div>
         <div className="ocp-copy">
           {stops.map((item, i) => (
-            <article
-              id={destination(item)}
+            <Passage
               key={item.id}
-              ref={register(firstIndex + i)}
-              data-current={i === index || undefined}
-            >
-              <div className="ocp-kicker">
-                {item.chapter === 'problem' ? item.period : item.kicker}
-              </div>
-              <h3 className="display">{item.title}</h3>
-              <p>{item.text}</p>
-              {item.chapter !== 'problem' && item.observation && (
-                <p className="ocp-observation">{item.observation}</p>
-              )}
-              <RefsLine works={item.works} data={item.data} />
-              {i === stops.length - 1 && (
-                <a className="ocp-end" href={`#${next.id}`}>
-                  Дальше · {next.name} <Arrow />
-                </a>
-              )}
-            </article>
+              item={item}
+              register={register[firstIndex + i]}
+              current={i === index}
+              last={i === stops.length - 1}
+            />
           ))}
         </div>
       </div>

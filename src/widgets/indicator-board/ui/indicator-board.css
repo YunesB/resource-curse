@@ -279,7 +279,7 @@
   font-weight: 510;
   color: #0f1619;
   background: var(--tone);
-  animation: ib-reveal 0.32s both;
+  animation: ib-reveal 0.32s;
 }
 .ib-row .ib-cells > [data-strength='weak'] {
   background: #344555;

@@ -229,13 +229,9 @@
 }
 .cd-map button[aria-pressed='false']:not(:hover, :focus-visible) .cd-model {
   opacity: 0.57;
-  transform: scale(0.85);
 }
 .cd-map button[aria-pressed='false']:not(:hover, :focus-visible) .cd-name {
   color: #acb3b6;
-}
-.cd-map :is(a, button):is(:hover, :focus-visible) .cd-model {
-  transform: translateY(-4%) scale(1.035);
 }
 .cd-topic {
   color: #e3e3de;
@@ -344,16 +340,23 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .cd-map button[aria-pressed='false']:not(:hover, :focus-visible) .cd-model {
+    transform: scale(0.85);
+  }
+  .cd-map :is(a, button):is(:hover, :focus-visible) .cd-model {
+    transform: translateY(-4%) scale(1.035);
+  }
+
   .cd-study,
   .cd-map,
   .cd-paths {
-    animation: cd-appear 0.5s 0.14s both;
+    animation: cd-appear 0.5s 0.14s backwards;
   }
   .cd-chain {
-    animation: cd-appear 0.36s both;
+    animation: cd-appear 0.36s;
   }
   .cd-paper {
-    animation: cd-appear 0.32s both;
+    animation: cd-appear 0.32s backwards;
   }
   .cd-pulse {
     animation: cd-trace 1.8s 0.1s var(--ease) 2 both;

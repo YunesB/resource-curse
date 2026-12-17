@@ -16,7 +16,7 @@
     "data": "python3 -I scripts/build_all.py && npm run data:derived",
     "data:refresh": "python3 -I scripts/build_all.py --refresh && npm run data:derived",
     "data:derived": "python3 -I scripts/build_finance.py && node --experimental-strip-types scripts/export_links.mjs && python3 -I scripts/build_archive.py",
-    "test": "python3 -I scripts/test_data.py && python3 -I scripts/test_release.py && node --experimental-strip-types --test scripts/test_model.mjs scripts/test_brent.mjs && node --experimental-strip-types scripts/export_links.mjs --check"
+    "test": "python3 -I scripts/test_data.py && python3 -I scripts/test_release.py && node --experimental-strip-types --test scripts/test_model.mjs scripts/test_brent.mjs scripts/test_progress.mjs && node --experimental-strip-types scripts/export_links.mjs --check"
   },
   "dependencies": {
     "@fontsource-variable/geologica": "^5.3.1",

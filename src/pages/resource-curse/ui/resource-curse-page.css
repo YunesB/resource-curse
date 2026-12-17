@@ -1,15 +1,5 @@
 .rc-after {
-  --page: #101416;
-  --ink: #faf6ee;
-  --ink-2: #b8bec1;
-  --rule: #353b3e;
-  --raised: #1a2023;
-  --amber: #f2b967;
-  --mint: #7edfc3;
-  --blue: #85c8ff;
-  --lilac: #d0adff;
   --bar: clamp(66px, 9vh, 84px);
-  --edge: clamp(40px, 6.2vw, 96px);
   background: var(--page);
   color: var(--ink);
   color-scheme: dark;
@@ -29,7 +19,7 @@
   scroll-margin-top: calc(var(--bar) + 15px);
 }
 .rc-wrap {
-  width: min(calc(100% - var(--edge) * 2), 1224px);
+  width: calc(min(100%, var(--story-width)) - 2 * var(--story-edge));
   margin-inline: auto;
 }
 
@@ -154,7 +144,7 @@
   padding: 10px 18px;
   background: var(--amber);
   color: var(--page);
-  border-radius: 7px;
+  border-radius: var(--story-radius);
 }
 .rc-zip span {
   padding-left: 11px;
@@ -250,9 +240,6 @@
 }
 
 @media (max-width: 1100px) {
-  .rc-after {
-    --edge: 4vw;
-  }
   .rc-actions {
     gap: 10px 16px;
   }
@@ -289,7 +276,6 @@
 }
 @media (max-width: 700px) {
   .rc-after {
-    --edge: 5vw;
     --bar: 54px;
   }
   .rc-logo {
@@ -389,8 +375,8 @@
 @media (prefers-reduced-motion: no-preference) {
   .rc-after :is(a, button, summary) {
     transition:
-      color 0.18s,
-      background-color 0.18s,
-      border-color 0.18s;
+      color var(--story-ease),
+      background-color var(--story-ease),
+      border-color var(--story-ease);
   }
 }

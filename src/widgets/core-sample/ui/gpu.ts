@@ -138,18 +138,8 @@ export function gpuRock(overlay: HTMLCanvasElement, count: number, lost: () => v
   overlay.before(canvas)
 
   return {
-    setMap(gray: Uint8Array) {
-      gl.texImage2D(
-        gl.TEXTURE_2D,
-        0,
-        gl.LUMINANCE,
-        1024,
-        1024,
-        0,
-        gl.LUMINANCE,
-        gl.UNSIGNED_BYTE,
-        gray,
-      )
+    setMap(stone: HTMLImageElement) {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, stone)
     },
     begin(w: number, h: number, dpr: number, pitch: number, focus: number) {
       const scale = Math.min(2, Math.max(1.5, dpr), Math.sqrt(4400000 / (w * h)))

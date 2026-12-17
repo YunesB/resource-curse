@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { memo, useId, useState } from 'react'
 import { RANGES, shortLabel } from '@/entities/resource-curse'
 import { BOUNDARIES, COMMON_INDICATORS } from '../model/boundaries'
 import './boundary-plot.css'
@@ -10,7 +10,7 @@ const end = RANGES.p2.changes[1]
 const pitch = 29
 const base = (COMMON_INDICATORS.length - 1) * pitch + 13
 
-function Stack({ count }: { count: number }) {
+const Stack = memo(function Stack({ count }: { count: number }) {
   const id = useId()
   return (
     <svg viewBox={`0 0 80 ${base + 43}`} aria-hidden preserveAspectRatio="none">
@@ -29,6 +29,26 @@ function Stack({ count }: { count: number }) {
           <stop stopColor="#31638a" />
           <stop offset="1" stopColor="#95e4ff" />
         </linearGradient>
+        <g id={id + '-lit'}>
+          <path d="M-34 0A34 11 0 0 0 34 0V20A34 11 0 0 1 -34 20Z" fill={`url(#${id}-metal)`} />
+          <path d="M-34 20A34 11 0 0 0 34 20" stroke="currentColor" strokeWidth="1.3" fill="none" />
+          <ellipse
+            rx="34"
+            ry="11"
+            stroke="currentColor"
+            strokeWidth="1.25"
+            fill={`url(#${id}-top)`}
+          />
+          <ellipse rx="27" ry="8" stroke="#ddfaff" opacity=".38" fill="none" />
+        </g>
+        <ellipse
+          id={id + '-empty'}
+          rx="34"
+          ry="11"
+          stroke="currentColor"
+          strokeWidth="1.25"
+          fill="none"
+        />
       </defs>
       <ellipse
         cx="40"
@@ -40,36 +60,17 @@ function Stack({ count }: { count: number }) {
         strokeOpacity=".4"
       />
       {COMMON_INDICATORS.map((ind, i) => (
-        <g
+        <use
           key={ind.id}
-          transform={`translate(40 ${base - pitch * i})`}
+          href={`#${id}-${i < count ? 'lit' : 'empty'}`}
+          x={40}
+          y={base - pitch * i}
           className={i < count ? 'bs-lit' : 'bs-empty'}
-        >
-          <path
-            d="M-34 0A34 11 0 0 0 34 0V20A34 11 0 0 1 -34 20Z"
-            fill={i < count ? `url(#${id}-metal)` : 'none'}
-          />
-          {i < count && (
-            <path
-              d="M-34 20A34 11 0 0 0 34 20"
-              stroke="currentColor"
-              strokeWidth="1.3"
-              fill="none"
-            />
-          )}
-          <ellipse
-            rx="34"
-            ry="11"
-            stroke="currentColor"
-            strokeWidth="1.25"
-            fill={i < count ? `url(#${id}-top)` : 'none'}
-          />
-          {i < count && <ellipse rx="27" ry="8" stroke="#ddfaff" opacity=".38" fill="none" />}
-        </g>
+        />
       ))}
     </svg>
   )
-}
+})
 
 export function BoundaryPlot() {
   const [year, setYear] = useState(cut)

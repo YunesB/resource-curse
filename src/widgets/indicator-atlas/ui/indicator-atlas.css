@@ -16,7 +16,7 @@
 }
 .ia-scene {
   font-size: clamp(13px, 2.4cqw, 18px);
-  animation: ia-in 0.45s var(--ease) both;
+  animation: ia-in 0.45s var(--ease);
 }
 .ia-overview {
   display: flex;
@@ -70,11 +70,13 @@
 .ia-specimens button > span svg {
   width: 0.7em;
 }
-.ia-layer {
-  transition: transform 0.6s var(--ease);
-}
-.ia-specimens button:is(:hover, :focus-visible) .ia-layer {
-  transform: translateY(var(--lift));
+@media (prefers-reduced-motion: no-preference) {
+  .ia-layer {
+    transition: transform 0.6s var(--ease);
+  }
+  .ia-specimens button:is(:hover, :focus-visible) .ia-layer {
+    transform: translateY(var(--lift));
+  }
 }
 .ia-key,
 .ia-note {
@@ -144,7 +146,7 @@
 }
 .ia-row {
   border-top: 1px solid var(--rule);
-  animation: ia-in 0.42s var(--ease) both;
+  animation: ia-in 0.42s var(--ease) backwards;
   font-size: clamp(12px, 2.28cqw, 17px);
 }
 .ia-period {
@@ -260,7 +262,7 @@
   border-left: 1px solid #d0adff9c;
   border-top: 1px solid #f4dfff;
   transform-origin: bottom;
-  animation: ia-grow 0.6s var(--ease) both;
+  animation: ia-grow 0.6s var(--ease) backwards;
 }
 .ia-bar::before,
 .ia-bar::after {
