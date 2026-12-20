@@ -169,7 +169,7 @@ export const Materials = memo(function Materials() {
         <Downloads />
         <Method />
         <Bibliography />
-        <section id="data" className="rc-section" aria-labelledby="data-title">
+        <section id="data" tabIndex={-1} className="rc-section" aria-labelledby="data-title">
           <h2 className="rc-h2 display" id="data-title">
             Откуда данные
           </h2>
@@ -179,7 +179,7 @@ export const Materials = memo(function Materials() {
           </p>
           <SourcesTable />
         </section>
-        <section id="stories" className="rc-section" aria-labelledby="stories-title">
+        <section id="stories" tabIndex={-1} className="rc-section" aria-labelledby="stories-title">
           <h2 id="stories-title" className="rc-h2 display">
             Дальше в Керне
           </h2>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { formatNumber as fmt } from '@/shared/lib/format'
 import finance from '@/shared/data/finance.json'
 import {
@@ -16,6 +16,7 @@ const ticks = Array.from({ length: 5 }, (_, i) => (i * ceiling) / 4)
 
 export function FundTransfers() {
   const [monthly, setMonthly] = useState(false)
+  const monthlyTab = useRef<HTMLButtonElement>(null)
   const [year, setYear] = useState(2025)
   const [month, setMonth] = useState(0)
   const current = MONTHLY_TRANSFERS.find((row) => row.year === year)!
@@ -30,7 +31,12 @@ export function FundTransfers() {
           <button type="button" aria-pressed={!monthly} onClick={() => setMonthly(false)}>
             За год
           </button>
-          <button type="button" aria-pressed={monthly} onClick={() => setMonthly(true)}>
+          <button
+            type="button"
+            ref={monthlyTab}
+            aria-pressed={monthly}
+            onClick={() => setMonthly(true)}
+          >
             По месяцам
           </button>
         </div>
@@ -44,8 +50,9 @@ export function FundTransfers() {
               </button>
             ))}
           </div>
-          <div className="ft-reading" aria-live="polite">
+          <div className="ft-reading" aria-live="polite" aria-atomic="true">
             <p>
+              <span className="sr-only">{year} год, млрд ₸. </span>
               {MONTHS[month]} <b>{transferAmount(current.values[month])}</b>
             </p>
             <p>
@@ -54,7 +61,7 @@ export function FundTransfers() {
           </div>
           <div className="ft-chart">
             {ticks.map((tick) => (
-              <i key={tick} style={{ bottom: (tick / ceiling) * 100 + '%' }}>
+              <i aria-hidden key={tick} style={{ bottom: (tick / ceiling) * 100 + '%' }}>
                 {tick}
               </i>
             ))}
@@ -90,6 +97,8 @@ export function FundTransfers() {
                 type="button"
                 key={y}
                 onClick={() => {
+                  // This button disappears when switching to the monthly chart.
+                  monthlyTab.current?.focus({ preventScroll: true })
                   setYear(y)
                   setMonthly(true)
                 }}

@@ -17,13 +17,13 @@ import './oil-chart.css'
 /** Illustrations, separate from the observations below. Symmetry gives the middle example r = 0. */
 function Examples() {
   const examples = [
-    { label: '−1', values: [0, 1, 2, 3, 4, 5, 6] },
-    { label: '0', values: [2, 5, 0, 4, 0, 5, 2] },
-    { label: '+1', values: [6, 5, 4, 3, 2, 1, 0] },
+    { label: '−1', meaning: 'точки на нисходящей прямой', values: [0, 1, 2, 3, 4, 5, 6] },
+    { label: '0', meaning: 'нет линейной связи', values: [2, 5, 0, 4, 0, 5, 2] },
+    { label: '+1', meaning: 'точки на восходящей прямой', values: [6, 5, 4, 3, 2, 1, 0] },
   ]
   return (
-    <div className="oc-examples" aria-label="Примеры направления связи">
-      {examples.map(({ label, values }) => (
+    <div className="oc-examples" role="group" aria-label="Примеры направления связи">
+      {examples.map(({ label, meaning, values }) => (
         <div key={label}>
           <svg viewBox="0 0 64 32" aria-hidden>
             {values.map((v, i) => (
@@ -31,6 +31,7 @@ function Examples() {
             ))}
           </svg>
           <span>r = {label}</span>
+          <span className="sr-only">, {meaning}</span>
         </div>
       ))}
     </div>
@@ -83,7 +84,13 @@ function Chevron({ back = false }: { back?: boolean }) {
   )
 }
 
-type Selection = { state: OilChartState; year: number; preview?: number; omitted?: number }
+type Selection = {
+  state: OilChartState
+  year: number
+  preview?: number
+  omitted?: number
+  stepped?: boolean
+}
 
 export function OilChart({ state }: { state: OilChartState }) {
   const [ref, { width, height }] = useSize<HTMLDivElement>()
@@ -107,8 +114,8 @@ export function OilChart({ state }: { state: OilChartState }) {
   const point = OIL_POINTS.find((p) => p.year === focus)!
   const link = useMemo(() => readingSample(state, omitted), [state, omitted])
   const g = useMemo(() => readingFrame(width, height, mode), [width, height, mode])
-  const choose = (v: number) =>
-    setSelection({ state, year: Math.max(first, Math.min(last, v)), omitted })
+  const choose = (v: number, stepped = false) =>
+    setSelection({ state, year: Math.max(first, Math.min(last, v)), omitted, stepped })
   const brent = changes ? formatLogChange(point.dBrent) : '$' + formatNumber(point.brent, 2)
   const kzt = changes ? formatLogChange(point.dKzt) : formatNumber(point.kzt, 2) + ' ₸'
   const description = changes
@@ -137,7 +144,7 @@ export function OilChart({ state }: { state: OilChartState }) {
       }
     }
     if (commit && hit !== undefined) choose(hit)
-    else if (preview !== hit) setSelection({ ...current, preview: hit })
+    else if (preview !== hit) setSelection({ state, year, omitted, preview: hit })
   }
 
   function keys(e: KeyboardEvent<HTMLDivElement>) {
@@ -205,8 +212,8 @@ export function OilChart({ state }: { state: OilChartState }) {
           <button
             type="button"
             aria-label="Предыдущий год"
-            disabled={year === first}
-            onClick={() => choose(year - 1)}
+            aria-disabled={year === first}
+            onClick={() => year > first && choose(year - 1, true)}
           >
             <Chevron back />
           </button>
@@ -214,11 +221,14 @@ export function OilChart({ state }: { state: OilChartState }) {
           <button
             type="button"
             aria-label="Следующий год"
-            disabled={year === last}
-            onClick={() => choose(year + 1)}
+            aria-disabled={year === last}
+            onClick={() => year < last && choose(year + 1, true)}
           >
             <Chevron />
           </button>
+          <span className="sr-only" role="status">
+            {current.stepped ? description : ''}
+          </span>
         </div>
         <div className="oc-value">
           <span>Brent</span>
@@ -232,8 +242,8 @@ export function OilChart({ state }: { state: OilChartState }) {
           <button
             type="button"
             className="oc-omit"
-            aria-pressed={!!omitted}
-            aria-label={(omitted ? 'Вернуть ' : 'Исключить ') + dropLabel}
+            data-omitted={!!omitted || undefined}
+            aria-label={omitted ? `Вернуть ${dropLabel}` : `Без ${year}. Исключить ${dropLabel}`}
             onClick={() =>
               setSelection({ state, year: target, omitted: omitted ? undefined : year })
             }

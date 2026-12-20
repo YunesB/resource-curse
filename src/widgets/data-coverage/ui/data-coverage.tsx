@@ -100,7 +100,7 @@ function Periods({ size }: { size: number }) {
   const n = row.years.length
   return (
     <>
-      <div className="dc-summary" aria-live="polite">
+      <div className="dc-summary" aria-live="polite" aria-atomic="true">
         <div className="dc-title">
           <b className="display">{row.label}</b>
           <span>
@@ -155,7 +155,7 @@ function Periods({ size }: { size: number }) {
             type="button"
             key={s.id}
             aria-pressed={s === row}
-            aria-label={s.label}
+            aria-description={s.label}
             onClick={() => select(start + i)}
           >
             <span>{s.short}</span>
@@ -178,10 +178,11 @@ function Periods({ size }: { size: number }) {
   )
 }
 
-function Score({ link }: { link: Link }) {
+function Score({ link, label }: { link: Link; label: string }) {
   return (
     <p>
       <span>
+        <span className="sr-only">{label}. </span>
         {link.strength ? STRENGTH_LABEL[link.strength] : formatReason(link)} · n ={' '}
         {link.points.length}
       </span>
@@ -221,9 +222,14 @@ function Fragile({ size }: { size: number }) {
           </select>
         </label>
       </div>
-      <div className="dc-pair" aria-live="polite" data-changed={test.changed || undefined}>
-        <Score link={row.full} />
-        <Score link={test.link} />
+      <div
+        className="dc-pair"
+        aria-live="polite"
+        aria-atomic="true"
+        data-changed={test.changed || undefined}
+      >
+        <Score link={row.full} label={`${row.label}. Все пары`} />
+        <Score link={test.link} label={`Без пары за ${test.year} год`} />
       </div>
       <p className="dc-key">
         <span>
@@ -258,7 +264,8 @@ function Fragile({ size }: { size: number }) {
               type="button"
               key={s.id}
               aria-pressed={row === s}
-              aria-label={`${s.label}. ${note}`}
+              aria-description={`${s.label}. ${note}`}
+              aria-keyshortcuts="ArrowLeft ArrowRight"
               onClick={(event) => {
                 const target = event.target
                 if (target instanceof HTMLElement && target.dataset.kind === 'empty') return

@@ -1,0 +1,88 @@
+/* Keep the pre-rendered story readable when scripting is disabled. */
+.static-notice {
+  background: #f2b967;
+  color: #101416;
+  padding: 12px 5vw;
+  text-align: center;
+}
+.static-notice a {
+  text-decoration: underline;
+}
+body .site-header:has(+ main > .core) {
+  position: relative;
+}
+body .core,
+body .core-frame {
+  position: static;
+  height: auto;
+  margin: 0;
+}
+body .core-layout {
+  display: block;
+  padding-block: 32px;
+}
+body .core-plain {
+  display: block;
+  margin: auto;
+  padding: 0 5vw 24px;
+}
+body .core-plain .display {
+  font-size: 2rem;
+}
+body .core-heading {
+  opacity: 1;
+}
+body
+  :is(
+    .story-meter,
+    .core-sky,
+    .core-insight,
+    .core-bottom,
+    .core-specimen,
+    .core canvas,
+    .share-trigger,
+    .ocp-art,
+    .ocp-bottom,
+    .ocp-top button,
+    .ocp-groups,
+    .ocp-home,
+    .rc-file-tabs,
+    .rc-search,
+    .rc-references button,
+    .rc-periods,
+    .rc-sample
+  ) {
+  display: none !important;
+}
+body .ocp::before {
+  content: none !important;
+}
+body .ocp-layout {
+  display: block;
+  max-width: 840px;
+}
+body .ocp .ocp-stage {
+  position: static;
+  margin: 0 !important;
+  height: auto;
+  display: block;
+}
+body .ocp-copy {
+  padding: 0;
+}
+body .ocp-copy article {
+  opacity: 1;
+  min-height: 0;
+  padding-block: 24px;
+  scroll-margin: 0;
+}
+body .ocp-copy article h3 {
+  font-size: clamp(24px, 4vw, 36px);
+}
+body .rc-works li[hidden] {
+  display: block;
+}
+body .ocp-heading:has(.ocp-groups) h2 b {
+  position: static;
+  clip-path: none;
+}

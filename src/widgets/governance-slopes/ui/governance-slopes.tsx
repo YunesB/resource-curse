@@ -255,8 +255,8 @@ function Detail({ ind, year: initial, compare, close }: View & { close: () => vo
           <button
             type="button"
             aria-label="Предыдущий год"
-            disabled={year === start}
-            onClick={() => choose(year - 1)}
+            aria-disabled={year === start}
+            onClick={() => year > start && choose(year - 1)}
           >
             ←
           </button>
@@ -264,14 +264,15 @@ function Detail({ ind, year: initial, compare, close }: View & { close: () => vo
           <button
             type="button"
             aria-label="Следующий год"
-            disabled={year === LAST}
-            onClick={() => choose(year + 1)}
+            aria-disabled={year === LAST}
+            onClick={() => year < LAST && choose(year + 1)}
           >
             →
           </button>
           <span>Выберите год на графике или стрелками</span>
         </div>
         <div aria-live="polite">
+          <span className="sr-only">{year} год</span>
           {(compare ? ['KAZ', ...OTHERS] : ['KAZ']).map((iso) => {
             const v = ind.series[iso][year]
             const interval = ind.intervals![iso][year]
@@ -319,7 +320,7 @@ export function GovernanceSlopes({ state }: { state: GovernanceState }) {
             key={ind.id}
             type="button"
             aria-haspopup="dialog"
-            aria-label={`${ind.label}. Казахстан, ${year} год, ${formatSigned(ind.series.KAZ[year])}. Открыть график`}
+            aria-description={`${ind.label}. Казахстан, ${year} год, ${formatSigned(ind.series.KAZ[year])}. Открыть график`}
             onClick={() => select(ind)}
           >
             <span className="gs-head">

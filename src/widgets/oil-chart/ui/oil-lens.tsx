@@ -65,7 +65,7 @@ function Shock({ w, h, year }: { w: number; h: number; year: number }) {
     prev = target
   }
   return (
-    <g className="ol-shock">
+    <g className="ol-shock" aria-hidden>
       <text className="ol-title" y={16}>
         Индексы · 2014 = 100
       </text>
@@ -296,7 +296,7 @@ export function OilLens({ scene }: { scene: Scene }) {
     e.preventDefault()
   }
   const label = shock
-    ? 'Динамика показателей при базе 2014 года'
+    ? 'Индексы показателей. За 100 принято значение в 2014 году'
     : pair
       ? 'Цена нефти и курс тенге по годам'
       : 'Цена Brent по годам'
@@ -306,7 +306,7 @@ export function OilLens({ scene }: { scene: Scene }) {
         {shock ? (
           <Shock w={w} h={h} year={year} />
         ) : (
-          <g>
+          <g aria-hidden>
             <defs>
               <clipPath id={id + '-lines'}>
                 <rect x={x0} y={0} width={x1 - x0} height={h} />
@@ -525,7 +525,9 @@ export function OilLens({ scene }: { scene: Scene }) {
         <button
           type="button"
           className="ol-zoom"
-          aria-pressed={all}
+          aria-label={
+            all ? '2013–2016. Показать только эти годы' : 'Все 20 лет. Показать весь период'
+          }
           onClick={() => {
             setAll((v) => !v)
             setHover(null)

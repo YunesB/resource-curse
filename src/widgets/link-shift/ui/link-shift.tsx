@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import {
   ChannelMark,
   RULE,
@@ -132,7 +132,7 @@ function ShiftList({ after, select }: { after: boolean; select: Select }) {
               type="button"
               aria-haspopup="dialog"
               key={ind.id}
-              aria-label={`${ind.label}. ${pairYears(before)}, r = ${signed(before)}${after ? `. ${pairYears(next)}, r = ${signed(next)}` : ''}. Открыть расчёт`}
+              aria-description={`${ind.label}. ${pairYears(before)}, r = ${signed(before)}${after ? `. ${pairYears(next)}, r = ${signed(next)}` : ''}. Открыть расчёт`}
               onClick={() =>
                 select(ind.label, [
                   {
@@ -161,7 +161,7 @@ function ShiftList({ after, select }: { after: boolean; select: Select }) {
                 <span className="ls-start" style={{ left: percent(a) }} />
                 <span className="ls-stop" style={{ transform: `translateX(${percent(b)})` }} />
               </span>
-              <span className="ls-values">
+              <span className="ls-values" aria-hidden>
                 <span>{signed(before)}</span>
                 {after && <span>{signed(next)}</span>}
               </span>
@@ -243,10 +243,11 @@ function Rates({ select }: { select: Select }) {
 export function LinkShift({ state }: { state: ShiftState }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [detail, setDetail] = useState<{ title: string; rows: Pair[] }>()
-  const select: Select = (title, rows) => {
-    setDetail({ title, rows })
-    dialog.current?.showModal()
-  }
+  const select: Select = (title, rows) => setDetail({ title, rows })
+  // The dialog needs its current accessible name and data before focus enters it.
+  useLayoutEffect(() => {
+    if (detail) dialog.current?.showModal()
+  }, [detail])
 
   if (state === 'boundary') return <BoundaryPlot />
   return (
@@ -260,6 +261,7 @@ export function LinkShift({ state }: { state: ShiftState }) {
         className="ocp-dialog ls-dialog"
         ref={dialog}
         aria-label={detail?.title}
+        onClose={() => setDetail(undefined)}
         onClick={(e) => {
           if (e.target === e.currentTarget) e.currentTarget.close()
         }}

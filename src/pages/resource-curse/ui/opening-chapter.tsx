@@ -1,43 +1,31 @@
-import { memo, useRef, useState, type MouseEvent } from 'react'
-import { RefsLine, source } from '@/entities/resource-curse'
-import { ChartTable } from '@/shared/ui/chart'
-import { ChannelsDiagram } from '@/widgets/channels-diagram'
-import { GovernanceSlopes } from '@/widgets/governance-slopes'
-import { IndicatorBoard } from '@/widgets/indicator-board'
-import { LinkShift } from '@/widgets/link-shift'
-import { IndicatorAtlas } from '@/widgets/indicator-atlas'
-import { OilChart, OilLens } from '@/widgets/oil-chart'
+import { lazy, Suspense, memo, useRef, useState, type MouseEvent } from 'react'
+import { RefsLine } from '@/entities/resource-curse'
+import { ShareLink } from '@/shared/ui/share-link'
+import { OilLens } from '@/widgets/oil-chart/ui/oil-lens'
 import { Wordmark } from '@/widgets/site-header'
 import {
   CHAPTERS,
-  FIGURES,
   STEPS,
   chapterIndex,
   type BudgetStep,
   type Step,
-  type OilStep,
   type QuestionStep,
-  type TheoryStep,
 } from '../model/chapters'
-import {
-  ALTERNATIVES_TABLE,
-  BOARD_TABLE,
-  BOUNDARY_TABLE,
-  COVERAGE_TABLE,
-  FISCAL_TABLE,
-  MONTHLY_TABLE,
-  OMISSIONS_TABLE,
-  GOVERNANCE_TABLE,
-  METHOD_TABLE,
-  OIL_TABLE,
-  READ_TABLE,
-  SHIFT_TABLE,
-  SHOCK_TABLE,
-} from '../model/tables'
-import { FiscalChart } from './fiscal-chart'
 import { OilEvents, OilStructure } from './oil-context'
-import { ReportTimeline } from './report-timeline'
 import './opening-chapter.css'
+
+// The cover warms the first chart. Load subsequent charts one passage ahead,
+// and build the long data tables only when a reader opens them.
+function unavailable() {
+  // A stale tab or an interrupted download should leave the rest of the story readable.
+  return {
+    default: () => (
+      <p role="status">Не удалось загрузить этот блок. Проверьте соединение и обновите страницу.</p>
+    ),
+  }
+}
+const ChapterGraphic = lazy(() => import('./chapter-graphic').catch(unavailable))
+const ChapterData = lazy(() => import('./chapter-data').catch(unavailable))
 
 type GroupedStep = QuestionStep | BudgetStep
 const titles = {
@@ -53,8 +41,6 @@ function grouped(step: Step): step is GroupedStep {
 }
 const groups = STEPS.filter(grouped)
 const starts = groups.filter((s, i) => s.graphic !== groups[i - 1]?.graphic)
-const theory = STEPS.filter((s): s is TheoryStep => s.chapter === 'theory')
-const works = [...new Set(theory.flatMap((s) => s.works ?? []))]
 const number = (n: number) => String(n).padStart(2, '0')
 const nextSection = (id: Step['chapter']) =>
   CHAPTERS.at(chapterIndex(id) + 1) ?? { id: 'downloads', name: 'Данные и расчёты' }
@@ -71,6 +57,7 @@ function destination(step: Step) {
 function goTo(id: string) {
   const target = document.getElementById(id)
   if (!target) return
+  target.focus({ preventScroll: true })
   const nearby = Math.abs(target.getBoundingClientRect().top) <= 2.25 * window.innerHeight
   const animate = nearby && !matchMedia('(prefers-reduced-motion: reduce)').matches
   target.scrollIntoView({ behavior: animate ? 'smooth' : 'instant', block: 'start' })
@@ -91,126 +78,6 @@ function Arrow({ back = false }: { back?: boolean }) {
 
 function closeOutside(event: MouseEvent<HTMLDialogElement>) {
   if (event.target === event.currentTarget) event.currentTarget.close()
-}
-
-function OilTables({ step }: { step: OilStep }) {
-  return (
-    <>
-      <ChartTable table={OIL_TABLE} expanded={step.state === 'brent' || step.state === 'kzt'} />
-      <ChartTable table={SHOCK_TABLE} expanded={step.state === 'shock'} />
-      <details className="chart-table" open={step.state === 'figures'}>
-        <summary>Структура экономики и курс</summary>
-        <ul>
-          {FIGURES.map((f) => (
-            <li key={f.text}>
-              <b>{f.value}</b> {f.text}.{' '}
-              <span>
-                {f.sub} · {f.src}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </details>
-      <p>
-        За 100 принято значение каждого показателя в 2014 году. Индекс равен отношению к этому
-        значению, умноженному на 100.
-      </p>
-    </>
-  )
-}
-
-function StudyList({ step }: { step: TheoryStep | QuestionStep }) {
-  const ids = step.works ?? works
-  return (
-    <ul className="ocp-studies">
-      {ids.map((id) => {
-        const study = source(id)
-        return (
-          <li key={id}>
-            <b>{study.cite}</b>
-            <p>{study.claim}</p>
-            {study.url ? (
-              <a className="link" href={study.url} target="_blank" rel="noreferrer">
-                {study.title} ↗
-              </a>
-            ) : (
-              <span>{study.title}</span>
-            )}
-          </li>
-        )
-      })}
-      {step.data?.map((item) => (
-        <li key={item.url}>
-          <a className="link" href={item.url} target="_blank" rel="noreferrer">
-            {item.provider} · {item.label} ↗
-          </a>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-function QuestionData({ step }: { step: QuestionStep }) {
-  if (step.graphic === 'method')
-    return (
-      <>
-        <ChartTable table={METHOD_TABLE} expanded />
-        <p>
-          Внутри периода оба метода используют одни и те же годы для каждого показателя. Для Brent,
-          курса, ВВП, экспорта, импорта, резервов и военных расходов годовое изменение равно ln(xₜ /
-          xₜ₋₁). Для остальных рядов берём разность значений.
-        </p>
-      </>
-    )
-  if (step.graphic === 'shift')
-    return (
-      <>
-        <ChartTable
-          table={SHIFT_TABLE}
-          expanded={step.state === 'before' || step.state === 'after'}
-        />
-        <ChartTable table={ALTERNATIVES_TABLE} expanded={step.state === 'rates'} />
-        <ChartTable table={BOUNDARY_TABLE} expanded={step.state === 'boundary'} />
-        <p>
-          Положение точек на шкале силы связи задаёт модуль r. Сдвиг равен разности модулей во
-          втором и первом периодах. При сдвиге границы учитываем только ряды, где для каждого
-          разбиения есть обе оценки.
-        </p>
-      </>
-    )
-  if (step.state === 'report') return <StudyList step={step} />
-  return <ChartTable table={GOVERNANCE_TABLE} expanded />
-}
-
-function BudgetData({ step }: { step: BudgetStep }) {
-  if (step.state === 'summary')
-    return (
-      <>
-        <ChartTable table={SHIFT_TABLE} expanded />
-        <ChartTable table={FISCAL_TABLE} />
-      </>
-    )
-  if (step.graphic === 'outcome')
-    return (
-      <>
-        <ChartTable table={COVERAGE_TABLE} expanded={step.state === 'periods'} />
-        <ChartTable table={OMISSIONS_TABLE} expanded={step.state === 'fragile'} />
-        <p>
-          Для изменения нужны два соседних года. При проверке устойчивости исключаем только пару с
-          выбранным конечным годом. Остальные пары остаются в расчёте.
-        </p>
-      </>
-    )
-  return (
-    <>
-      <ChartTable table={FISCAL_TABLE} expanded={step.state !== 'flows'} />
-      <ChartTable table={MONTHLY_TABLE} expanded={step.state === 'flows'} />
-      <p>
-        Нацбанк публикует месячные суммы в целых миллиардах тенге. За 2023 год в сумме получается
-        3 999 млрд ₸. Для годовых итогов берём данные отчёта Нацфонда, где указано 4 000 млрд ₸.
-      </p>
-    </>
-  )
 }
 
 function GroupNav({ step }: { step: GroupedStep }) {
@@ -321,6 +188,16 @@ function ChapterTools({ step }: { step: Step }) {
         </svg>
         Главы
       </button>
+      <ShareLink
+        targets={[
+          { label: 'График', title: step.title, anchor: destination(step) },
+          {
+            label: 'Глава',
+            title: `Глава ${index + 1}. ${CHAPTERS[index].name}`,
+            anchor: step.chapter,
+          },
+        ]}
+      />
       <dialog
         ref={chapters}
         className="ocp-dialog"
@@ -374,26 +251,9 @@ function ChapterTools({ step }: { step: Step }) {
           </header>
           {showData && (
             <>
-              {step.chapter === 'problem' && <OilTables step={step} />}
-              {step.chapter === 'theory' && <StudyList step={step} />}
-              {step.chapter === 'open' && <BudgetData step={step} />}
-              {step.chapter === 'questions' && <QuestionData step={step} />}
-              {step.chapter === 'indicators' && <ChartTable table={BOARD_TABLE} expanded />}
-              {step.chapter === 'read' && (
-                <>
-                  <ChartTable table={READ_TABLE} expanded />
-                  <p>
-                    Цветные точки входят в расчёт, серые относятся к другому периоду. Прямая
-                    показывает линейную регрессию курса на цену Brent. Число пар обозначено буквой
-                    n.
-                  </p>
-                  <p>
-                    Выберите точку и нажмите «Без…», чтобы пересчитать связь. Для изменений
-                    исключается только пара с выбранным конечным годом. Соседние пары и исходные
-                    данные сохраняются. Пустой кружок на шкале отмечает исходное значение r.
-                  </p>
-                </>
-              )}
+              <Suspense fallback={<p role="status">Загружаем данные…</p>}>
+                <ChapterData step={step} />
+              </Suspense>
               <a
                 href={hasTable ? '#downloads' : '#works'}
                 className="link"
@@ -421,6 +281,7 @@ function StepNav({ index, stops }: { index: number; stops: Step[] }) {
   const position = group.indexOf(current)
   return (
     <nav className="ocp-bottom" aria-label={`Сюжеты главы «${CHAPTERS[chapter].name}»`}>
+      <span className="sr-only">Стрелки влево и вправо переключают сюжеты.</span>
       <ol>
         {group.map((step, i) => (
           <li key={step.id} data-past={i < position || undefined}>
@@ -455,18 +316,12 @@ function StepNav({ index, stops }: { index: number; stops: Step[] }) {
 }
 
 function Graphic({ step }: { step: Step }) {
-  if (step.chapter === 'theory')
-    return <ChannelsDiagram state={step.state} onSelect={(id) => goTo('theory-' + id)} />
-  if (step.chapter === 'indicators')
-    return <IndicatorAtlas state={step.state} onSelect={(id) => goTo('indicators-' + id)} />
-  if (step.chapter === 'read') return <OilChart state={step.state} />
-  if (step.chapter === 'questions') {
-    if (step.graphic === 'method')
-      return <IndicatorBoard state={step.state} method={step.method} compare={step.compare} />
-    if (step.graphic === 'shift') return <LinkShift state={step.state} />
-    return step.state === 'report' ? <ReportTimeline /> : <GovernanceSlopes state={step.state} />
-  }
-  if (step.chapter === 'open') return <FiscalChart state={step.state} onSelect={goTo} />
+  if (step.chapter !== 'problem')
+    return (
+      <Suspense fallback={<span role="status">Загружаем график…</span>}>
+        <ChapterGraphic step={step} goTo={goTo} />
+      </Suspense>
+    )
   if (step.state === 'figures') return <OilStructure />
   if (step.state === 'events') return <OilEvents />
   return <OilLens scene={step.state} />
@@ -494,9 +349,17 @@ const Passage = memo(function Passage({
 }) {
   const next = nextSection(item.chapter)
   return (
-    <article id={destination(item)} ref={register} data-current={current || undefined}>
+    <article
+      id={destination(item)}
+      tabIndex={-1}
+      aria-labelledby={destination(item) + '-title'}
+      ref={register}
+      data-current={current || undefined}
+    >
       <div className="ocp-kicker">{item.chapter === 'problem' ? item.period : item.kicker}</div>
-      <h3 className="display">{item.title}</h3>
+      <h3 id={destination(item) + '-title'} className="display">
+        {item.title}
+      </h3>
       <p>{item.text}</p>
       {item.chapter !== 'problem' && item.observation && (
         <p className="ocp-observation">{item.observation}</p>
@@ -533,7 +396,32 @@ export const OpeningChapter = memo(function OpeningChapter({
   return (
     <section
       id={id}
+      tabIndex={-1}
       aria-labelledby={id + '-name'}
+      onKeyDown={(event) => {
+        if (
+          event.defaultPrevented ||
+          event.altKey ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey
+        )
+          return
+        const target = event.target
+        if (
+          !(target instanceof HTMLElement) ||
+          !target.matches('.ocp, .ocp-copy article, .ocp-bottom button')
+        )
+          return
+        const delta = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0
+        if (!delta) return
+        event.preventDefault()
+        const at = target.matches('article')
+          ? stops.findIndex((item) => destination(item) === target.id)
+          : index
+        const next = STEPS[firstIndex + at + delta]
+        goTo(next ? destination(next) : delta < 0 ? 'root' : 'downloads')
+      }}
       className="ocp"
       data-scene={step.state}
       data-graphic={grouped(step) ? step.graphic : undefined}

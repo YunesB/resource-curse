@@ -1,0 +1,180 @@
+.share-trigger {
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: 8px;
+}
+.share-trigger:hover {
+  color: var(--story-amber);
+}
+.share-trigger svg {
+  flex: none;
+}
+.site-header .share-trigger span {
+  display: none;
+}
+.site-header .share-trigger {
+  min-width: 40px;
+  margin-inline: -8px;
+}
+@media (max-width: 1210px) {
+  .ocp-top .share-trigger span {
+    display: none;
+  }
+  .ocp-top > .share-trigger {
+    min-width: 42px;
+    margin-left: -10px;
+  }
+}
+@media (max-width: 900px) and (orientation: portrait), (max-width: 780px) {
+  .ocp-top .share-trigger svg {
+    display: block;
+    width: 19px;
+  }
+  .ocp-top > .share-trigger {
+    min-width: 38px;
+    margin-left: -6px;
+  }
+}
+@media (max-width: 430px) {
+  .ocp-top > button:not(.share-trigger) svg {
+    display: none;
+  }
+  .ocp .ocp-top {
+    gap: clamp(6px, 2.6vw, 11px);
+  }
+}
+@media (max-width: 375px) {
+  .site-header:has(+ main > .core) nav {
+    gap: 8px;
+    font-size: 11px;
+  }
+  .site-header:has(+ main > .core) > a .display {
+    font-size: 17px;
+  }
+}
+@media (max-width: 345px) {
+  .ocp-top > .ocp-home {
+    display: none;
+  }
+  .site-header:has(+ main > .core) > a .display {
+    display: none;
+  }
+}
+
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+.share-dialog {
+  width: min(92vw, 400px);
+  margin: auto;
+  max-height: 92svh;
+  overscroll-behavior: contain;
+  border: 1px solid #504a40;
+  border-radius: 16px;
+  color-scheme: dark;
+  color: var(--story-ink);
+  background: #151a1d;
+  font-size: 15px;
+  font-weight: 400;
+  text-align: left;
+}
+.share-dialog::backdrop {
+  background: #030507bf;
+}
+.share-dialog > div {
+  padding: 16px clamp(16px, 5vw, 26px) 12px;
+}
+.share-dialog header,
+.share-actions,
+.share-options {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.share-dialog header {
+  justify-content: space-between;
+  font-size: 23px;
+}
+.share-dialog header strong {
+  font-weight: 600;
+}
+.share-dialog button {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--story-muted);
+  font-weight: 500;
+}
+.share-dialog button:hover {
+  color: var(--story-amber);
+}
+.share-dialog header button {
+  font-size: 27px;
+  font-weight: 300;
+  margin-right: -10px;
+}
+.share-options {
+  margin-top: 10px;
+  border-bottom: 1px solid var(--story-rule);
+}
+.share-options button {
+  flex: 1;
+  font-size: 14px;
+  border-bottom: 2px solid transparent;
+}
+.share-options button[aria-pressed='true'] {
+  color: var(--story-amber);
+  border-color: currentColor;
+}
+.share-title {
+  margin: 20px 0 12px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.share-dialog input {
+  width: 100%;
+  padding: 10px;
+  color: #d4d7d7;
+  font-size: 16px;
+  border: 1px solid #42494c;
+  background: var(--story-bg);
+  border-radius: var(--story-radius);
+}
+.share-actions {
+  margin-top: 14px;
+}
+.share-actions button {
+  border: 1px solid #52585a;
+  border-radius: var(--story-radius);
+}
+.share-actions button:first-child {
+  flex: 1;
+  color: #191815;
+  background: var(--story-amber);
+  border-color: transparent;
+  font-weight: 600;
+  font-size: 14px;
+}
+.share-actions button:first-child:hover {
+  background: #ffce88;
+  color: #191815;
+}
+.share-dialog [role='status'] {
+  font-size: 14px;
+  color: #7edfc3;
+  margin-top: 9px;
+  min-height: 1.5em;
+}
+@media (forced-colors: active) {
+  .share-options button[aria-pressed='true'] {
+    border-bottom-color: Highlight;
+  }
+}

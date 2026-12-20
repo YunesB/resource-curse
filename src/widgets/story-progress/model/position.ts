@@ -17,3 +17,8 @@ export function storyFraction(stops: readonly number[], scroll: number) {
   if (i >= stops.length - 1) return 1
   return (i + (scroll - stops[i]) / (stops[i + 1] - stops[i])) / (stops.length - 1)
 }
+
+/** Keep the same passage on screen when reduced motion changes the cover height. */
+export function readingPosition(scroll: number, oldStart: number, newStart: number) {
+  return scroll < oldStart ? scroll : newStart + (scroll - oldStart)
+}

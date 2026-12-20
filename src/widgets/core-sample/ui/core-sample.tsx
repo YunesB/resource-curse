@@ -17,14 +17,15 @@ export function CoreSample({ title, lede }: { title: string; lede: string }) {
     const run =
       section.offsetHeight - section.querySelector<HTMLElement>('.core-frame')!.offsetHeight
     const toDrop = section.getBoundingClientRect().top + run * 0.48
-    if (!run) {
-      // Keep the 2014–2016 comparison on the path when the animated intro is disabled.
-      document.getElementById('intro-insight')?.scrollIntoView({ behavior: 'instant' })
-    } else if (toDrop > run * 0.1) {
+    if (run && toDrop > run * 0.1) {
       window.scrollBy({ top: toDrop, behavior: 'smooth' })
-    } else {
-      document.getElementById('problem')?.scrollIntoView({ behavior: 'smooth' })
+      return
     }
+    // Keep the comparison reachable on static layouts. Move keyboard focus as
+    // well as the viewport before the outgoing cover becomes inert.
+    const next = document.getElementById(run ? 'problem' : 'intro-insight')
+    next?.focus({ preventScroll: true })
+    next?.scrollIntoView({ behavior: run ? 'smooth' : 'instant' })
   }
 
   return (
@@ -69,6 +70,7 @@ export function CoreSample({ title, lede }: { title: string; lede: string }) {
               role="slider"
               tabIndex={0}
               aria-label="Среднегодовая цена нефти Brent. Выберите год"
+              aria-describedby="core-key"
               aria-orientation="vertical"
               aria-valuemin={start}
               aria-valuemax={end}
@@ -84,7 +86,7 @@ export function CoreSample({ title, lede }: { title: string; lede: string }) {
                 </span>
                 <span>Листайте вниз</span>
               </button>
-              <p className="core-key">
+              <p className="core-key" id="core-key">
                 <span aria-hidden>
                   <i />
                   <i />
@@ -99,7 +101,7 @@ export function CoreSample({ title, lede }: { title: string; lede: string }) {
           <canvas aria-hidden />
         </div>
       </section>
-      <div id="intro-insight" className="core-plain">
+      <div id="intro-insight" className="core-plain" tabIndex={-1}>
         <div>
           <p className="core-kicker">
             Цена Brent <span>/</span> 2014 — 2016

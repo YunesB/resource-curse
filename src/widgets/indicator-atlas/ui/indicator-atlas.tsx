@@ -96,7 +96,7 @@ function SeriesList({ items, inspect }: { items: Indicator[]; inspect: Inspect }
               className="ia-row"
               onClick={() => inspect(item)}
               aria-haspopup="dialog"
-              aria-label={`${item.label} · ${period}. Подробнее`}
+              aria-description={`${item.label} · ${period}. Подробнее`}
               style={{ animationDelay: index * 24 + 'ms' }}
             >
               <span className="ia-wide">{names[item.id] ?? shortLabel(item)}</span>
@@ -128,7 +128,7 @@ function Perceptions({ item, inspect }: { item: Indicator; inspect: Inspect }) {
       className="ia-index"
       onClick={() => inspect(item)}
       aria-haspopup="dialog"
-      aria-label={`${item.label}. Посмотреть баллы по годам`}
+      aria-description={`${item.label}. Посмотреть баллы по годам`}
     >
       <span className="ia-index-name">{item.label}</span>
       <span className="ia-index-unit">Казахстан · баллы из 100</span>
@@ -210,7 +210,7 @@ function Signs({ inspect }: { inspect: Inspect }) {
               key={item.id}
               onClick={() => inspect(item)}
               aria-haspopup="dialog"
-              aria-label={`${item.label}. Гипотеза — ${up ? 'рост' : 'снижение'}. Подробнее`}
+              aria-description={`${item.label}. Гипотеза — ${up ? 'рост' : 'снижение'}. Подробнее`}
             >
               <span className="ia-direction" aria-hidden>
                 {up ? '↑' : '↓'}

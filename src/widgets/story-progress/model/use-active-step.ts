@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { stepAt, storyFraction } from './position'
+import { readingPosition, stepAt, storyFraction } from './position'
 
 const STACKED = '(max-width: 900px) and (orientation: portrait)'
 
@@ -22,6 +22,9 @@ export function useActiveStep(count: number, chapters: readonly { id: string }[]
     const steps = nodes.current.slice(0, count)
     const stage = sections[0].querySelector<HTMLElement>('.ocp-stage')!
     const stacked = matchMedia(STACKED)
+    const motion = matchMedia('(prefers-reduced-motion: reduce)')
+    let reduced = motion.matches
+    let lastScroll = window.scrollY
     let line = 0
     let tops: number[] = []
     let stops: number[] = []
@@ -32,6 +35,7 @@ export function useActiveStep(count: number, chapters: readonly { id: string }[]
     function update() {
       frame = 0
       const y = window.scrollY
+      lastScroll = y
       const index = stepAt(tops, y + line)
       if (previous !== index) {
         previous = index
@@ -51,8 +55,16 @@ export function useActiveStep(count: number, chapters: readonly { id: string }[]
       line = height * (stacked.matches ? 0.71 : 0.55)
       tops = steps.map((node) => node!.getBoundingClientRect().top + y)
       const boxes = sections.map((section) => section.getBoundingClientRect())
+      const oldStart = stops[0]
       stops = boxes.map((box) => box.top + y)
       stops.push(boxes.at(-1)!.bottom + y - height)
+      if (reduced !== motion.matches) {
+        reduced = motion.matches
+        // Use the previous frame's offset. Scroll anchoring may have already
+        // moved the viewport, so applying a relative delta would jump twice.
+        const position = readingPosition(lastScroll, oldStart, stops[0])
+        if (Math.abs(position - y) > 1) window.scrollTo({ top: position, behavior: 'instant' })
+      }
       update()
     }
     function schedule() {
@@ -62,10 +74,12 @@ export function useActiveStep(count: number, chapters: readonly { id: string }[]
     // A scroll only looks up cached numbers and scales the fill.
     const observer = new ResizeObserver(measure)
     for (const node of [...steps, ...sections, stage, document.body]) observer.observe(node!)
+    motion.addEventListener('change', measure)
     window.addEventListener('scroll', schedule, { passive: true })
     measure()
     return () => {
       window.removeEventListener('scroll', schedule)
+      motion.removeEventListener('change', measure)
       observer.disconnect()
       cancelAnimationFrame(frame)
     }

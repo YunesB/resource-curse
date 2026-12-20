@@ -36,8 +36,8 @@ function selectedWork() {
 export function Bibliography() {
   const [query, setQuery] = useState('')
   const [chapter, setChapter] = useState('')
-  const [expanded, setExpanded] = useState(() => !!selectedWork())
-  const [target, setTarget] = useState(selectedWork)
+  const [expanded, setExpanded] = useState(false)
+  const [target, setTarget] = useState<ReturnType<typeof selectedWork>>(null)
 
   function reset() {
     setQuery('')
@@ -66,6 +66,7 @@ export function Bibliography() {
       )
         reveal()
     }
+    reveal()
     window.addEventListener('hashchange', reveal)
     document.addEventListener('click', repeat)
     return () => {
@@ -78,7 +79,10 @@ export function Bibliography() {
     if (!target) return
     const row = document.getElementById(target.anchor)
     const details = row?.querySelector('details')
-    if (details) details.open = true
+    if (details) {
+      details.open = true
+      details.querySelector('summary')?.focus({ preventScroll: true })
+    }
     row?.scrollIntoView({ block: 'start' })
   }, [target])
 
@@ -89,7 +93,7 @@ export function Bibliography() {
   )
   const visible = new Set(expanded ? matches : matches.slice(0, preview))
   return (
-    <section id="works" className="rc-section" aria-labelledby="works-title">
+    <section id="works" tabIndex={-1} className="rc-section" aria-labelledby="works-title">
       <h2 id="works-title" className="rc-h2 display">
         Исследования и документы
       </h2>

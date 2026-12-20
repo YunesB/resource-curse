@@ -115,7 +115,7 @@ export function Specimens({ groups, onSelect }: Props) {
             key={channel}
             data-channel={channel}
             onClick={() => onSelect(channel)}
-            aria-label={`${CHANNEL_NAME[channel]}. Показателей — ${items.length}. Перейти к показателям`}
+            aria-description={`Показателей — ${items.length}. Перейти к показателям`}
           >
             <Specimen items={items} />
             <span>

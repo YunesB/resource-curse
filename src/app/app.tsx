@@ -16,7 +16,9 @@ function ScrollManager() {
       const frame = requestAnimationFrame(() => {
         void document.fonts.ready.then(() => {
           // Deep links should not play through all earlier charts on the way to the target.
-          if (!cancelled) target.scrollIntoView({ behavior: 'instant' })
+          if (cancelled) return
+          target.focus({ preventScroll: true })
+          target.scrollIntoView({ behavior: 'instant' })
         })
       })
       return () => {
@@ -33,6 +35,9 @@ function Layout() {
   return (
     <>
       <ScrollManager />
+      <a href="/#problem" className="skip-story">
+        Перейти к первой главе
+      </a>
       <SiteHeader />
       <Outlet />
       <SiteFooter />

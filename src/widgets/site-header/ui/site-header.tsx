@@ -1,12 +1,17 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
+import { ShareLink } from '@/shared/ui/share-link'
 
 export function SiteHeader() {
+  const { pathname } = useLocation()
   return (
     <header className="site-header mx-auto flex max-w-[1240px] items-center justify-between gap-6 px-5 pt-6 min-[901px]:px-10">
       <Link to="/" className="flex items-center gap-2.5" aria-label="Керн — на главную">
         <Wordmark />
       </Link>
-      <nav className="flex items-center gap-3 sm:gap-5 text-xs sm:text-sm font-medium text-ink-2">
+      <nav
+        aria-label="Меню сайта"
+        className="flex items-center gap-3 sm:gap-5 text-xs sm:text-sm font-medium text-ink-2"
+      >
         <a href="/#downloads" className="hover:text-ink">
           Данные
         </a>
@@ -16,6 +21,7 @@ export function SiteHeader() {
         <a href="/#stories" className="hover:text-ink">
           Истории
         </a>
+        {pathname === '/' && <ShareLink />}
       </nav>
     </header>
   )

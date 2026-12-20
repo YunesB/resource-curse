@@ -80,7 +80,7 @@ export function Method() {
   const sample = KZT_LINKS.changes[period]
   const n = sample.points.length
   return (
-    <section id="method" className="rc-section" aria-labelledby="method-title">
+    <section id="method" tabIndex={-1} className="rc-section" aria-labelledby="method-title">
       <h2 className="rc-h2 display" id="method-title">
         Как устроен расчёт
       </h2>

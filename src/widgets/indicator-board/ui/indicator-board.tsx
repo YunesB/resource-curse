@@ -91,15 +91,19 @@ function Bars({ link, baseline }: { link: Link; baseline?: Link }) {
           <span className="ib-mark" style={{ left: baseline.magnitude * 100 + '%' }} />
         )}
       </span>
-      <span className="ib-value">{coefficient(link)}</span>
-      <span className="ib-n">{link.points.length}</span>
+      <span className="ib-value" aria-hidden>
+        {coefficient(link)}
+      </span>
+      <span className="ib-n" aria-hidden>
+        {link.points.length}
+      </span>
     </>
   )
 }
 
 function Matrix({ id }: { id: string }) {
   return (
-    <span className="ib-cells">
+    <span className="ib-cells" aria-hidden>
       {METHODS.map((m) => {
         const link = methodLink(id, m.id)
         return (
@@ -293,9 +297,11 @@ export function IndicatorBoard({ state, method, compare }: IndicatorBoardProps) 
                 className="ib-row"
                 type="button"
                 aria-haspopup="dialog"
-                aria-label={[ind.label, ...visible.map((m) => describeLink(ind.id, m.id))].join(
-                  '. ',
-                )}
+                aria-description={[
+                  ind.label,
+                  ...(moved ? ['Смена категории'] : []),
+                  ...visible.map((m) => describeLink(ind.id, m.id)),
+                ].join('. ')}
                 data-strength={matrix ? undefined : (link.strength ?? 'nodata')}
                 data-divider={
                   (index > 0 && channel !== INDICATOR_CHANNEL[rows[index - 1].id]) || undefined
@@ -314,7 +320,9 @@ export function IndicatorBoard({ state, method, compare }: IndicatorBoardProps) 
                     baseline={baseline ? methodLink(ind.id, baseline.id) : undefined}
                   />
                 )}
-                <span className="ib-more">↗</span>
+                <span className="ib-more" aria-hidden>
+                  ↗
+                </span>
               </button>
             )
           })}

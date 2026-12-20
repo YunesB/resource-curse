@@ -218,7 +218,7 @@
 .oc-stepper button {
   width: clamp(32px, 6.4cqw, 44px);
 }
-.oc-stepper button:disabled {
+.oc-stepper button[aria-disabled='true'] {
   opacity: 0.28;
   cursor: default;
   color: var(--ink);
@@ -250,12 +250,12 @@
   font-size: clamp(12px, 2.2cqw, 17px);
   width: 7em;
 }
-.oc-omit[aria-pressed='true'] {
+.oc-omit[data-omitted] {
   color: var(--amber);
   border-color: var(--amber);
 }
 .oc-omit:hover,
-.oc-stepper button:enabled:hover {
+.oc-stepper button:not([aria-disabled='true']):hover {
   border-color: var(--amber);
   background: #f2b96713;
 }

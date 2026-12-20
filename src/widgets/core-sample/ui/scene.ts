@@ -98,16 +98,23 @@ export function mountScene(root: HTMLElement) {
   if (!context) return
   const ctx = context
 
-  // Only the fallback renderer needs an off-screen canvas and a CPU copy of the texture.
+  // A chapter link scrolls after the first layout and font load. Only allocate
+  // WebGL resources and fetch the rock texture if the reader sees the cover.
+  const anchor = document.getElementById(window.location.hash.slice(1))
+  let awaitingLink = Boolean(anchor?.closest('.rc-chapters, .rc-after'))
   let rock: ReturnType<typeof createRock> | undefined
-  let gpu = gpuRock(canvas, prices.length, () => {
-    gpu?.dispose()
-    gpu = undefined
-    rock = createRock()
+  let gpu: ReturnType<typeof gpuRock>
+  function startRenderer() {
+    gpu = gpuRock(canvas, prices.length, () => {
+      gpu?.dispose()
+      gpu = undefined
+      rock = createRock()
+      loadTexture()
+      redraw()
+    })
+    if (!gpu) rock = createRock()
     loadTexture()
-    redraw()
-  })
-  if (!gpu) rock = createRock()
+  }
   let shown = 0,
     lastFrame = 0
   let layers: Disc[] = []
@@ -157,7 +164,8 @@ export function mountScene(root: HTMLElement) {
       frame.inert = done
       lastPose = -1
     }
-    if (done) return
+    if (done || awaitingLink || !box.width || !box.height) return
+    if (!gpu && !rock) startRenderer()
 
     // The opening and the 2014–2016 close-up each hold a still pose.
     // Changing the selected year only affects labels on the 2D overlay.
@@ -209,10 +217,13 @@ export function mountScene(root: HTMLElement) {
     ctx.globalAlpha = 1 - depart
     if (depart < 1) dust(ctx, cx, cy, r, focus)
     // Limit work during the camera move and refine the mineral grain when it stops.
-    refining = !gpu && !fine && focus > 0 && focus < 1
+    // On high-density phones trade some texture resolution for smoother movement.
+    // The labels stay sharp on their separate 2D canvas.
+    const moving = !fine && ((focus > 0 && focus < 1) || (depart > 0 && p < 0.98))
+    refining = gpu ? moving && small && dpr > 1.5 : !fine && focus > 0 && focus < 1
     const detail = refining ? Math.min(112, r) : Math.min(260, r * Math.max(1.6, dpr))
     const key = `${Math.round(detail)}-${focus.toFixed(3)}`
-    if (gpu && !samePose) gpu.begin(w, h, dpr, pitch, focus)
+    if (gpu && !samePose) gpu.begin(w, h, refining ? 1.5 : dpr, pitch, focus)
     if (rock && key !== projected) {
       rock.project(detail, pitch, focus * 1.32, prices, focus * 0.45)
       projected = key
@@ -300,7 +311,10 @@ export function mountScene(root: HTMLElement) {
     paint(false)
     window.clearTimeout(refinement)
     if (!refining || frame.inert) return
-    refinement = window.setTimeout(() => paint(true), 140)
+    refinement = window.setTimeout(() => {
+      lastPose = -1
+      paint(true)
+    }, 140)
   }
   function schedule() {
     if (!raf) raf = requestAnimationFrame(rafPaint)
@@ -340,6 +354,8 @@ export function mountScene(root: HTMLElement) {
       ArrowLeft: selected - 1,
       ArrowUp: selected + 1,
       ArrowRight: selected + 1,
+      PageUp: selected + 5,
+      PageDown: selected - 5,
       Home: first,
       End: last,
     }
@@ -367,7 +383,9 @@ export function mountScene(root: HTMLElement) {
   // A keyboard user can tab straight from the introduction to a chapter link.
   // Make that focused link visible even when the sticky cover would obscure it.
   const story = chart.closest('#problem')
-  function revealStory() {
+  function revealStory(event: Event) {
+    // Programmatic focus on a shared article must keep its own scroll target.
+    if (event.target instanceof HTMLElement && event.target.tabIndex < 0) return
     if (!frame.inert && root.offsetHeight > frame.offsetHeight)
       story?.scrollIntoView({ behavior: 'instant' })
   }
@@ -399,11 +417,16 @@ export function mountScene(root: HTMLElement) {
       /* Keep the lit stone if its relief map is unavailable. */
     }
   }
-  loadTexture()
-  document.fonts.ready.then(() => {
-    if (!disposed) resize()
-  })
-  paint(true)
+  function afterFonts() {
+    void document.fonts.ready.then(() => {
+      if (disposed) return
+      awaitingLink = false
+      resize()
+    })
+  }
+  if (awaitingLink) requestAnimationFrame(afterFonts)
+  else afterFonts()
+  schedule()
   return () => {
     disposed = true
     gpu?.dispose()

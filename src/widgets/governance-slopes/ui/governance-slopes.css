@@ -263,7 +263,7 @@
   flex: none;
   font-size: 20px;
 }
-.gs-hint button:disabled {
+.gs-hint button[aria-disabled='true'] {
   opacity: 0.38;
   cursor: default;
 }
