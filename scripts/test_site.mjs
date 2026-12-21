@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { metadata, siteOrigin } from './site.mjs'
+import { pageUrl } from '../src/shared/lib/analytics.ts'
 
 const page = {
   title: 'Керн',
@@ -10,6 +11,14 @@ const page = {
   origin: 'https://kern.example',
   preview: false,
 }
+
+test('analytics keeps campaign attribution without anchors or arbitrary parameters', () => {
+  assert.equal(
+    pageUrl('https://kern.example/?utm_source=blog&token=123&query=test&utm_medium=link#oil-kzt'),
+    'https://kern.example/?utm_source=blog&utm_medium=link',
+  )
+  assert.equal(pageUrl('https://kern.example/#downloads'), 'https://kern.example/')
+})
 
 test('use the production origin, never the temporary deployment hostname', () => {
   const env = { VERCEL_URL: 'preview.example' }
