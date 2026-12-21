@@ -21,7 +21,7 @@
 .ib-panel {
   --label: 26%;
   --more: 1.6em;
-  --columns: var(--label) 1fr 4.4em 2.5em var(--more);
+  --columns: var(--label) 1fr 8em var(--more);
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -34,6 +34,7 @@
 }
 .ib-caption,
 .ib-key,
+.ib-guide,
 .ib-caption > span,
 .ib-key > span {
   display: flex;
@@ -69,8 +70,13 @@
   box-shadow: 0 0 0 1px #0f171b;
 }
 .ib-key {
-  padding-block: 2.1cqh;
+  padding-block: 1.7cqh 1cqh;
   gap: 1.6em;
+  font-size: 0.95em;
+}
+.ib-guide {
+  gap: 1.6em;
+  padding-bottom: 1.7cqh;
   font-size: 0.95em;
 }
 .ib-key b {
@@ -106,12 +112,8 @@
   font-size: 0.9em;
 }
 .ib-axis {
-  position: relative;
-  height: 1.15em;
-}
-.ib-axis span {
-  position: absolute;
-  transform: translateX(-50%);
+  display: flex;
+  justify-content: space-between;
 }
 .ib-rows {
   display: grid;
@@ -151,20 +153,23 @@
   color: var(--amber);
 }
 .ib-value,
-.ib-n,
 .ib-more {
   text-align: right;
 }
-.ib-n,
 .ib-more {
   color: var(--ink-2);
+  opacity: 0.65;
 }
 .ib-row .ib-value {
   color: var(--tone);
   font-weight: 550;
 }
-.ib-more {
-  opacity: 0.65;
+.ib-row .ib-value,
+.ib-row .ib-cells > span {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  justify-content: flex-end;
 }
 .ib-row:is(:hover, :focus-visible) .ib-more {
   opacity: 1;
@@ -271,11 +276,10 @@
   align-items: center;
 }
 .ib-row .ib-cells > span {
-  display: grid;
-  place-items: center;
+  justify-content: center;
   height: 86%;
   border-radius: 3px;
-  font-size: 0.95em;
+  font-size: 0.9em;
   font-weight: 510;
   color: #0f1619;
   background: var(--tone);
@@ -324,7 +328,6 @@
   .ib-caption {
     gap: 0.8em;
   }
-  .ib-key b span,
   .ib-caption .ib-count span {
     display: none;
   }
@@ -340,14 +343,14 @@
 }
 @container (width < 420px) {
   .ib-panel {
-    --label: 9.2em;
-    --columns: var(--label) 1fr 3.8em;
+    --label: 9.8em;
+    --columns: var(--label) 1fr 7.5em;
   }
   .ib-panel[data-state='matrix'] {
     --columns: var(--label) 1fr;
   }
   .ib-head,
-  .ib-key {
+  .ib-guide {
     padding-bottom: 1.3cqh;
   }
   .ib-caption {
@@ -365,7 +368,6 @@
   .ib-name {
     gap: 0.34em;
   }
-  .ib-n,
   .ib-more {
     display: none;
   }
@@ -384,7 +386,7 @@
 @container (width < 325px) {
   .ib-panel {
     font-size: 10.5px;
-    --label: 9em;
+    --label: 9.8em;
   }
   .ib-key span b,
   .ib-caption .ib-hint {
@@ -402,6 +404,7 @@
     font-size: clamp(10.5px, 2.9cqw, 12.5px);
   }
   .ib-head,
+  .ib-guide,
   .ib-caption {
     padding-bottom: 1cqh;
   }

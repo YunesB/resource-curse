@@ -5,6 +5,7 @@ import { OilLens } from '@/widgets/oil-chart/ui/oil-lens'
 import { Wordmark } from '@/widgets/site-header'
 import {
   CHAPTERS,
+  CONCLUSION,
   STEPS,
   chapterIndex,
   type BudgetStep,
@@ -34,7 +35,7 @@ const titles = {
   governance: 'Институты',
   fund: 'Нацфонд',
   taxes: 'Налоги',
-  outcome: 'Итоги',
+  outcome: 'Проверка',
 }
 function grouped(step: Step): step is GroupedStep {
   return step.chapter === 'questions' || step.chapter === 'open'
@@ -42,8 +43,7 @@ function grouped(step: Step): step is GroupedStep {
 const groups = STEPS.filter(grouped)
 const starts = groups.filter((s, i) => s.graphic !== groups[i - 1]?.graphic)
 const number = (n: number) => String(n).padStart(2, '0')
-const nextSection = (id: Step['chapter']) =>
-  CHAPTERS.at(chapterIndex(id) + 1) ?? { id: 'downloads', name: 'Данные и расчёты' }
+const nextSection = (id: Step['chapter']) => CHAPTERS.at(chapterIndex(id) + 1) ?? CONCLUSION
 function destination(step: Step) {
   // Keep original public anchors for the former multi-part chapters.
   if (step.chapter === 'questions') {
@@ -224,6 +224,11 @@ function ChapterTools({ step }: { step: Step }) {
                 <Arrow />
               </a>
             ))}
+            <a href={`#${CONCLUSION.id}`} onClick={() => chapters.current?.close()}>
+              <span aria-hidden>→</span>
+              {CONCLUSION.name}
+              <Arrow />
+            </a>
             <a
               href="#downloads"
               className="ocp-index-files"
@@ -368,9 +373,7 @@ const Passage = memo(function Passage({
       {last && (
         <a className="ocp-end" href={`#${next.id}`}>
           <span>
-            {next.id === 'downloads'
-              ? 'Материалы'
-              : `Глава ${number(chapterIndex(item.chapter) + 2)}`}
+            {next.id === CONCLUSION.id ? 'Итог' : `Глава ${number(chapterIndex(item.chapter) + 2)}`}
           </span>
           {next.name} <Arrow />
         </a>
@@ -420,7 +423,7 @@ export const OpeningChapter = memo(function OpeningChapter({
           ? stops.findIndex((item) => destination(item) === target.id)
           : index
         const next = STEPS[firstIndex + at + delta]
-        goTo(next ? destination(next) : delta < 0 ? 'root' : 'downloads')
+        goTo(next ? destination(next) : delta < 0 ? 'root' : CONCLUSION.id)
       }}
       className="ocp"
       data-scene={step.state}

@@ -21,5 +21,5 @@ export default function ChapterGraphic({ step, goTo }: Props) {
     if (step.graphic === 'shift') return <LinkShift state={step.state} />
     return step.state === 'report' ? <ReportTimeline /> : <GovernanceSlopes state={step.state} />
   }
-  return <FiscalChart state={step.state} onSelect={goTo} />
+  return <FiscalChart state={step.state} />
 }

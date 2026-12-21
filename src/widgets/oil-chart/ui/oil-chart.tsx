@@ -4,9 +4,10 @@ import {
   RULE,
   STRENGTH_LABEL,
   formatReason,
+  type EstimatedLink,
   type Link,
 } from '@/entities/resource-curse'
-import { formatLogChange, formatNumber, formatSigned } from '@/shared/lib/format'
+import { formatLogChange, formatNumber, formatSigned, plural } from '@/shared/lib/format'
 import { useSize } from '@/shared/lib/use-size'
 import { coordinates, readingFrame } from '../model/geometry'
 import { readingSample } from '../model/reading'
@@ -14,45 +15,50 @@ import type { OilChartState } from '../model/states'
 import { ReadingPlot } from './reading-plot'
 import './oil-chart.css'
 
-/** Illustrations, separate from the observations below. Symmetry gives the middle example r = 0. */
+/** Illustrations, separate from the observations below. */
 function Examples() {
   const examples = [
-    { label: '−1', meaning: 'точки на нисходящей прямой', values: [0, 1, 2, 3, 4, 5, 6] },
-    { label: '0', meaning: 'нет линейной связи', values: [2, 5, 0, 4, 0, 5, 2] },
-    { label: '+1', meaning: 'точки на восходящей прямой', values: [6, 5, 4, 3, 2, 1, 0] },
+    { label: 'Нефть дороже, доллар дешевле', values: [0, 1, 2, 3, 4, 5, 6] },
+    { label: 'Явной связи не видно', values: [2, 5, 0, 4, 0, 5, 2] },
+    { label: 'Нефть дороже, доллар дороже', values: [6, 5, 4, 3, 2, 1, 0] },
   ]
   return (
     <div className="oc-examples" role="group" aria-label="Примеры направления связи">
-      {examples.map(({ label, meaning, values }) => (
+      {examples.map(({ label, values }) => (
         <div key={label}>
           <svg viewBox="0 0 64 32" aria-hidden>
             {values.map((v, i) => (
               <circle key={i} cx={5 + 9 * i} cy={4 + 4 * v} r="2.8" fill="currentColor" />
             ))}
           </svg>
-          <span>r = {label}</span>
-          <span className="sr-only">, {meaning}</span>
+          <span>{label}</span>
         </div>
       ))}
     </div>
   )
 }
 
+function direction(link: EstimatedLink) {
+  if (link.r === 0) return 'Линия горизонтальна'
+  if (link.strength === 'weak') return link.r < 0 ? 'Линия идёт вниз' : 'Линия идёт вверх'
+  if (link.mode === 'changes')
+    return link.r < 0 ? 'Нефть и доллар шли врозь' : 'Нефть и доллар шли вместе'
+  return link.r < 0 ? 'Нефть дороже, доллар дешевле' : 'Нефть дороже, доллар дороже'
+}
+
 function Gauge({ link, base, omitted }: { link: Link; base: Link; omitted?: number }) {
   const bands = [-1, -RULE.strong, -RULE.moderate, RULE.moderate, RULE.strong, 1]
   if (link.r === null) return <p>{formatReason(link)}</p>
   const position = (value: number) => (value + 1) * 50 + '%'
+  const years = link.points.length
   return (
     <div className="oc-meter" aria-live="polite" aria-atomic="true">
-      <strong className="display">r = {formatSigned(link.r)}</strong>
       <div className="oc-result">
-        <span>{STRENGTH_LABEL[link.strength]}</span>
-        <span>
-          {omitted ? `Без ${omitted}` : link.label} · n = {link.points.length}
-        </span>
+        <strong className="display">{STRENGTH_LABEL[link.strength]}</strong>
+        <span>{direction(link)}</span>
       </div>
-      <div className="oc-scale" aria-hidden>
-        <div className="oc-bands">
+      <div className="oc-scale">
+        <div className="oc-bands" aria-hidden>
           {bands.slice(1).map((edge, i) => (
             <i key={edge} style={{ flex: edge - bands[i] }} />
           ))}
@@ -62,9 +68,15 @@ function Gauge({ link, base, omitted }: { link: Link; base: Link; omitted?: numb
           <i className="oc-pin" style={{ left: position(link.r) }} />
         </div>
         <div className="oc-limits">
-          <span>−1</span>
-          <span>0</span>
-          <span>+1</span>
+          <span>{omitted ? `Без ${omitted}` : link.label}</span>
+          <span className="sr-only">
+            В расчёте {years} {plural(years, 'год', 'года', 'лет')}.
+          </span>
+          <span aria-hidden>·</span>
+          <span title="Корреляция">
+            <span className="oc-coefficient">корреляция </span>
+            {formatSigned(link.r)}
+          </span>
         </div>
       </div>
     </div>
@@ -119,7 +131,7 @@ export function OilChart({ state }: { state: OilChartState }) {
   const brent = changes ? formatLogChange(point.dBrent) : '$' + formatNumber(point.brent, 2)
   const kzt = changes ? formatLogChange(point.dKzt) : formatNumber(point.kzt, 2) + ' ₸'
   const description = changes
-    ? `С ${focus - 1} по ${focus} год, Brent ${brent}, курс ${kzt}`
+    ? `С ${focus - 1} по ${focus} год, Brent ${brent}, курс доллара в тенге ${kzt}`
     : `${focus} год, Brent ${brent} за баррель, курс ${kzt} за доллар`
   const target = omitted ?? year
   const dropLabel = changes
@@ -189,8 +201,8 @@ export function OilChart({ state }: { state: OilChartState }) {
               tabIndex={0}
               aria-label={
                 changes
-                  ? 'Год окончания интервала. Изменения Brent и курса'
-                  : 'Год наблюдения. Brent и курс тенге'
+                  ? 'Годовые изменения цены Brent и курса доллара'
+                  : 'Год наблюдения. Brent и курс доллара в тенге'
               }
               aria-valuemin={first}
               aria-valuemax={last}
@@ -235,7 +247,7 @@ export function OilChart({ state }: { state: OilChartState }) {
           <b>{brent}</b>
         </div>
         <div className="oc-value">
-          <span>Курс</span>
+          <span>Доллар</span>
           <b>{kzt}</b>
         </div>
         {base && (

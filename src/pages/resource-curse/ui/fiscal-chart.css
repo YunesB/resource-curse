@@ -111,74 +111,27 @@
 .fi-composition dl div:last-child dd {
   color: var(--ink);
 }
-.fi-results figcaption strong {
-  font-size: 1.17em;
+.fi-growth {
+  gap: 2.5cqh;
 }
-.fi-results figcaption span {
+.fi-growth b {
+  font-size: clamp(1.6rem, min(7.5cqw, 10cqh), 3.5rem);
+  font-weight: 550;
+  margin-right: 0.2em;
   color: var(--amber);
-  font-size: 0.9em;
 }
-.fi-results > div {
-  display: grid;
+.fi-growth > div {
   flex: 1;
   min-height: 0;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 3.5cqw;
-  padding-block: 5cqh;
 }
-.fi-results button {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  min-height: 0;
-  text-align: left;
-  color: var(--ink);
-  --metal: #85c8ff;
-}
-.fi-results button:nth-child(2) {
-  --metal: #7edfc3;
-}
-.fi-results button:last-child {
-  --metal: var(--amber);
-}
-.fi-title strong {
-  font-weight: 520;
-  font-size: 1.1em;
-  letter-spacing: -0.02em;
-}
-.fi-title > span {
-  display: block;
-  color: var(--ink-2);
-  font-size: 0.84em;
-  margin-top: 0.3em;
-}
-.fi-results .fund-ring {
-  color: var(--metal);
-  padding-block: 2cqh;
-  transition: transform 0.3s;
-}
-.fi-results button:is(:hover, :focus-visible) .fund-ring {
-  transform: translateY(-4px);
-}
-.fi-pairs {
-  font-size: 0.85em;
-}
-.fi-pairs > span {
-  border-top: 1px solid var(--rule);
-  padding-block: 0.45em;
-  display: flex;
-  justify-content: space-between;
-  color: var(--ink-2);
-}
-.fi-pairs b {
-  font-weight: 550;
+.fi-growth .chart-tooltip {
+  min-width: auto;
+  white-space: nowrap;
   color: var(--ink);
 }
-.fi-pairs > span:last-child b {
-  color: var(--metal);
-}
-.fi-results p {
-  font-size: 0.87em;
-  line-height: 1.4;
+.fi-growth p:last-child {
+  font-size: 0.95em;
+  line-height: 1.35;
 }
 @container (width < 480px) {
   .fi-tabs button {
@@ -190,29 +143,6 @@
   }
   .fi-composition dt {
     gap: 0.35em;
-  }
-  .fi-results > div {
-    grid-template-columns: 1fr;
-    grid-template-rows: repeat(3, minmax(0, 1fr));
-    gap: 1cqh;
-    padding-block: 1.8cqh;
-  }
-  .fi-results button {
-    grid-template-columns: 27% minmax(0, 1fr) 35%;
-    grid-template-rows: 100%;
-    align-items: center;
-    gap: 3%;
-  }
-  .fi-results .fund-ring {
-    grid-column: 1;
-    grid-row: 1;
-    padding: 0;
-  }
-  .fi-title {
-    grid-column: 2;
-  }
-  .fi-pairs {
-    font-size: 0.92em;
   }
 }
 @container (aspect-ratio < 5/4) and (height >= 260px) {
@@ -246,9 +176,6 @@
   .fi-tabs button {
     padding: 0.35em 0.5em;
   }
-  .fi-results .fi-title strong {
-    font-size: 1em;
-  }
   .fi-composition dl {
     font-size: 10.5px;
     gap: 4cqh;
@@ -264,12 +191,6 @@
   .fi-composition dl div:last-child {
     padding-top: 1.5cqh;
   }
-  .fi-results > div {
-    padding-block: 1cqh;
-  }
-  .fi-results p {
-    line-height: 1.25;
-  }
 }
 
 @container (width < 355px) and (height < 260px) {
@@ -278,8 +199,5 @@
   }
   .fi-income .fund-ring text:first-child {
     transform: translateY(12px);
-  }
-  .fi-results p {
-    font-size: 9.5px;
   }
 }

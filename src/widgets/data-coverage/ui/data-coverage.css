@@ -83,6 +83,9 @@
   font-weight: 550;
   font-size: 1.2em;
 }
+.dc-pair strong::first-letter {
+  text-transform: uppercase;
+}
 .dc[data-state='fragile'] .dc-pair {
   height: clamp(45px, 14.5cqh, 88px);
   gap: 8cqw;
@@ -100,7 +103,7 @@
   font-size: 1em;
 }
 .dc[data-state='fragile'] .dc-pair strong {
-  font-size: 1.6em;
+  font-size: clamp(12px, 3.35cqw, 25px);
   color: var(--second);
 }
 .dc .dc-pair[data-changed] p:last-child strong {
@@ -261,7 +264,7 @@
   color: var(--accent);
   border-color: currentColor;
 }
-@container (width<580px) {
+@container (width<680px) {
   .dc-pair p {
     flex-direction: column;
     gap: 0.22em;
@@ -305,6 +308,9 @@
   .dc-key span {
     gap: 0.3em;
   }
+  .dc[data-state='fragile'] .dc-pair strong {
+    font-size: 11px;
+  }
 }
 @container (height<260px) {
   .dc-key {
@@ -312,9 +318,6 @@
   }
   .dc[data-state='fragile'] .dc-pair {
     height: 38px;
-  }
-  .dc[data-state='fragile'] .dc-pair strong {
-    font-size: 1.34em;
   }
   .dc-pages button {
     min-height: 22px;

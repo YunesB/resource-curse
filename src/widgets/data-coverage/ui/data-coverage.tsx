@@ -5,6 +5,7 @@ import {
   STRENGTH_LABEL,
   formatReason,
   indicator,
+  linkDirection,
   methodLink,
   pairYears,
   shortLabel,
@@ -77,13 +78,26 @@ function Pager({
   )
 }
 
-function Pairs({ link }: { link: Link }) {
+function reading(link: Link) {
+  if (link.reason === 'few') return 'мало лет'
+  return link.strength ? STRENGTH_LABEL[link.strength] : formatReason(link)
+}
+
+function details(link: Link) {
+  if (link.r === null) return ''
+  return `С ценой Brent — ${linkDirection(link)}. Корреляция ${formatSigned(link.r, 3)}`
+}
+
+function Score({ link, label }: { link: Link; label?: string }) {
+  const years = link.points.length
+  const note = details(link)
   return (
-    <p data-kind={link.period}>
+    <p data-kind={link.period} title={note}>
       <span>
-        {pairYears(link)} · n = {link.points.length}
+        {label ?? pairYears(link)} · {years} {plural(years, 'год', 'года', 'лет')}
       </span>
-      <strong>{link.r === null ? formatReason(link) : `r = ${formatSigned(link.r, 2)}`}</strong>
+      <strong>{reading(link)}</strong>
+      <span className="sr-only">{note}</span>
     </p>
   )
 }
@@ -102,26 +116,28 @@ function Periods({ size }: { size: number }) {
     <>
       <div className="dc-summary" aria-live="polite" aria-atomic="true">
         <div className="dc-title">
-          <b className="display">{row.label}</b>
+          <b className="display" title={row.label}>
+            {row.id === 'tax' ? 'Налоги, % ВВП' : row.label}
+          </b>
           <span>
             {row.missing
-              ? 'Нет ряда'
+              ? 'Нет данных по годам'
               : `${row.years[0]}–${row.years.at(-1)} · ${n} ${plural(n, 'год', 'года', 'лет')}`}
           </span>
         </div>
         {row.first && row.second ? (
           <div className="dc-pair">
-            <Pairs link={row.first} />
-            <Pairs link={row.second} />
+            <Score link={row.first} />
+            <Score link={row.second} />
           </div>
         ) : (
           <p className="dc-note">
             {row.missing
               ? row.id === 'pit'
                 ? 'Изменения ставки приведены в хронологии.'
-                : 'Сопоставимый показатель пока не выбран.'
+                : 'Пока не выбрали, как сравнивать регионы.'
               : row.group === 'oil'
-                ? 'С изменениями цены Brent сравниваем остальные ряды.'
+                ? 'С изменениями цены Brent сравниваем остальные показатели.'
                 : 'Данных фонда мало для сравнения двух периодов.'}
           </p>
         )}
@@ -130,19 +146,19 @@ function Periods({ size }: { size: number }) {
         <span>
           <i data-kind="p1" />
           <i data-kind="p2" />
-          Пара изменений
+          Изменение за год
         </span>
         <span>
           <i data-kind="level" />
-          Только уровень
+          Только значение
         </span>
         <span>
           <i data-kind="empty" />
-          Нет
+          Нет данных
         </span>
       </p>
       <div className="dc-axis" aria-hidden>
-        <span>Выбрать ряд</span>
+        <span>Показатель</span>
         {YEARS.map((y) => (
           <span key={y}>
             {[STORY_YEARS.from, 2010, 2016, 2020, STORY_YEARS.to].includes(y) ? y : null}
@@ -166,7 +182,7 @@ function Periods({ size }: { size: number }) {
                 <i
                   key={YEARS[j]}
                   data-kind={kind}
-                  title={`${YEARS[j]} · ${kind === 'empty' ? 'нет данных' : kind === 'level' ? 'только уровень' : 'есть пара изменений'}`}
+                  title={`${YEARS[j]} · ${kind === 'empty' ? 'нет данных' : kind === 'level' ? 'только значение' : 'есть изменение к прошлому году'}`}
                 />
               ))
             )}
@@ -175,21 +191,6 @@ function Periods({ size }: { size: number }) {
       </div>
       <Pager index={index} size={size} count={series.length} choose={select} />
     </>
-  )
-}
-
-function Score({ link, label }: { link: Link; label: string }) {
-  return (
-    <p>
-      <span>
-        <span className="sr-only">{label}. </span>
-        {link.strength ? STRENGTH_LABEL[link.strength] : formatReason(link)} · n ={' '}
-        {link.points.length}
-      </span>
-      <strong className="display">
-        {link.r !== null ? `r = ${formatSigned(link.r, 3)}` : '—'}
-      </strong>
-    </p>
   )
 }
 
@@ -212,7 +213,7 @@ function Fragile({ size }: { size: number }) {
           {row.short}
         </b>
         <label>
-          Без пары за
+          Без изменения за
           <select value={test.year} onChange={(e) => setYear(Number(e.target.value))}>
             {row.tests.map((t) => (
               <option key={t.year} value={t.year}>
@@ -228,25 +229,26 @@ function Fragile({ size }: { size: number }) {
         aria-atomic="true"
         data-changed={test.changed || undefined}
       >
-        <Score link={row.full} label={`${row.label}. Все пары`} />
-        <Score link={test.link} label={`Без пары за ${test.year} год`} />
+        <span className="sr-only">{row.label}.</span>
+        <Score link={row.full} />
+        <Score link={test.link} label={`Без ${test.year}-го`} />
       </div>
       <p className="dc-key">
         <span>
           <i data-kind="changed" />
-          Смена категории
+          Другая категория
         </span>
         <span>
           <i data-kind="same" />
-          Та же
+          Та же категория
         </span>
         <span>
           <i data-kind="empty" />
-          Нет пары
+          Нет данных
         </span>
       </p>
       <div className="dc-axis" aria-hidden>
-        <span>Без пары за</span>
+        <span>Без какого года</span>
         {LATER.map((y) => (
           <span key={y} data-picked={test.year === y || undefined}>
             <span>{String(y).slice(0, -2)}</span>
@@ -257,7 +259,7 @@ function Fragile({ size }: { size: number }) {
       <div className="dc-grid">
         {checks.slice(start, start + size).map((s, i) => {
           const note = s.changed.length
-            ? `Категория меняется без пары за ${s.changed.join(', ')}`
+            ? `Категория меняется, если пропустить год из списка — ${s.changed.join(', ')}`
             : 'Категория сохраняется'
           return (
             <button
@@ -296,7 +298,7 @@ function Fragile({ size }: { size: number }) {
                     data-picked={(s === row && test.year === y) || undefined}
                     title={
                       t?.link.r != null
-                        ? `Без пары за ${y} · r = ${formatSigned(t.link.r, 3)}`
+                        ? `Без ${y}-го · ${reading(t.link)}. ${details(t.link)}`
                         : `${y} · нет оценки`
                     }
                   />

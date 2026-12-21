@@ -12,6 +12,9 @@ export function SiteHeader() {
         aria-label="Меню сайта"
         className="flex items-center gap-3 sm:gap-5 text-xs sm:text-sm font-medium text-ink-2"
       >
+        <a href="/#open-data" className="hover:text-ink">
+          Выводы
+        </a>
         <a href="/#downloads" className="hover:text-ink">
           Данные
         </a>

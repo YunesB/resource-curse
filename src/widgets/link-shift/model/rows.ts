@@ -27,4 +27,11 @@ export const SHIFT_ROWS: ShiftRow[] = CHANNELS.flatMap((channel) =>
     before: methodLink(ind.id, 'changes-p1'),
     after: methodLink(ind.id, 'changes-p2'),
   })),
-).filter((row): row is ShiftRow => row.before.r !== null && row.after.r !== null)
+)
+  .filter((row): row is ShiftRow => row.before.r !== null && row.after.r !== null)
+  // Keep the two examples from the text together on the first page of a small screen.
+  .sort((a, b) => Number(isExample(b)) - Number(isExample(a)))
+
+function isExample(row: ShiftRow) {
+  return row.ind.id === 'kzt' || row.ind.id === 'exp'
+}

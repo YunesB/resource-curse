@@ -109,7 +109,7 @@ function Axes({ g }: { g: ReadingFrame }) {
   return (
     <g className="oc-arrive">
       <text x={1} y={y0 - (short ? 8 : 14)} color={blue} className="oc-title">
-        {change ? 'Курс за год ↑' : 'Тенге за доллар ↑'}
+        {change ? 'Курс доллара за год ↑' : 'Тенге за доллар ↑'}
       </text>
       <text
         x={g.w - 1}

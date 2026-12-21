@@ -7,7 +7,7 @@
   font-variant-numeric: tabular-nums;
 }
 .ls-list {
-  --columns: clamp(135px, 25cqw, 168px) 1fr clamp(113px, 20cqw, 140px);
+  --columns: clamp(135px, 25cqw, 168px) 1fr 6.5em;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -84,21 +84,19 @@
 .ls-axis {
   height: 8cqh;
   min-height: 23px;
-  font-size: 0.92em;
   color: var(--ink-2);
 }
-.ls-axis .ls-values {
-  font-size: 1.087em;
-  text-align: center;
+.ls-axis > * {
+  font-size: 0.92em;
 }
 .ls-axis > div,
 .ls-rail {
   position: relative;
   margin-inline: 2cqw;
 }
-.ls-axis div span {
-  position: absolute;
-  transform: translate(-50%, -50%);
+.ls-axis > div {
+  display: flex;
+  justify-content: space-between;
 }
 .ls-lines {
   flex: 1;
@@ -124,15 +122,12 @@
   color: var(--accent);
 }
 .ls-values {
-  justify-content: space-around;
+  justify-content: flex-end;
   text-align: right;
   color: var(--mint);
   font-weight: 550;
 }
-.ls-values span {
-  width: 3.2em;
-}
-.ls-values span:nth-child(2) {
+.ls-list[data-after] .ls-values {
   color: var(--lilac);
 }
 .ls-rail {
@@ -211,11 +206,8 @@
 @container (width < 565px) {
   .ls-list {
     font-size: clamp(11px, 3.5cqw, 13px);
+    --columns: 8.4em 1fr 5.6em;
   }
-  .ls-list {
-    --columns: 8.4em 1fr 3.7em;
-  }
-  .ls-list[data-after] .ls-values span:first-child,
   .ls-key small {
     display: none;
   }
@@ -311,7 +303,7 @@
 }
 .ls-series {
   position: absolute;
-  inset: 0 3.4em;
+  inset: 0 5.2em 0 0.55em;
   color: var(--accent);
 }
 .ls-series svg {
@@ -324,7 +316,6 @@
 .ls-series > span {
   position: absolute;
   right: 100%;
-  padding-right: 0.75em;
   transform: translateY(50%);
   font-weight: 600;
 }

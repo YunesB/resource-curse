@@ -7,10 +7,12 @@ import {
   METHODS,
   RULE,
   STRENGTH_LABEL,
+  STRENGTH_WORD,
   countable,
   formatAgreement,
   formatReason,
   levelOf,
+  linkDirection,
   method as methodOf,
   methodLink,
   movesWithMethod,
@@ -21,7 +23,7 @@ import {
   type Link,
   type MethodId,
 } from '@/entities/resource-curse'
-import { formatNumber, formatSigned } from '@/shared/lib/format'
+import { formatNumber, formatSigned, plural } from '@/shared/lib/format'
 import { useSize } from '@/shared/lib/use-size'
 import './indicator-board.css'
 
@@ -34,12 +36,6 @@ type IndicatorBoardProps = {
 }
 
 const LEVELS: Level[] = ['strong', 'moderate', 'weak', 'nodata']
-const LEVEL_WORD: Record<Level, string> = {
-  strong: 'сильная',
-  moderate: 'умеренная',
-  weak: 'слабая',
-  nodata: 'нет оценки',
-}
 const PERIODS = METHODS.filter((m) => m.mode === 'levels')
 const TICKS = [0, RULE.moderate, RULE.strong, 1]
 
@@ -48,12 +44,18 @@ function describeLink(id: string, m: MethodId) {
   const details =
     link.r === null
       ? formatReason(link)
-      : `r = ${formatSigned(link.r)}, n = ${link.points.length}, ${STRENGTH_LABEL[link.strength]}`
+      : `${STRENGTH_LABEL[link.strength]}, ${linkDirection(link)}`
   return [methodOf(m).how, link.points.length ? pairYears(link) : link.label, details].join(', ')
 }
 
-function coefficient(link: Link) {
-  return link.r === null ? '—' : formatSigned(link.r)
+function Reading({ link }: { link: Link }) {
+  if (link.r === null) return '—'
+  return (
+    <>
+      <span>{STRENGTH_WORD[link.strength]}</span>
+      {link.r === 0 ? '0' : link.r > 0 ? '↑↑' : '↑↓'}
+    </>
+  )
 }
 
 function ChangeMark() {
@@ -92,10 +94,7 @@ function Bars({ link, baseline }: { link: Link; baseline?: Link }) {
         )}
       </span>
       <span className="ib-value" aria-hidden>
-        {coefficient(link)}
-      </span>
-      <span className="ib-n" aria-hidden>
-        {link.points.length}
+        <Reading link={link} />
       </span>
     </>
   )
@@ -112,7 +111,7 @@ function Matrix({ id }: { id: string }) {
             data-strength={link.strength ?? 'nodata'}
             data-change={movesWithMethod(id, m.period) || undefined}
           >
-            {coefficient(link)}
+            <Reading link={link} />
           </span>
         )
       })}
@@ -156,27 +155,33 @@ function MethodDetails({ indicator, onClose }: { indicator: Indicator; onClose: 
           // Both estimates in a period use the same matched set of years.
           const sample = methodLink(indicator.id, id)
           const actual = pairYears(sample)
+          const n = sample.points.length
           return (
             <section key={period}>
               <h4>
-                {years} · n = {sample.points.length}
+                {years} · {n} {plural(n, 'год', 'года', 'лет')}
                 {movesWithMethod(indicator.id, period) && (
                   <span>
                     <ChangeMark /> Смена категории
                   </span>
                 )}
               </h4>
-              {sample.points.length > 0 && actual !== years && <p>В расчёте {actual}</p>}
+              {n > 0 && actual !== years && <p>В расчёте {actual}</p>}
               {METHODS.filter((m) => m.period === period).map((m) => {
                 const link = methodLink(indicator.id, m.id)
                 return (
                   <div key={m.id} className="ib-estimate" data-strength={link.strength ?? 'nodata'}>
                     <span>{m.how}</span>
-                    <b>{link.r === null ? formatReason(link) : `r = ${formatSigned(link.r, 4)}`}</b>
-                    {link.r !== null && (
-                      <p>
-                        {STRENGTH_LABEL[link.strength]}, {formatAgreement(link)}
-                      </p>
+                    {link.r === null ? (
+                      <b>{formatReason(link)}</b>
+                    ) : (
+                      <>
+                        <b>{STRENGTH_LABEL[link.strength]}</b>
+                        <p>
+                          {linkDirection(link)} · коэффициент {formatSigned(link.r, 4)}
+                          {link.sign !== null && ` · ${formatAgreement(link)}`}
+                        </p>
+                      </>
                     )}
                   </div>
                 )
@@ -186,18 +191,19 @@ function MethodDetails({ indicator, onClose }: { indicator: Indicator; onClose: 
         })}
         {indicator.transform ? (
           <p>
-            Для годовых изменений Brent берём разность логарифмов. Для этого показателя используем{' '}
+            Годовое изменение цены Brent считаем по разности логарифмов. Для показателя берём{' '}
             {indicator.transform === 'dlog'
               ? 'ту же формулу'
               : 'разность значений за соседние годы'}
             .
           </p>
         ) : (
-          <p>Ряд для расчёта пока не собран.</p>
+          <p>Для этого показателя пока нет данных по годам.</p>
         )}
         <p>
-          Нужно минимум {RULE.minYears} пар. При |r| от {formatNumber(RULE.strong, 1)} связь
-          сильная, ниже {formatNumber(RULE.moderate, 1)} — слабая, между ними — умеренная.
+          Нужно хотя бы {RULE.minYears} лет данных. Чтобы оценить силу связи, берём число без знака.
+          От {formatNumber(RULE.strong, 1)} связь сильная, ниже {formatNumber(RULE.moderate, 1)} —
+          слабая, между ними — умеренная.
         </p>
       </div>
     </dialog>
@@ -230,7 +236,7 @@ export function IndicatorBoard({ state, method, compare }: IndicatorBoardProps) 
       <div className="ib-panel" data-state={state}>
         <div className="ib-caption">
           <b className="display">
-            {matrix ? 'Корреляция с Brent' : `${current.years} · ${current.how}`}
+            {matrix ? 'Связь с ценой Brent' : `${current.years} · ${current.how}`}
           </b>
           {baseline && (
             <span>
@@ -247,16 +253,18 @@ export function IndicatorBoard({ state, method, compare }: IndicatorBoardProps) 
           )}
         </div>
         <div className="ib-key">
-          <b>
-            <span>Цвет по </span>|r|
-          </b>
+          <b>Связь</b>
           {LEVELS.map((level) => (
             <span key={level} data-strength={level}>
               <i />
-              {LEVEL_WORD[level]}
+              {level === 'nodata' ? 'нет оценки' : STRENGTH_WORD[level]}
               {!matrix && <b>{BY_CHANNEL.filter((i) => levelOf(i.id, method) === level).length}</b>}
             </span>
           ))}
+        </div>
+        <div className="ib-guide" aria-hidden>
+          <span>↑↑ в одну сторону</span>
+          <span>↑↓ в разные стороны</span>
         </div>
         <div className="ib-head" aria-hidden>
           <span>Показатель ↗</span>
@@ -268,21 +276,17 @@ export function IndicatorBoard({ state, method, compare }: IndicatorBoardProps) 
               {METHODS.map((m) => (
                 <span key={m.id}>
                   <span>{m.how}</span>
-                  <abbr>{m.mode === 'levels' ? 'ур.' : 'изм.'}</abbr>
+                  <abbr>{m.mode === 'levels' ? 'уровни' : 'за год'}</abbr>
                 </span>
               ))}
             </div>
           ) : (
             <>
               <div className="ib-axis">
-                {TICKS.map((tick) => (
-                  <span key={tick} style={{ left: tick * 100 + '%' }}>
-                    {formatNumber(tick, Number.isInteger(tick) ? 0 : 1)}
-                  </span>
-                ))}
+                <span>слабее</span>
+                <span>сильнее</span>
               </div>
-              <span className="ib-value">r</span>
-              <span className="ib-n">n</span>
+              <span className="ib-value">Связь с Brent</span>
             </>
           )}
         </div>

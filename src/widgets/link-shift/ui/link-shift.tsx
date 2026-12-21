@@ -3,8 +3,10 @@ import {
   ChannelMark,
   RULE,
   STRENGTH_LABEL,
+  STRENGTH_WORD,
   formatAgreement,
   formatReason,
+  linkDirection,
   method,
   methodLink,
   pairYears,
@@ -12,7 +14,7 @@ import {
   shortLabel,
   type Link,
 } from '@/entities/resource-curse'
-import { formatNumber, formatSigned } from '@/shared/lib/format'
+import { formatNumber, formatSigned, plural } from '@/shared/lib/format'
 import { useSize } from '@/shared/lib/use-size'
 import { SHIFT_ROWS } from '../model/rows'
 import { BoundaryPlot } from './boundary-plot'
@@ -26,12 +28,12 @@ const rates: { title: string; rows: Pair[] }[] = [
     title: 'ВВП',
     rows: [
       {
-        label: 'Реальный рост, %',
+        label: 'Рост реального ВВП',
         before: rateLink('growth', 'p1'),
         after: rateLink('growth', 'p2'),
       },
       {
-        label: 'Ускорение, п. п.',
+        label: 'Ускорение роста',
         before: methodLink('growth', 'changes-p1'),
         after: methodLink('growth', 'changes-p2'),
       },
@@ -41,12 +43,12 @@ const rates: { title: string; rows: Pair[] }[] = [
     title: 'Экспорт',
     rows: [
       {
-        label: 'Реальный рост, %',
+        label: 'Рост объёма',
         before: rateLink('exportGrowth', 'p1'),
         after: rateLink('exportGrowth', 'p2'),
       },
       {
-        label: 'Выручка в $, Δ ln',
+        label: 'Рост выручки в $',
         before: methodLink('exp', 'changes-p1'),
         after: methodLink('exp', 'changes-p2'),
       },
@@ -57,7 +59,16 @@ const TICKS = [0, RULE.moderate, RULE.strong, 1]
 const first = method('changes-p1').years
 const second = method('changes-p2').years
 const percent = (v: number) => `${v * 100}%`
-const signed = (link: Link) => (link.r === null ? '—' : formatSigned(link.r))
+
+function describe(link: Link) {
+  if (link.r === null) return formatReason(link)
+  return `${pairYears(link)}, ${STRENGTH_LABEL[link.strength]}, ${linkDirection(link)}`
+}
+
+function compare(a: number, b: number) {
+  if (a === b) return 'та же'
+  return b < a ? 'слабее' : 'сильнее'
+}
 
 function Details({ rows }: { rows: Pair[] }) {
   return rows.map(({ label, before, after }) => (
@@ -66,15 +77,17 @@ function Details({ rows }: { rows: Pair[] }) {
       {[before, after].map((link) => (
         <div key={link.period}>
           <p>
-            {pairYears(link)} · n = {link.points.length}
+            {pairYears(link)} · {link.points.length}{' '}
+            {plural(link.points.length, 'год', 'года', 'лет')}
           </p>
           {link.r === null ? (
             formatReason(link)
           ) : (
             <>
-              <b>r = {formatSigned(link.r, 3)}</b> · |r| = {formatNumber(link.magnitude, 3)}
+              <b>{STRENGTH_LABEL[link.strength]}</b> · {linkDirection(link)}
               <p>
-                {STRENGTH_LABEL[link.strength]} · {formatAgreement(link)}
+                Коэффициент {formatSigned(link.r, 3)}
+                {link.sign !== null && ` · ${formatAgreement(link)}`}
               </p>
             </>
           )}
@@ -110,18 +123,12 @@ function ShiftList({ after, select }: { after: boolean; select: Select }) {
         )}
       </div>
       <div className="ls-axis" aria-hidden>
-        <span>Сила связи |r|</span>
+        <span>Показатель ↗</span>
         <div>
-          {TICKS.map((t) => (
-            <span key={t} style={{ left: percent(t) }}>
-              {formatNumber(t, t > 0 && t < 1 ? 1 : 0)}
-            </span>
-          ))}
+          <span>слабее</span>
+          <span>сильнее</span>
         </div>
-        <span className="ls-values">
-          <span>r</span>
-          {after && <span>r</span>}
-        </span>
+        <span className="ls-values">{after ? 'С 2017 г.' : 'Связь'}</span>
       </div>
       <div className="ls-lines">
         {rows.map(({ ind, channel, before, after: next }) => {
@@ -132,14 +139,14 @@ function ShiftList({ after, select }: { after: boolean; select: Select }) {
               type="button"
               aria-haspopup="dialog"
               key={ind.id}
-              aria-description={`${ind.label}. ${pairYears(before)}, r = ${signed(before)}${after ? `. ${pairYears(next)}, r = ${signed(next)}` : ''}. Открыть расчёт`}
+              aria-description={`${ind.label}. ${describe(before)}${after ? `. ${describe(next)}. Связь ${compare(a, b)}` : ''}. Открыть расчёт`}
               onClick={() =>
                 select(ind.label, [
                   {
                     label:
                       ind.transform === 'dlog'
-                        ? 'Годовые изменения · Δ ln'
-                        : 'Разность значений за год',
+                        ? 'Годовые изменения · разность логарифмов'
+                        : 'Разница между соседними годами',
                     before,
                     after: next,
                   },
@@ -162,8 +169,7 @@ function ShiftList({ after, select }: { after: boolean; select: Select }) {
                 <span className="ls-stop" style={{ transform: `translateX(${percent(b)})` }} />
               </span>
               <span className="ls-values" aria-hidden>
-                <span>{signed(before)}</span>
-                {after && <span>{signed(next)}</span>}
+                {after ? compare(a, b) : STRENGTH_WORD[before.strength]}
               </span>
             </button>
           )
@@ -173,11 +179,11 @@ function ShiftList({ after, select }: { after: boolean; select: Select }) {
   )
 }
 
-// The shared scale starts at zero. Endpoint labels keep the sign of r.
+// Both axes show the strength only. Details also explain the direction.
 function Rates({ select }: { select: Select }) {
   return (
     <div className="ls-rates">
-      <p>Сила связи с изменениями Brent · |r|</p>
+      <p>Чем выше точка, тем сильнее связь с изменением цены Brent</p>
       <div>
         {rates.map(({ title, rows }) => (
           <button
@@ -218,8 +224,10 @@ function Rates({ select }: { select: Select }) {
                           vectorEffect="non-scaling-stroke"
                         />
                       </svg>
-                      <span style={{ bottom: percent(before.magnitude) }}>{signed(before)}</span>
-                      <span style={{ bottom: percent(after.magnitude) }}>{signed(after)}</span>
+                      <span style={{ bottom: percent(before.magnitude) }} />
+                      <span style={{ bottom: percent(after.magnitude) }}>
+                        {compare(before.magnitude, after.magnitude)}
+                      </span>
                     </span>
                   ),
               )}
@@ -229,7 +237,10 @@ function Rates({ select }: { select: Select }) {
                 {label}
                 <span className="sr-only">
                   {' '}
-                  · r = {signed(before)} и {signed(after)}
+                  · {describe(before)}. {describe(after)}
+                  {before.r !== null &&
+                    after.r !== null &&
+                    `. Связь ${compare(before.magnitude, after.magnitude)}`}
                 </span>
               </span>
             ))}

@@ -254,7 +254,7 @@
   }
 
   .site-header:has(+ main > .core) nav {
-    gap: 3vw;
+    gap: 2.4vw;
   }
 
   .site-header:has(+ main > .core) .display {
@@ -353,12 +353,18 @@
   }
 }
 
+@media (max-width: 445px) {
+  .site-header:has(+ main > .core) > a .display {
+    display: none;
+  }
+}
 @media (max-width: 365px) {
   .core-key {
     font-size: 12px;
   }
   .site-header:has(+ main > .core) nav {
     font-size: 11px;
+    gap: 2vw;
   }
   .site-header:has(+ main > .core) a {
     gap: 5px;

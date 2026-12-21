@@ -2,6 +2,7 @@ import { StoryProgress, useActiveStep } from '@/widgets/story-progress'
 import { CoreSample } from '@/widgets/core-sample'
 import { CHAPTERS, STEPS, STORY, chapterIndex } from '../model/chapters'
 import { OpeningChapter } from './opening-chapter'
+import { Conclusion } from './conclusion'
 import { Materials } from './materials'
 
 const chapters = CHAPTERS.filter((c) => c.ready).map(({ id }) => {
@@ -33,6 +34,7 @@ export function ResourceCursePage() {
     <main className="rc-story">
       <CoreSample {...STORY} />
       <Chapters />
+      <Conclusion />
       {CHAPTERS.some((c) => !c.ready) && (
         <section id="next" className="rc-next">
           <h2 className="rc-h2 display">Что дальше в этой истории</h2>

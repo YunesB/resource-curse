@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { methodLink, pairYears } from '@/entities/resource-curse'
-import { formatNumber as fmt, formatSigned } from '@/shared/lib/format'
+import { useSize } from '@/shared/lib/use-size'
+import { LinePanel } from '@/shared/ui/chart'
+import { formatNumber as fmt } from '@/shared/lib/format'
 import { DataCoverage } from '@/widgets/data-coverage'
-import type { BudgetStep } from '../model/chapters'
+import { PER_PERSON, type BudgetStep } from '../model/chapters'
 import { incomeParts, INCOME_YEARS } from '../model/finance'
 import { FinanceBridge } from './finance-bridge'
 import { FundRing } from './fund-ring'
@@ -52,84 +53,48 @@ function FundIncome() {
   )
 }
 
-function comparison(id: string, label: string, anchor: string) {
-  const a = methodLink(id, 'changes-p1')
-  const b = methodLink(id, 'changes-p2')
-  return {
-    label,
-    anchor,
-    scale: 'Связь с Brent · r',
-    fraction: b.magnitude,
-    values: [a, b].map((l) => ({
-      year: pairYears(l),
-      value: l.r === null ? '—' : formatSigned(l.r),
-    })),
-  }
-}
-const outcomes = [
-  comparison('kzt', 'Курс тенге', 'read-changes-p2'),
-  comparison('exp', 'Экспорт в $', 'questions-q2-rates'),
-  {
-    label: 'Нацфонд',
-    anchor: 'open-income',
-    scale: 'Доля в доходах',
-    fraction: incomeParts(2025).share / 100,
-    values: INCOME_YEARS.map((y) => ({
-      year: String(y),
-      value: fmt(incomeParts(y).share, 1) + '%',
-    })),
-  },
-]
-
-type Select = (target: string) => void
-
-function Results({ onSelect }: { onSelect: Select }) {
+function Growth() {
+  const [plot, { height }] = useSize<HTMLDivElement>()
+  const end = PER_PERSON.at(-1)!
+  const change = fmt(end.y, 1) + '%'
   return (
-    <figure className="fi-panel fi-results">
+    <figure className="fi-panel fi-growth">
       <figcaption>
-        <strong>Три итога</strong>
-        <span>Выберите итог ↗</span>
+        <strong>Реальный ВВП на человека</strong>
+        <span>Казахстан</span>
       </figcaption>
-      <div>
-        {outcomes.map(({ label, anchor, scale, fraction, values }) => (
-          <button type="button" key={anchor} onClick={() => onSelect(anchor)}>
-            <span className="fi-title">
-              <strong className="display">{label}</strong>
-              <span>{scale}</span>
-            </span>
-            {fraction !== null && <FundRing fraction={fraction} value={values[1].value} />}
-            <span className="fi-pairs">
-              {values.map(({ year, value }) => (
-                <span key={year}>
-                  {year}
-                  <b>{value}</b>
-                </span>
-              ))}
-            </span>
-          </button>
-        ))}
-      </div>
       <p>
-        Для курса и экспорта в центре указан коэффициент r по годовым изменениям за второй период.
-        Длина дуги соответствует модулю r.
+        <b className="display">+{change}</b> с 2006 по {end.x} год
       </p>
+      <div ref={plot}>
+        <LinePanel
+          data={PER_PERSON}
+          height={height}
+          yDomain={[0, 80]}
+          yTicks={[0, 20, 40, 60, 80]}
+          formatTick={(value) => value + '%'}
+          color="var(--amber)"
+          endLabel={change}
+          tooltip={({ x, y }) => (
+            <>
+              {x} год · {fmt(y, 1)}%
+            </>
+          )}
+          ariaLabel={`Рост реального ВВП на человека относительно 2006 года. К ${end.x} году он составил ${change}.`}
+        />
+      </div>
+      <p>Рост по сравнению с 2006 годом. Все значения пересчитаны в цены 2021 года.</p>
     </figure>
   )
 }
 
-export function FiscalChart({ state, onSelect }: { state: BudgetStep['state']; onSelect: Select }) {
+export function FiscalChart({ state }: { state: BudgetStep['state'] }) {
   if (state === 'periods' || state === 'fragile') return <DataCoverage state={state} />
   if (state === 'balance' || state === 'gap') return <FinanceBridge state={state} />
   if (state === 'taxes' || state === 'pit') return <TaxComparison state={state} />
   return (
     <div className="fi">
-      {state === 'income' ? (
-        <FundIncome />
-      ) : state === 'flows' ? (
-        <FundTransfers />
-      ) : (
-        <Results onSelect={onSelect} />
-      )}
+      {state === 'income' ? <FundIncome /> : state === 'flows' ? <FundTransfers /> : <Growth />}
     </div>
   )
 }

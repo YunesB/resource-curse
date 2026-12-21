@@ -107,38 +107,43 @@
   flex: 1;
   align-items: center;
   justify-content: center;
-  gap: 1.9cqw;
-  font-size: clamp(12px, 2.85cqw, 23px);
+  gap: 1cqw;
+  font-size: clamp(10.5px, 2.1cqw, 16px);
+  line-height: 1.18;
   font-weight: 540;
 }
+.oc-examples span {
+  max-width: 9em;
+  text-wrap: balance;
+}
 .oc-examples svg {
-  width: min(11cqw, 17cqh);
+  width: min(9cqw, 15cqh);
   color: var(--accent);
 }
 .oc-examples > div + div {
   border-left: 1px solid #ffffff24;
 }
 .oc-meter strong {
-  font-size: clamp(21px, min(5.75cqw, 9.3cqh), 47px);
+  font-size: clamp(14px, min(4.4cqw, 6.7cqh), 36px);
   color: var(--accent);
   font-weight: 560;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.03em;
   line-height: 1;
   white-space: nowrap;
+}
+.oc-meter strong::first-letter {
+  text-transform: uppercase;
 }
 .oc-result {
   display: flex;
   flex-direction: column;
+  gap: 0.6cqh;
   font-size: clamp(11px, 2.1cqw, 16px);
   line-height: 1.35;
   color: var(--ink-2);
 }
-.oc-result span:first-child {
-  font-weight: 550;
-  color: var(--ink);
-}
 .oc-scale {
-  width: 40%;
+  width: 45%;
   margin-left: auto;
   padding-top: 10px;
 }
@@ -186,7 +191,9 @@
 }
 .oc-limits {
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
+  gap: 0.35em;
+  white-space: nowrap;
   margin-top: 6px;
   font-size: clamp(11px, 2cqw, 14px);
   color: var(--ink-2);
@@ -277,7 +284,7 @@
     gap: 1cqw;
   }
   .oc-scale {
-    width: 35%;
+    width: 40%;
     padding-top: 6px;
   }
   .oc-meter {
@@ -286,6 +293,21 @@
   .oc-limits {
     margin-top: 3px;
   }
+  .oc-coefficient {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .oc-examples > div {
+    flex-direction: column;
+    gap: 0.6cqh;
+    text-align: center;
+  }
+  .oc-examples svg {
+    width: min(9cqw, 10cqh);
+  }
 }
 @container (width < 445px) {
   .oc-result {
@@ -293,9 +315,6 @@
   }
   .oc-controls {
     gap: 1cqw;
-  }
-  .oc-meter strong {
-    font-size: clamp(17px, 5.7cqw, 23px);
   }
   .oc-scale {
     width: auto;
@@ -359,6 +378,14 @@
   }
   .oc-scale {
     padding-top: 6px;
+  }
+}
+@container (width < 590px) and (height < 250px) {
+  .oc-examples > div {
+    line-height: 1.05;
+  }
+  .oc-examples svg {
+    width: 8cqh;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

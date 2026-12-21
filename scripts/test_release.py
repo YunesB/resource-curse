@@ -95,6 +95,30 @@ class ReleaseTest(unittest.TestCase):
             else:
                 self.assertAlmostEqual(float(row['r']), corr(pairs.values()), places=12)
 
+    def test_story_examples_and_conclusion(self):
+        # Tenge appreciation means fewer tenge per dollar. Export revenue is in dollars.
+        for key, direction, expected, exceptions in [
+            (('kzt', 'p1'), -1, 9, {'2012'}),
+            (('kzt', 'p2'), -1, 5, {'2018', '2021', '2022', '2023'}),
+            (('exp', 'p2'), 1, 7, {'2024'}),
+        ]:
+            indicator, period = key
+            pairs = self.groups['matrix', indicator, 'changes', period]
+            matches = {year for year, (x, y) in pairs.items() if direction * x * y > 0}
+            self.assertEqual(len(matches), expected)
+            self.assertEqual(set(pairs) - matches, exceptions)
+
+        checks = {(r['id'], r['omitted_change_year']): r['strength']
+                  for r in rows('omissions') if r['period'] == 'p2'}
+        self.assertEqual(checks['imp', '2020'], 'weak')
+        for year in self.groups['matrix', 'exp', 'changes', 'p2']:
+            self.assertEqual(checks['exp', year], 'strong')
+
+        per_person = {int(r['year']): float(r['value']) for r in rows('series')
+                      if r['geo'] == 'KAZ' and r['indicator'] == 'NY.GDP.PCAP.PP.KD'}
+        for start, end, expected in [(2014, 2016, -0.7), (2006, 2025, 67.7)]:
+            self.assertEqual(round(100 * (per_person[end] / per_person[start] - 1), 1), expected)
+
     def test_boundary_samples(self):
         for row in rows('boundaries'):
             pairs = {year: pair for p in ('p1', 'p2') for year, pair in

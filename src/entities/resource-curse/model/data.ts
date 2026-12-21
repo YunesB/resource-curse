@@ -71,8 +71,8 @@ const SHORT_LABEL: Record<string, string> = {
 }
 
 export function shortLabel(ind: Indicator, mode?: Mode) {
-  if (mode === 'changes' && ind.id === 'growth') return 'Δ роста ВВП'
-  if (mode === 'changes' && ind.id === 'infl') return 'Δ инфляции'
+  if (mode === 'changes' && ind.id === 'growth') return 'Изм. роста ВВП'
+  if (mode === 'changes' && ind.id === 'infl') return 'Изм. инфляции'
   return SHORT_LABEL[ind.id] ?? ind.label
 }
 
@@ -107,10 +107,16 @@ export function source(id: string) {
 /** Kazakhstan's yearly series for an indicator, keyed by year. */
 export const kazSeries = (id: string) => indicator(id).series.KAZ
 
+export const STRENGTH_WORD: Record<Strength, string> = {
+  strong: 'сильная',
+  moderate: 'умеренная',
+  weak: 'слабая',
+}
+
 export const STRENGTH_LABEL: Record<Strength, string> = {
-  strong: 'сильная связь',
-  moderate: 'умеренная связь',
-  weak: 'слабая связь',
+  strong: `${STRENGTH_WORD.strong} связь`,
+  moderate: `${STRENGTH_WORD.moderate} связь`,
+  weak: `${STRENGTH_WORD.weak} связь`,
 }
 
 /* ---------- link with oil: one rule for every indicator ---------- */
@@ -167,17 +173,23 @@ export function pairYears(link: Link) {
   return spans.map(([a, b]) => (a === b ? String(a) : `${a}–${b}`)).join(', ') || '—'
 }
 
+export function linkDirection(link: Link) {
+  if (link.r === null) return 'нет оценки'
+  if (link.r === 0) return 'нет линейной связи'
+  return link.r > 0 ? 'в одну сторону' : 'в разные стороны'
+}
+
 export function formatAgreement(link: Link) {
   if (link.r === null) return 'нет оценки'
-  if (link.agreement === 'matches') return 'знак совпал с ожидаемым'
-  if (link.agreement === 'opposite') return 'знак противоположен ожидаемому'
+  if (link.agreement === 'matches') return 'направление совпало с ожиданиями'
+  if (link.agreement === 'opposite') return 'ожидали противоположного направления'
   if (link.agreement === 'zero') return 'корреляция равна нулю'
   return 'нет гипотезы о знаке'
 }
 
 export function formatReason(link: Link) {
   if (link.reason === 'constant') return 'нет вариации'
-  if (link.reason === 'few') return `мало пар (n = ${link.points.length})`
+  if (link.reason === 'few') return `нужно ${RULE.minYears} лет`
   if (link.reason === 'missing') return 'нет ряда'
   return ''
 }
