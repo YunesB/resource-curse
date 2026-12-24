@@ -1,33 +1,42 @@
 import { useEffect } from 'react'
-import { Outlet, Route, Routes, useLocation } from 'react-router'
+import { Outlet, Route, Routes, useLocation, useNavigationType } from 'react-router'
 import { ResourceCursePage } from '@/pages/resource-curse'
 import { SiteFooter } from '@/widgets/site-footer'
 import { SiteHeader } from '@/widgets/site-header'
 
-/** Top of the page on navigation, or the #anchor when the link has one. */
 function ScrollManager() {
   const { pathname, hash } = useLocation()
+  const navigation = useNavigationType()
   useEffect(() => {
-    if (hash) {
-      const target = document.getElementById(hash.slice(1))
-      if (!target) return
-      // Loading the story fonts can rewrap an earlier step and move the anchor.
-      let cancelled = false
-      const frame = requestAnimationFrame(() => {
-        void document.fonts.ready.then(() => {
-          // Deep links should not play through all earlier charts on the way to the target.
-          if (cancelled) return
-          target.focus({ preventScroll: true })
-          target.scrollIntoView({ behavior: 'instant' })
-        })
+    // Leave native fragment navigation and history traversal to the browser.
+    if (navigation === 'POP') return
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
+    else window.scrollTo(0, 0)
+  }, [pathname, hash, navigation])
+
+  useEffect(() => {
+    // Only the initial deep link may need correcting after the fonts rewrap the story.
+    if (!location.hash) return
+    const target = document.getElementById(location.hash.slice(1))
+    if (!target) return
+    const controller = new AbortController()
+    const cancel = () => controller.abort()
+    const { signal } = controller
+    for (const event of ['pointerdown', 'wheel', 'keydown', 'hashchange'])
+      window.addEventListener(event, cancel, { passive: true, signal })
+    const frame = requestAnimationFrame(() => {
+      void document.fonts.ready.then(() => {
+        if (signal.aborted) return
+        cancel()
+        target.focus({ preventScroll: true })
+        target.scrollIntoView({ behavior: 'instant' })
       })
-      return () => {
-        cancelled = true
-        cancelAnimationFrame(frame)
-      }
+    })
+    return () => {
+      cancel()
+      cancelAnimationFrame(frame)
     }
-    window.scrollTo(0, 0)
-  }, [pathname, hash])
+  }, [])
   return null
 }
 

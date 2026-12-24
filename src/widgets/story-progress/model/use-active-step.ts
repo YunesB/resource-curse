@@ -1,7 +1,37 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { readingPosition, stepAt, storyFraction } from './position'
+import { readingPlace, readingPosition, scrollForPlace, stepAt, storyFraction } from './position'
 
-const STACKED = '(max-width: 900px) and (orientation: portrait)'
+// Back can reopen the original URL fragment long after the reader passed it.
+// Keep the reading place on that history entry, even across a phone rotation.
+function trackHistory(anchors: () => readonly number[]) {
+  let frame = 0
+  function remember(event: MouseEvent) {
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return
+    if (!(event.target instanceof Element) || !event.target.closest('a[href^="#"], a[href^="/#"]'))
+      return
+    const place = readingPlace(window.scrollY, anchors())
+    if (place || history.state?.storyPlace)
+      history.replaceState({ ...history.state, storyPlace: place }, '')
+  }
+  function restore(event: PopStateEvent) {
+    cancelAnimationFrame(frame)
+    const place = event.state?.storyPlace
+    if (!place) return
+    frame = requestAnimationFrame(() => {
+      const top = scrollForPlace(place, anchors())
+      if (top !== null && Math.abs(window.scrollY - top) > 1)
+        window.scrollTo({ top, behavior: 'instant' })
+    })
+  }
+  document.addEventListener('click', remember)
+  window.addEventListener('popstate', restore)
+  return () => {
+    document.removeEventListener('click', remember)
+    window.removeEventListener('popstate', restore)
+    cancelAnimationFrame(frame)
+  }
+}
 
 export function useActiveStep(count: number, chapters: readonly { id: string }[]) {
   const nodes = useRef<(HTMLElement | null)[]>([])
@@ -21,10 +51,12 @@ export function useActiveStep(count: number, chapters: readonly { id: string }[]
     const sections = chapters.map((c) => document.getElementById(c.id)!)
     const steps = nodes.current.slice(0, count)
     const stage = sections[0].querySelector<HTMLElement>('.ocp-stage')!
-    const stacked = matchMedia(STACKED)
+    const copy = sections[0].querySelector<HTMLElement>('.ocp-copy')!
     const motion = matchMedia('(prefers-reduced-motion: reduce)')
     let reduced = motion.matches
     let lastScroll = window.scrollY
+    let height = 0
+    let width = 0
     let line = 0
     let tops: number[] = []
     let stops: number[] = []
@@ -36,7 +68,7 @@ export function useActiveStep(count: number, chapters: readonly { id: string }[]
       frame = 0
       const y = window.scrollY
       lastScroll = y
-      const index = stepAt(tops, y + line)
+      const index = Math.min(count - 1, stepAt(tops, y + line))
       if (previous !== index) {
         previous = index
         setActive(index)
@@ -49,35 +81,52 @@ export function useActiveStep(count: number, chapters: readonly { id: string }[]
     }
     function measure() {
       cancelAnimationFrame(frame)
+      // Match the CSS anchor offset and the unobstructed part of the screen.
+      const inset = parseFloat(getComputedStyle(copy).paddingTop)
+      const { offsetHeight, offsetWidth } = stage
+      const resized = height !== offsetHeight || width !== offsetWidth
+      height = offsetHeight
+      width = offsetWidth
       const y = window.scrollY
-      const height = stage.offsetHeight
-      // On phones, the plot covers the upper half of the viewport.
-      line = height * (stacked.matches ? 0.71 : 0.55)
-      tops = steps.map((node) => node!.getBoundingClientRect().top + y)
+      line = inset ? (height - inset) * 0.42 : height * 0.55
+      const oldTops = tops
+      tops = steps.map((node) => node!.getBoundingClientRect().top + y - inset)
       const boxes = sections.map((section) => section.getBoundingClientRect())
-      const oldStart = stops[0]
       stops = boxes.map((box) => box.top + y)
-      stops.push(boxes.at(-1)!.bottom + y - height)
-      if (reduced !== motion.matches) {
-        reduced = motion.matches
-        // Use the previous frame's offset. Scroll anchoring may have already
-        // moved the viewport, so applying a relative delta would jump twice.
-        const position = readingPosition(lastScroll, oldStart, stops[0])
-        if (Math.abs(position - y) > 1) window.scrollTo({ top: position, behavior: 'instant' })
-      }
+      const end = boxes.at(-1)!.bottom + y
+      tops.push(end)
+      stops.push(end - height)
+      // Use the previous frame's offset, since scroll anchoring may already have
+      // moved the page. Collapsing browser toolbars don't resize the svh layout.
+      let position = null
+      if (resized || reduced !== motion.matches)
+        position = scrollForPlace(readingPlace(lastScroll, oldTops), tops)
+      if (position === null && reduced !== motion.matches)
+        position = readingPosition(lastScroll, oldTops[0], tops[0])
+      reduced = motion.matches
+      if (position !== null && Math.abs(position - y) > 1)
+        window.scrollTo({ top: position, behavior: 'instant' })
       update()
     }
     function schedule() {
       if (!frame) frame = requestAnimationFrame(update)
     }
-    // Measure the pinned viewport (100svh), not the moving browser toolbar.
+    function resize() {
+      // A resize can dispatch a scroll before ResizeObserver runs. Use the
+      // previous scroll position before that event overwrites it.
+      if (stage.offsetWidth !== width || stage.offsetHeight !== height) measure()
+    }
     // A scroll only looks up cached numbers and scales the fill.
     const observer = new ResizeObserver(measure)
+    const stopTracking = trackHistory(() => tops)
     for (const node of [...steps, ...sections, stage, document.body]) observer.observe(node!)
     motion.addEventListener('change', measure)
+    window.addEventListener('resize', resize)
     window.addEventListener('scroll', schedule, { passive: true })
     measure()
     return () => {
+      stopTracking()
+      window.removeEventListener('resize', resize)
       window.removeEventListener('scroll', schedule)
       motion.removeEventListener('change', measure)
       observer.disconnect()

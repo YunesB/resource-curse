@@ -70,9 +70,11 @@
 .ocp summary {
   cursor: pointer;
 }
-.ocp a:hover,
-.ocp button:hover {
-  color: var(--amber);
+@media (hover: hover) {
+  .ocp a:hover,
+  .ocp button:hover {
+    color: var(--amber);
+  }
 }
 .ocp a,
 .ocp button {
@@ -90,6 +92,7 @@
   height: 100svh;
   z-index: 1;
   pointer-events: none;
+  overflow-anchor: none;
 }
 .ocp-stage > * {
   pointer-events: auto;
@@ -187,7 +190,7 @@
     display: block;
     padding: 8px 0;
     font: inherit;
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 500;
     color: var(--accent);
     background: var(--dark);
@@ -241,7 +244,6 @@
     background: transparent;
     min-height: 44px;
     line-height: 1.25;
-    font-size: 13px;
   }
 }
 
@@ -417,13 +419,16 @@
 .ocp-bottom li[data-past] button::before {
   background: #967347;
 }
-.ocp-bottom li button[aria-current],
-.ocp-bottom li button:hover {
+.ocp-bottom li button[aria-current] {
   color: var(--amber);
 }
-.ocp-bottom li button[aria-current]::before,
-.ocp-bottom li button:hover::before {
+.ocp-bottom li button[aria-current]::before {
   background: var(--amber);
+}
+@media (hover: hover) {
+  .ocp-bottom li button:hover::before {
+    background: var(--amber);
+  }
 }
 .ocp-arrows {
   display: flex;
@@ -545,10 +550,6 @@
 .ocp-data ul {
   margin: 14px 0;
 }
-:root:has(.ocp-dialog[open]) {
-  overflow: hidden;
-}
-
 .ocp-observation {
   border-left: 2px solid var(--accent);
   padding-left: 1em;
@@ -570,6 +571,41 @@
   font-size: 14px;
 }
 
+@media (max-width: 600px) {
+  .ocp-dialog header {
+    font-size: 20px;
+    padding-block: 8px;
+    line-height: 1.2;
+  }
+  .ocp-dialog nav a {
+    gap: 12px;
+    padding-block: 13px;
+    font-size: 16px;
+  }
+  .ocp-data {
+    /* Keep the close button in place as the lazy table loads. */
+    margin-block: 5svh auto;
+    max-height: 90svh;
+  }
+  .ocp-data .chart-table {
+    margin-bottom: 8px;
+  }
+  .ocp-data summary {
+    min-height: 44px;
+  }
+  .ocp-data .chart-table-scroll {
+    margin-top: 6px;
+    padding-inline: 0;
+  }
+  .ocp-data .chart-table-scroll th[scope='row'] {
+    max-width: 36vw;
+    overflow-wrap: break-word;
+  }
+  .ocp-data .chart-table-scroll td.wrap {
+    min-width: min(14rem, 44vw);
+  }
+}
+
 @media (max-width: 1100px) {
   .ocp-layout {
     grid-template-columns: 38% 58%;
@@ -585,17 +621,22 @@
 
 @media (max-width: 900px) and (orientation: portrait) {
   .ocp {
-    --top: clamp(50px, 7svh, 68px);
-    --bottom: clamp(60px, 8svh, 82px);
-    --plot: clamp(220px, 42svh, 475px);
-    --fixed: calc(var(--top) + var(--plot));
+    --top: clamp(54px, 6.5svh, 68px);
+    --bottom: clamp(54px, 6.5svh, 64px);
+    --plot: clamp(220px, 35svh, 406px);
+    --fixed: calc(var(--top) + var(--plot) + var(--bottom));
   }
   .ocp-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
+  /* Keep the controls with the plot. The browser toolbar can move without
+     covering a paragraph or leaving a strip of text below the controls. */
+  .ocp-stage {
+    grid-template-rows: var(--fixed);
+  }
   .ocp-top {
-    gap: 4vw;
+    gap: clamp(4px, 1.8vw, 16px);
   }
   .ocp-top h2 {
     display: flex;
@@ -618,67 +659,94 @@
   }
   .ocp-top > button {
     gap: 5px;
-    font-size: 13px;
+    font-size: 14px;
+    min-width: 44px;
+    justify-content: center;
+  }
+  .ocp-top > .ocp-data-trigger {
+    flex: 0 0 7em;
   }
   .ocp-top > button svg {
     width: 15px;
   }
   .ocp-art {
-    height: var(--fixed);
+    height: calc(var(--top) + var(--plot));
     padding-top: var(--top);
     background: var(--dark);
-    border-bottom: 1px solid var(--rule);
   }
   .ocp-art::before {
     inset: var(--top) 0 0;
   }
   .ocp-art .rc-graphic {
-    height: calc(var(--plot) - 32px);
+    height: calc(var(--plot) - 24px);
+  }
+  .ocp-bottom {
+    border-bottom: 1px solid var(--rule);
+  }
+  .ocp-bottom::before {
+    content: none;
   }
   .ocp-copy {
     padding-top: var(--fixed);
-    padding-bottom: var(--bottom);
   }
   .ocp-copy article {
     justify-content: flex-start;
-    padding: clamp(20px, 3.2svh, 34px) 0 6svh;
+    padding: clamp(18px, 2.6svh, 30px) 0 clamp(30px, 5svh, 60px);
     scroll-margin-top: var(--fixed);
-    min-height: calc(100svh - var(--fixed) - var(--bottom));
+    min-height: calc(100svh - var(--fixed));
+    opacity: 1;
+    overflow-wrap: anywhere;
+  }
+  .ocp-copy article > * {
+    max-width: 40rem;
   }
   .ocp-copy article a {
     scroll-margin-top: calc(var(--fixed) + 20px);
+    scroll-margin-bottom: 20px;
   }
   .ocp-copy h3 {
-    font-size: clamp(27px, 7.8vw, 40px);
+    font-size: clamp(26px, 7.4vw, 40px);
+    line-height: 1.1;
     margin: 12px 0;
   }
   .ocp-copy h3 + p {
-    font-size: clamp(15px, 3.95vw, 19px);
-    line-height: 1.45;
+    font-size: clamp(16px, 4.25vw, 19px);
+    line-height: 1.52;
+  }
+  .ocp-observation {
+    font-size: clamp(15px, 4vw, 18px);
+    line-height: 1.5;
   }
   .ocp-copy p.text-ink-2 {
+    font-size: clamp(13px, 3.5vw, 15px);
     margin-top: 14px;
   }
 }
-@media (max-width: 360px) {
+@media (max-width: 430px) {
+  .ocp-top > .ocp-data-trigger {
+    flex-basis: 5.5em;
+  }
+  .ocp-top > button:not(.share-trigger) svg {
+    display: none;
+  }
+}
+@media (max-width: 355px) {
+  .ocp-home {
+    display: none;
+  }
+}
+@media (max-width: 375px) {
   .ocp-top {
-    gap: 9px;
+    gap: 4px;
   }
-  .ocp-top h2 {
-    font-size: 12px;
-  }
+}
+@media (max-width: 360px) {
   #open .ocp-kicker {
     font-size: 11px;
     letter-spacing: 0.09em;
   }
-  #theory .ocp-top h2 {
-    min-width: 60px;
-  }
-  .ocp-top > button svg {
-    display: none;
-  }
   .ocp-top > button {
-    font-size: 12px;
+    font-size: 13px;
   }
 }
 @media (max-width: 1020px) and (min-width: 811px) and (orientation: landscape) {
@@ -716,10 +784,6 @@
   }
   .ocp-arrows {
     gap: 8px;
-  }
-  .ocp-arrows button {
-    height: 42px;
-    width: 42px;
   }
 }
 @media (max-width: 740px) and (orientation: landscape) {

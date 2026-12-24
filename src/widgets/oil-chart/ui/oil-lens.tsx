@@ -1,6 +1,6 @@
 import { scaleLinear } from 'd3-scale'
 import { area, line } from 'd3-shape'
-import { type KeyboardEvent, type PointerEvent, useId, useMemo, useState } from 'react'
+import { type KeyboardEvent, type PointerEvent, useId, useMemo, useRef, useState } from 'react'
 import { OIL_POINTS, oilPoint, type OilPoint } from '@/entities/resource-curse'
 import { formatNumber as fmt } from '@/shared/lib/format'
 import { useSize } from '@/shared/lib/use-size'
@@ -239,6 +239,7 @@ function frame(w: number, h: number, pair: boolean, zoom: boolean) {
 
 export function OilLens({ scene }: { scene: Scene }) {
   const [ref, { width: w, height: h }] = useSize<HTMLDivElement>()
+  const touchStartX = useRef(0)
   const [hover, setHover] = useState<{ mode: string; year: number } | null>(null)
   const [all, setAll] = useState(false)
   const id = useId()
@@ -502,10 +503,13 @@ export function OilLens({ scene }: { scene: Scene }) {
           aria-valuenow={year}
           aria-valuetext={caption(year, scene)}
           onPointerDown={(e) => {
-            if (e.pointerType !== 'touch') pointer(e)
+            if (e.pointerType === 'touch') touchStartX.current = e.clientX
+            else pointer(e)
           }}
           onPointerMove={(e) => {
-            if (e.pointerType !== 'touch' || e.buttons) pointer(e)
+            // A vertical swipe should not flash a tooltip before the browser takes over.
+            if (e.pointerType === 'touch' && Math.abs(e.clientX - touchStartX.current) < 10) return
+            pointer(e)
           }}
           onPointerUp={(e) => {
             if (e.pointerType === 'touch') pointer(e)

@@ -59,7 +59,8 @@ function goTo(id: string) {
   if (!target) return
   target.focus({ preventScroll: true })
   const nearby = Math.abs(target.getBoundingClientRect().top) <= 2.25 * window.innerHeight
-  const animate = nearby && !matchMedia('(prefers-reduced-motion: reduce)').matches
+  const animate =
+    nearby && matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)').matches
   target.scrollIntoView({ behavior: animate ? 'smooth' : 'instant', block: 'start' })
 }
 
@@ -117,19 +118,21 @@ function GroupNav({ step }: { step: GroupedStep }) {
 }
 
 function ChapterTools({ step }: { step: Step }) {
+  // Keep the opened table and its scroll position even if the story reflows.
+  const [dataStep, setDataStep] = useState<Step | null>(null)
+  const selected = dataStep ?? step
   const index = chapterIndex(step.chapter)
-  const report = step.chapter === 'questions' && step.state === 'report'
-  const hasTable = step.chapter !== 'theory' && !report
+  const report = selected.chapter === 'questions' && selected.state === 'report'
+  const hasTable = selected.chapter !== 'theory' && !report
   const title = {
     problem: 'Данные первой главы',
-    theory: step.chapter === 'theory' && step.works ? step.kicker : 'Источники второй главы',
+    theory:
+      selected.chapter === 'theory' && selected.works ? selected.kicker : 'Источники второй главы',
     indicators: 'Данные третьей главы',
     read: 'Данные четвёртой главы',
     open: 'Данные шестой главы',
     questions: report ? 'Документы EITI' : 'Данные пятой главы',
-  }[step.chapter]
-  // Don't mount large tables while scrolling through the story.
-  const [showData, setShowData] = useState(false)
+  }[selected.chapter]
   const data = useRef<HTMLDialogElement>(null)
   const chapters = useRef<HTMLDialogElement>(null)
   return (
@@ -147,10 +150,11 @@ function ChapterTools({ step }: { step: Step }) {
         {grouped(step) && <GroupNav step={step} />}
       </div>
       <button
+        className="ocp-data-trigger"
         type="button"
         aria-haspopup="dialog"
         onClick={() => {
-          setShowData(true)
+          setDataStep(step)
           data.current?.showModal()
         }}
       >
@@ -242,22 +246,22 @@ function ChapterTools({ step }: { step: Step }) {
       </dialog>
       <dialog
         ref={data}
-        onClose={() => setShowData(false)}
+        onClose={() => setDataStep(null)}
         className="ocp-dialog ocp-data"
         onClick={closeOutside}
         aria-label={title}
       >
-        <div key={step.id}>
+        <div>
           <header className="display">
             {title}
             <button type="button" aria-label="Закрыть" onClick={() => data.current?.close()}>
               ×
             </button>
           </header>
-          {showData && (
+          {dataStep && (
             <>
               <Suspense fallback={<p role="status">Загружаем данные…</p>}>
-                <ChapterData step={step} />
+                <ChapterData step={dataStep} />
               </Suspense>
               <a
                 href={hasTable ? '#downloads' : '#works'}

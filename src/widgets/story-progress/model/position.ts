@@ -22,3 +22,18 @@ export function storyFraction(stops: readonly number[], scroll: number) {
 export function readingPosition(scroll: number, oldStart: number, newStart: number) {
   return scroll < oldStart ? scroll : newStart + (scroll - oldStart)
 }
+
+/** Store progress between passage anchors independently of the viewport size. */
+export function readingPlace(scroll: number, anchors: readonly number[]) {
+  // Browsers can round the scroll position down at a fractional anchor.
+  const i = stepAt(anchors, scroll + 0.5)
+  if (i < 0 || i >= anchors.length - 1) return null
+  const fraction = Math.max(0, scroll - anchors[i]) / (anchors[i + 1] - anchors[i])
+  return { index: i, fraction }
+}
+
+export function scrollForPlace(place: ReturnType<typeof readingPlace>, anchors: readonly number[]) {
+  if (!place) return null
+  const { index, fraction } = place
+  return anchors[index] + fraction * (anchors[index + 1] - anchors[index])
+}

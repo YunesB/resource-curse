@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   readingPosition,
+  readingPlace,
+  scrollForPlace,
   stepAt,
   storyFraction,
 } from '../src/widgets/story-progress/model/position.ts'
@@ -36,4 +38,24 @@ test('switching motion preferences keeps the same reading offset in both directi
   const linked = readingPosition(animated + 5700, animated, still)
   assert.equal(linked, still + 5700)
   assert.equal(readingPosition(linked, still, animated), animated + 5700)
+})
+
+test('a phone rotation keeps the same passage despite different chart and text heights', () => {
+  const reflowPosition = (scroll, before, after) =>
+    scrollForPlace(readingPlace(scroll, before), after)
+  const portrait = [1100, 1600, 2050, 2650]
+  const landscape = [600, 1050, 1350, 1870]
+  for (const [before, after] of [
+    [1100, 600],
+    [1825, 1200],
+    [2500, 1740],
+  ]) {
+    assert.equal(reflowPosition(before, portrait, landscape), after)
+    assert.equal(reflowPosition(after, landscape, portrait), before)
+  }
+  assert.equal(reflowPosition(1599.6, portrait, landscape), 1050)
+  assert.equal(reflowPosition(1099.7, portrait, landscape), 600)
+  assert.equal(reflowPosition(350, portrait, landscape), null)
+  assert.equal(reflowPosition(2650, portrait, landscape), null)
+  assert.equal(reflowPosition(8100, portrait, landscape), null)
 })

@@ -319,13 +319,19 @@ export const GROWTH_TABLE: ChartTableData = {
   files: [SERIES],
 }
 
+function coverageYears(values: number[]) {
+  if (values.length > 1 && values.every((year, i) => year === values[0] + i))
+    return `${values[0]}–${values.at(-1)}`
+  return values.join(', ')
+}
+
 export const COVERAGE_TABLE: ChartTableData = {
   caption: 'Какие годы есть у каждого ряда',
   columns: [{ label: 'Ряд' }, { label: 'Лет', numeric: true }, { label: 'Годы' }],
   rows: COVERAGE_ROWS.map((row) => [
     row.label,
     row.missing ? '—' : row.years.length,
-    row.missing ?? row.years.join(', '),
+    row.missing ?? coverageYears(row.years),
   ]),
   files: [
     SERIES,

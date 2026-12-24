@@ -384,8 +384,10 @@ export function mountScene(root: HTMLElement) {
   // Make that focused link visible even when the sticky cover would obscure it.
   const story = chart.closest('#problem')
   function revealStory(event: Event) {
-    // Programmatic focus on a shared article must keep its own scroll target.
-    if (event.target instanceof HTMLElement && event.target.tabIndex < 0) return
+    // Tapping a control during the cross-fade must not restart the chapter.
+    const target = event.target
+    if (!(target instanceof Element) || !target.matches(':focus-visible:not([tabindex="-1"])'))
+      return
     if (!frame.inert && root.offsetHeight > frame.offsetHeight)
       story?.scrollIntoView({ behavior: 'instant' })
   }
