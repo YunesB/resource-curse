@@ -1,6 +1,10 @@
-import { useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { scaleLinear } from 'd3-scale'
 import { area, curveMonotoneX, line } from 'd3-shape'
+import { BottomAxis, GridRows } from './axes'
+import { PointMarker } from './point-marker'
+import { useYearControl } from './year-control'
+import { yearTicks } from './year-ticks'
 import { ChartTooltip } from './chart-tooltip'
 import { useWidth } from './use-width'
 
@@ -15,6 +19,7 @@ type LinePanelProps = {
   endLabel?: string
   reference?: { y: number; label: string }
   tooltip: (p: LinePoint) => ReactNode
+  formatValue?: (value: number) => string
   ariaLabel: string
   height?: number
   color?: string
@@ -33,6 +38,7 @@ export function LinePanel({
   endLabel,
   reference,
   tooltip,
+  formatValue = formatTick,
   ariaLabel,
   height = 220,
   color = 'var(--series-1)',
@@ -42,7 +48,7 @@ export function LinePanel({
   const [active, setActive] = useState<number | null>(null)
 
   const innerW = Math.max(0, width - M.left - M.right)
-  const innerH = height - M.top - M.bottom
+  const innerH = Math.max(0, height - M.top - M.bottom)
   const x = scaleLinear()
     .domain([data[0].x, data[data.length - 1].x])
     .range([0, innerW])
@@ -59,44 +65,43 @@ export function LinePanel({
     .curve(curveMonotoneX)(data)
 
   const last = data[data.length - 1]
-  const xTicks = [data[0].x, ...data.filter((d) => d.x % 5 === 0).map((d) => d.x), last.x].filter(
-    (v, i, arr) => arr.indexOf(v) === i,
+  const years = data.map((d) => d.x)
+  const xTicks = yearTicks(
+    years.filter((t) => t === years[0] || t % 5 === 0 || t === last.x),
+    x,
   )
-
-  const onPointerMove = (e: PointerEvent<SVGRectElement>) => {
-    const box = e.currentTarget.getBoundingClientRect()
-    const xVal = x.invert(e.clientX - box.left)
-    let best = 0
-    data.forEach((d, i) => {
-      if (Math.abs(d.x - xVal) < Math.abs(data[best].x - xVal)) best = i
-    })
-    setActive(best)
-  }
-  const onKeyDown = (e: KeyboardEvent<SVGRectElement>) => {
-    if (e.key === 'ArrowRight') setActive((i) => Math.min(data.length - 1, (i ?? -1) + 1))
-    if (e.key === 'ArrowLeft') setActive((i) => Math.max(0, (i ?? data.length) - 1))
-  }
-
-  const point = active !== null ? data[active] : null
+  const point = data.find((d) => d.x === active)
+  const current = point ?? last
+  const control = useYearControl({
+    min: years[0],
+    max: last.x,
+    years,
+    year: current.x,
+    label: 'Год наблюдения',
+    valueText: `${current.x} год, ${formatValue(current.y)}`,
+    onSelect: setActive,
+    onClear: () => setActive(null),
+  })
 
   return (
     <div ref={ref} className="relative">
-      {width > 0 && (
-        <svg width={width} height={height} className="chart-svg" role="img" aria-label={ariaLabel}>
-          <g transform={`translate(${M.left},${M.top})`}>
-            {yTicks.map((t) => (
-              <g key={t} transform={`translate(0,${y(t)})`}>
-                <line x2={innerW} className={t === yDomain[0] ? 'chart-baseline' : 'chart-grid'} />
-                <text x={-8} dy="0.32em" textAnchor="end">
-                  {formatTick(t)}
-                </text>
-              </g>
-            ))}
-            {xTicks.map((t) => (
-              <text key={t} x={x(t)} y={innerH + 18} textAnchor="middle">
-                {t}
-              </text>
-            ))}
+      {innerW > 0 && innerH > 0 && (
+        <svg
+          width={width}
+          height={height}
+          className="chart-svg"
+          role="group"
+          aria-label={ariaLabel}
+        >
+          <g transform={`translate(${M.left},${M.top})`} aria-hidden>
+            <GridRows
+              scale={y}
+              ticks={yTicks}
+              format={formatTick}
+              x1={innerW}
+              baseline={yDomain[0]}
+            />
+            <BottomAxis scale={x} ticks={xTicks} y={innerH + 18} active={active} />
             {reference && (
               <g>
                 <line
@@ -135,41 +140,29 @@ export function LinePanel({
             )}
             {point && (
               <g pointerEvents="none">
-                <line
-                  x1={x(point.x)}
-                  x2={x(point.x)}
-                  y1={0}
-                  y2={innerH}
-                  stroke="var(--ink-2)"
-                  strokeWidth={1}
-                />
-                <circle
-                  cx={x(point.x)}
-                  cy={y(point.y)}
-                  r={4.5}
-                  fill={color}
-                  stroke="var(--page)"
-                  strokeWidth={2}
-                />
+                <line x1={x(point.x)} x2={x(point.x)} y2={innerH} className="chart-guide" />
+                <PointMarker x={x(point.x)} y={y(point.y)} color={color} />
               </g>
             )}
-            <rect
-              width={innerW}
-              height={innerH}
-              fill="transparent"
-              tabIndex={0}
-              aria-label={`${ariaLabel}: стрелками влево и вправо — по годам`}
-              onPointerMove={onPointerMove}
-              onPointerLeave={() => setActive(null)}
-              onFocus={() => setActive(data.length - 1)}
-              onBlur={() => setActive(null)}
-              onKeyDown={onKeyDown}
-            />
           </g>
+          <rect
+            x={M.left}
+            y={M.top}
+            width={innerW}
+            height={innerH}
+            className="chart-track"
+            {...control}
+          />
         </svg>
       )}
       {point && (
-        <ChartTooltip x={M.left + x(point.x)} y={M.top + y(point.y)} containerWidth={width}>
+        <ChartTooltip
+          x={M.left + x(point.x)}
+          y={M.top + y(point.y)}
+          containerWidth={width}
+          containerHeight={height}
+          plotLeft={M.left}
+        >
           {tooltip(point)}
         </ChartTooltip>
       )}

@@ -8,6 +8,7 @@ import {
   type PeriodId,
 } from '@/entities/resource-curse'
 import { formatNumber, plural } from '@/shared/lib/format'
+import { GridRows, BottomAxis } from '@/shared/ui/chart'
 import './method.css'
 
 const samples = Object.values(KZT_LINKS.changes)
@@ -26,6 +27,7 @@ const x = scale('x', [45, 422])
 const y = scale('y', [180, 33])
 
 function PairPlot({ sample }: { sample: Link }) {
+  const label = (t: number) => formatNumber(t, t ? 1 : 0)
   const values = sample.points.map((p) => p.x)
   const start = Math.min(...values)
   const end = Math.max(...values)
@@ -38,22 +40,22 @@ function PairPlot({ sample }: { sample: Link }) {
           <stop offset="1" stopColor="#298b81" />
         </radialGradient>
       </defs>
-      {x.ticks(6).map((t) => (
-        <g key={t} transform={`translate(${x(t)} 0)`}>
-          <path d="M0 33V180" stroke={t ? '#ffffff19' : '#ffffff50'} />
-          <text y={201} textAnchor="middle">
-            {formatNumber(t, t ? 1 : 0)}
-          </text>
-        </g>
-      ))}
-      {y.ticks(5).map((t) => (
-        <g key={t} transform={`translate(0 ${y(t)})`}>
-          <path d="M45 0H422" stroke={t ? '#ffffff19' : '#ffffff50'} />
-          <text x={34} y={5} textAnchor="end">
-            {formatNumber(t, t ? 1 : 0)}
-          </text>
-        </g>
-      ))}
+      <BottomAxis
+        ticks={x.ticks(6)}
+        scale={x}
+        y={201}
+        format={label}
+        grid={{ top: 33, bottom: 180 }}
+      />
+      <GridRows
+        ticks={y.ticks(5)}
+        scale={y}
+        x0={45}
+        x1={422}
+        gap={11}
+        baseline={0}
+        format={label}
+      />
       <text x="45" y="16" fill="var(--blue)">
         y · курс ₸/$
       </text>

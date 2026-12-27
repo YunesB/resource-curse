@@ -4,21 +4,27 @@ type ChartTooltipProps = {
   x: number
   y: number
   containerWidth: number
+  containerHeight: number
+  plotLeft?: number
+  minY?: number
   children: ReactNode
 }
 
-/** Positioned inside a `relative` chart box; flips left near the right edge. */
-export function ChartTooltip({ x, y, containerWidth, children }: ChartTooltipProps) {
-  const flip = x > containerWidth * 0.62
+/** Percentages inside translate refer to the tooltip itself. No layout read on hover. */
+export function ChartTooltip({
+  x,
+  y,
+  containerWidth,
+  containerHeight,
+  plotLeft = 0,
+  minY = 0,
+  children,
+}: ChartTooltipProps) {
+  const side = x > (containerWidth + plotLeft) / 2 ? `calc(${x - 14}px - 100%)` : `${x + 14}px`
+  const left = `clamp(0px, ${side}, ${containerWidth}px - 100%)`
+  const top = `clamp(${minY}px, ${y}px - 50%, ${containerHeight}px - 100%)`
   return (
-    <div
-      className="chart-tooltip"
-      style={{
-        left: x,
-        top: y,
-        transform: `translate(${flip ? 'calc(-100% - 14px)' : '14px'}, -50%)`,
-      }}
-    >
+    <div className="chart-tooltip" style={{ transform: `translate(${left}, ${top})` }}>
       {children}
     </div>
   )

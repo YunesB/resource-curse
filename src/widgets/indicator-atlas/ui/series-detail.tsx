@@ -12,6 +12,7 @@ import {
 } from '@/entities/resource-curse'
 import { formatNumber } from '@/shared/lib/format'
 import { useSize } from '@/shared/lib/use-size'
+import { BottomAxis, GridRows, PointMarker, yearRange, yearTicks } from '@/shared/ui/chart'
 import './series-detail.css'
 
 function units({ id, unit }: Indicator) {
@@ -46,8 +47,9 @@ function Timeline({ indicator, years }: { indicator: Indicator; years: number[] 
   const span = Array.from({ length: last - first + 1 }, (_, i) => first + i)
   const trace = line<number>().defined(present).x(x).y(row)(span)!
   const fill = area<number>().defined(present).x(x).y0(y(0)).y1(row)(span)!
-  const dates = span.filter(
-    (t) => t === first || t === last || (t % 5 === 0 && x(t) - left > 37 && right - x(t) > 37),
+  const dates = yearTicks(
+    span.filter((t) => t === first || t === last || t % 5 === 0),
+    x,
   )
   return (
     <>
@@ -66,19 +68,16 @@ function Timeline({ indicator, years }: { indicator: Indicator; years: number[] 
               <stop offset="1" stopColor="currentColor" stopOpacity=".02" />
             </linearGradient>
           </defs>
-          {y.ticks(4).map((v) => (
-            <g key={v} transform={`translate(0 ${y(v)})`}>
-              <text x={left - 7} textAnchor="end" dy=".34em">
-                {formatNumber(v, Number.isInteger(v) ? 0 : 1)}
-              </text>
-              <path d={`M${left} 0 H${right}`} stroke={v === 0 ? '#ffffff66' : '#ffffff21'} />
-            </g>
-          ))}
-          {dates.map((t) => (
-            <text key={t} x={x(t)} y={h - 4} textAnchor="middle">
-              {t}
-            </text>
-          ))}
+          <GridRows
+            ticks={y.ticks(4)}
+            scale={y}
+            x0={left}
+            x1={right}
+            gap={7}
+            baseline={0}
+            format={(v) => formatNumber(v, Number.isInteger(v) ? 0 : 1)}
+          />
+          <BottomAxis ticks={dates} scale={x} y={h - 4} active={year} />
           <path d={fill} fill={`url(#${gradient})`} />
           <path
             d={trace}
@@ -90,34 +89,18 @@ function Timeline({ indicator, years }: { indicator: Indicator; years: number[] 
           {years.map((t) => (
             <circle key={t} cx={x(t)} cy={row(t)} r="2.6" fill="currentColor" />
           ))}
-          <path
-            d={`M${x(year)} 4 V${bottom}`}
-            stroke="currentColor"
-            strokeOpacity=".7"
-            strokeDasharray="3 4"
-          />
-          {present(year) && (
-            <g transform={`translate(${x(year)} ${row(year)})`} fill="currentColor">
-              <circle r="11" opacity=".24" />
-              <circle r="5" stroke="#151a1d" strokeWidth="1.6" />
-            </g>
-          )}
+          <line x1={x(year)} x2={x(year)} y1={4} y2={bottom} className="chart-guide" />
+          {present(year) && <PointMarker x={x(year)} y={row(year)} />}
         </svg>
         <input
-          type="range"
-          aria-label="Год наблюдения"
-          aria-valuetext={`${year} год, ${selected}`}
-          min={first}
-          max={last}
-          value={year}
+          {...yearRange({
+            min: first,
+            max: last,
+            year,
+            valueText: `${year} год, ${selected}`,
+            onSelect: setYear,
+          })}
           style={{ left, width: right - left }}
-          onChange={(event) => setYear(event.currentTarget.valueAsNumber)}
-          onPointerMove={(event) => {
-            if (event.pointerType === 'mouse' && event.buttons === 0) {
-              const rect = event.currentTarget.getBoundingClientRect()
-              setYear(Math.round(x.invert(event.clientX - rect.left + left)))
-            }
-          }}
         />
       </div>
     </>

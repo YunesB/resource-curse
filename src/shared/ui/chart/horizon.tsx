@@ -143,6 +143,7 @@ export function Horizon({
           x={M.left + active * step + barW / 2}
           y={M.top + Math.max(40, y(columns[active].value) - 10)}
           containerWidth={width}
+          containerHeight={height}
         >
           {tooltip(active)}
         </ChartTooltip>

@@ -1,5 +1,6 @@
 import { useState, type PointerEvent, type ReactNode } from 'react'
 import { scaleLinear } from 'd3-scale'
+import { BottomAxis, GridRows } from './axes'
 import { ChartTooltip } from './chart-tooltip'
 import { useWidth } from './use-width'
 
@@ -73,20 +74,9 @@ export function Scatter({
       {width > 0 && (
         <svg width={width} height={height} className="chart-svg" role="img" aria-label={ariaLabel}>
           <g transform={`translate(${M.left},${M.top})`}>
-            {yTicks.map((t) => (
-              <g key={t} transform={`translate(0,${y(t)})`}>
-                <line x2={innerW} className="chart-grid" />
-                <text x={-8} dy="0.32em" textAnchor="end">
-                  {formatY(t)}
-                </text>
-              </g>
-            ))}
+            <GridRows ticks={yTicks} scale={y} x1={innerW} format={formatY} />
             <line y1={innerH} y2={innerH} x2={innerW} className="chart-baseline" />
-            {xTicks.map((t) => (
-              <text key={t} x={x(t)} y={innerH + 18} textAnchor="middle">
-                {formatX(t)}
-              </text>
-            ))}
+            <BottomAxis ticks={xTicks} scale={x} y={innerH + 18} format={formatX} />
             <text x={innerW} y={innerH + 38} textAnchor="end">
               {xTitle} →
             </text>
@@ -133,7 +123,12 @@ export function Scatter({
         </svg>
       )}
       {p && (
-        <ChartTooltip x={M.left + x(p.x)} y={M.top + y(p.y)} containerWidth={width}>
+        <ChartTooltip
+          x={M.left + x(p.x)}
+          y={M.top + y(p.y)}
+          containerWidth={width}
+          containerHeight={height}
+        >
           {tooltip(p)}
         </ChartTooltip>
       )}

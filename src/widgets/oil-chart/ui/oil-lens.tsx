@@ -1,10 +1,20 @@
 import { scaleLinear } from 'd3-scale'
 import { area, line } from 'd3-shape'
-import { type KeyboardEvent, type PointerEvent, useId, useMemo, useRef, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { OIL_POINTS, oilPoint, type OilPoint } from '@/entities/resource-curse'
 import { formatNumber as fmt } from '@/shared/lib/format'
 import { useSize } from '@/shared/lib/use-size'
-import { geometry } from '../model/geometry'
+import {
+  BottomAxis,
+  GridRows,
+  ChartTooltip,
+  PointMarker,
+  TooltipTitle,
+  TooltipRow,
+  useYearControl,
+  yearTicks,
+} from '@/shared/ui/chart'
+import { geometry, oilYears } from '../model/geometry'
 import { SHOCK_POINTS, type ShockKey, type ShockPoint } from '../model/shock'
 import { STATES } from '../model/states'
 import './oil-lens.css'
@@ -19,31 +29,6 @@ const series = {
 const ordered = Object.keys(series) as ShockKey[]
 const translate = (x: number, y: number) => ({ transform: `translate(${x}px, ${y}px)` })
 const path = (d: string) => ({ d: `path("${d}")` })
-
-function Grid({
-  x0,
-  x1,
-  ticks,
-  scale,
-}: {
-  x0: number
-  x1: number
-  ticks: number[]
-  scale: (n: number) => number
-}) {
-  return (
-    <g className="ol-grid">
-      {ticks.map((tick) => (
-        <g key={tick} style={translate(x0, scale(tick))}>
-          <path d={`M0,0H${x1 - x0}`} />
-          <text x={-12} textAnchor="end" dy=".33em">
-            {tick}
-          </text>
-        </g>
-      ))}
-    </g>
-  )
-}
 
 /** Collision-free direct labels for the two close endpoints of exports and Brent. */
 function Shock({ w, h, year }: { w: number; h: number; year: number }) {
@@ -72,26 +57,24 @@ function Shock({ w, h, year }: { w: number; h: number; year: number }) {
       <text className="ol-date ol-active" x={w - 1} y={16} textAnchor="end">
         {year} год
       </text>
-      <Grid x0={x0} x1={x1} ticks={h < 260 ? [40, 70, 100] : [40, 60, 80, 100]} scale={y} />
+      <GridRows
+        gap={12}
+        x0={x0}
+        x1={x1}
+        ticks={h < 260 ? [40, 70, 100] : [40, 60, 80, 100]}
+        scale={y}
+      />
       <line x1={x0} x2={x1} y1={y(100)} y2={y(100)} stroke="#ffffff50" strokeDasharray="4 5" />
+      <BottomAxis ticks={SHOCK_POINTS.map((p) => p.year)} scale={x} y={y1 + 22} active={year} />
       {SHOCK_POINTS.map((p) => (
-        <g key={p.year}>
-          <text
-            className={year === p.year ? 'ol-active' : ''}
-            x={x(p.year)}
-            y={y1 + 22}
-            textAnchor="middle"
-          >
-            {p.year}
-          </text>
-          <line
-            x1={x(p.year)}
-            x2={x(p.year)}
-            y1={y0}
-            y2={y1}
-            stroke={year === p.year ? '#ffffff42' : '#ffffff14'}
-          />
-        </g>
+        <line
+          key={p.year}
+          x1={x(p.year)}
+          x2={x(p.year)}
+          y1={y0}
+          y2={y1}
+          className={year === p.year ? 'chart-guide' : 'chart-minor'}
+        />
       ))}
       {ordered.map((key) => {
         const info = series[key]
@@ -105,8 +88,7 @@ function Shock({ w, h, year }: { w: number; h: number; year: number }) {
             <path d={curve} className="ol-trace ol-draw" pathLength={1} />
             {SHOCK_POINTS.slice(1).map((p) => (
               <g key={p.year} transform={`translate(${x(p.year)} ${y(p[key])})`}>
-                {year === p.year && <circle r={9} fill="currentColor" opacity=".17" />}
-                <circle r={year === p.year ? 4.8 : 3.6} className="ol-node" />
+                {year === p.year ? <PointMarker /> : <circle r={3.6} className="ol-node" />}
               </g>
             ))}
             <path
@@ -203,8 +185,7 @@ function PriceSeries({
           mark !== null ? mark === p.year : focus || p.year === 2014 || p.year === 2016
         return (
           <g className="ol-shift" key={p.year} style={translate(x(p.year), y(p[metric]))}>
-            {highlight && <circle r={mark === p.year ? 11 : 9} opacity=".2" fill="currentColor" />}
-            <circle className="ol-node" r={highlight ? 4.8 : 3.2} />
+            {highlight ? <PointMarker /> : <circle className="ol-node" r={3.2} />}
           </g>
         )
       })}
@@ -239,7 +220,6 @@ function frame(w: number, h: number, pair: boolean, zoom: boolean) {
 
 export function OilLens({ scene }: { scene: Scene }) {
   const [ref, { width: w, height: h }] = useSize<HTMLDivElement>()
-  const touchStartX = useRef(0)
   const [hover, setHover] = useState<{ mode: string; year: number } | null>(null)
   const [all, setAll] = useState(false)
   const id = useId()
@@ -253,54 +233,28 @@ export function OilLens({ scene }: { scene: Scene }) {
     () => frame(w, h, pair, zoom),
     [w, h, pair, zoom],
   )
-  if (w <= 0 || h <= 0) return <div ref={ref} className="oil-lens" />
   const min = shock ? 2014 : zoom ? 2013 : OIL_POINTS[0].year
   const max = shock || zoom ? 2016 : OIL_POINTS.at(-1)!.year
-  const set = (v: number) => {
-    const next = Math.min(max, Math.max(min, v))
-    if (next !== mark) setHover({ mode, year: next })
-  }
   const left = shock ? (w < 520 ? 30 : 42) : x0
   const right = shock ? w - (w < 520 ? 125 : 205) : x1
-  const xTicks = zoom
-    ? [2013, 2014, 2015, 2016]
-    : w < 470
-      ? [2006, 2010, 2015, 2020, 2025]
-      : [2006, 2009, 2012, 2015, 2018, 2021, 2025]
-  const pointer = (event: PointerEvent<SVGRectElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect()
-    const t = (event.clientX - rect.left) / rect.width
-    set(Math.round(min + (max - min) * t))
-  }
-  function keyboard(e: KeyboardEvent<SVGRectElement>) {
-    switch (e.key) {
-      case 'ArrowRight':
-      case 'ArrowUp':
-        set(year + 1)
-        break
-      case 'ArrowLeft':
-      case 'ArrowDown':
-        set(year - 1)
-        break
-      case 'Home':
-        set(min)
-        break
-      case 'End':
-        set(max)
-        break
-      case 'Escape':
-        setHover(null)
-        break
-      default:
-        return
-    }
-    e.preventDefault()
-  }
+  const xTicks = zoom ? [2013, 2014, 2015, 2016] : yearTicks(oilYears(w < 470), x)
   const label = shock
     ? 'Индексы показателей. За 100 принято значение в 2014 году'
     : pair
       ? 'Цена нефти и курс тенге по годам'
       : 'Цена Brent по годам'
+  const control = useYearControl({
+    min,
+    max,
+    year,
+    label,
+    valueText: caption(year, scene),
+    onSelect: (next) => {
+      if (next !== mark) setHover({ mode, year: next })
+    },
+    onClear: () => setHover(null),
+  })
+  if (w <= 0 || h <= 0) return <div ref={ref} className="oil-lens" />
   return (
     <div ref={ref} className="oil-lens" data-short={short || undefined}>
       <svg viewBox={`0 0 ${w} ${h}`} role="group" aria-label={label}>
@@ -328,7 +282,13 @@ export function OilLens({ scene }: { scene: Scene }) {
                 {min} — {max}
               </text>
             )}
-            <Grid x0={x0} x1={x1} ticks={pair ? [0, 60, 120] : [0, 30, 60, 90, 120]} scale={yOil} />
+            <GridRows
+              gap={12}
+              x0={x0}
+              x1={x1}
+              ticks={pair ? [0, 60, 120] : [0, 30, 60, 90, 120]}
+              scale={yOil}
+            />
             {pair && (
               <g className="ol-arrive">
                 <g
@@ -341,7 +301,8 @@ export function OilLens({ scene }: { scene: Scene }) {
                     Тенге за доллар
                   </text>
                 </g>
-                <Grid
+                <GridRows
+                  gap={12}
                   x0={x0}
                   x1={x1}
                   ticks={zoom ? [100, 250, 400] : [100, 325, 550]}
@@ -372,17 +333,7 @@ export function OilLens({ scene }: { scene: Scene }) {
                 ))}
               </g>
             )}
-            {xTicks.map((v) => (
-              <text
-                key={v}
-                x={x(v)}
-                y={y1 + 22}
-                textAnchor="middle"
-                className={mark === v ? 'ol-active' : ''}
-              >
-                {v}
-              </text>
-            ))}
+            <BottomAxis ticks={xTicks} scale={x} y={y1 + 22} active={mark} />
             <g clipPath={`url(#${id}-window)`}>
               <PriceSeries
                 x={x}
@@ -453,38 +404,7 @@ export function OilLens({ scene }: { scene: Scene }) {
               </g>
             )}
             {mark !== null && (
-              <g className="ol-tooltip">
-                <line
-                  x1={x(mark)}
-                  x2={x(mark)}
-                  y1={y0}
-                  y2={y1}
-                  stroke="#ffffff7d"
-                  strokeDasharray="3 3"
-                />
-                <g
-                  transform={`translate(${Math.min(w - 136, Math.max(0, x(mark) + (x(mark) > w / 2 ? -151 : 15)))} ${Math.min(y1 - (pair ? 78 : 60), Math.max(y0, yOil(oilPoint(mark).brent) - 32))})`}
-                >
-                  <rect
-                    width={136}
-                    height={pair ? 78 : 60}
-                    rx="8"
-                    stroke="#505054"
-                    fill="#1d2226"
-                  />
-                  <text x="12" y="21" fill="#fff">
-                    {mark}
-                  </text>
-                  <text x="12" y="43" fill={series.brent.color}>
-                    Brent · ${fmt(oilPoint(mark).brent, 2)}
-                  </text>
-                  {pair && (
-                    <text x="12" y="63" fill={series.gdp.color}>
-                      Курс · {fmt(oilPoint(mark).kzt, 2)} ₸
-                    </text>
-                  )}
-                </g>
-              </g>
+              <line x1={x(mark)} x2={x(mark)} y1={y0} y2={y1} className="chart-guide" />
             )}
           </g>
         )}
@@ -493,38 +413,34 @@ export function OilLens({ scene }: { scene: Scene }) {
           y={y0 - 10}
           width={right - left}
           height={y1 - y0 + 30}
-          className="ol-track"
-          fill="transparent"
-          role="slider"
-          tabIndex={0}
-          aria-label={label}
-          aria-valuemin={min}
-          aria-valuemax={max}
-          aria-valuenow={year}
-          aria-valuetext={caption(year, scene)}
-          onPointerDown={(e) => {
-            if (e.pointerType === 'touch') touchStartX.current = e.clientX
-            else pointer(e)
-          }}
-          onPointerMove={(e) => {
-            // A vertical swipe should not flash a tooltip before the browser takes over.
-            if (e.pointerType === 'touch' && Math.abs(e.clientX - touchStartX.current) < 10) return
-            pointer(e)
-          }}
-          onPointerUp={(e) => {
-            if (e.pointerType === 'touch') pointer(e)
-          }}
-          onPointerCancel={() => setHover(null)}
-          onPointerLeave={(e) => {
-            if (e.pointerType !== 'touch') setHover(null)
-          }}
-          onFocus={(e) => {
-            if (!mark && e.currentTarget.matches(':focus-visible')) set(year)
-          }}
-          onBlur={() => setHover(null)}
-          onKeyDown={keyboard}
+          className="chart-track"
+          {...control}
         />
       </svg>
+      {!shock && mark !== null && (
+        <ChartTooltip
+          x={x(mark)}
+          y={yOil(oilPoint(mark).brent)}
+          containerWidth={w}
+          containerHeight={y1}
+          plotLeft={x0}
+          minY={y0}
+        >
+          <TooltipTitle>{mark} год</TooltipTitle>
+          <TooltipRow
+            color={series.brent.color}
+            value={'$' + fmt(oilPoint(mark).brent, 2)}
+            label="Brent"
+          />
+          {pair && (
+            <TooltipRow
+              color={series.gdp.color}
+              value={fmt(oilPoint(mark).kzt, 2) + ' ₸'}
+              label="Курс"
+            />
+          )}
+        </ChartTooltip>
+      )}
       {pair && (
         <button
           type="button"

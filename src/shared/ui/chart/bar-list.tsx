@@ -108,6 +108,7 @@ export function BarList({ rows, max, formatValue, reference, tooltip, ariaLabel 
           x={labelW + xOf(rows[active].value)}
           y={barMid(active)}
           containerWidth={width}
+          containerHeight={height}
         >
           {tooltip(rows[active])}
         </ChartTooltip>

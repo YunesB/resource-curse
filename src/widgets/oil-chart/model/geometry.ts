@@ -6,6 +6,10 @@ import {
 } from '../../../entities/resource-curse/model/data.ts'
 import { STATES, type StateSpec } from './states.ts'
 
+export function oilYears(compact: boolean) {
+  return compact ? [2006, 2010, 2015, 2020, 2025] : [2006, 2009, 2012, 2015, 2018, 2021, 2025]
+}
+
 /** Coordinates of the initial Brent chart, shared with the cover. */
 export function geometry(spec: StateSpec, width: number, height: number) {
   const narrow = width < 560

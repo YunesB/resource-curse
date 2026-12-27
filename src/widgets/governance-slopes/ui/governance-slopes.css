@@ -1,5 +1,6 @@
 .gs {
-  --gs-motion: 680ms cubic-bezier(0.21, 0.76, 0.21, 1);
+  --chart-active: var(--accent);
+  --chart-guide: var(--accent);
   container-type: size;
   display: flex;
   flex-direction: column;
@@ -136,12 +137,12 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .gs-grid .gs-motion {
-    transition: transform var(--gs-motion);
+    transition: transform var(--chart-motion);
   }
   .gs-others,
   .gs-halo {
     transition:
-      opacity 0.42s,
+      opacity var(--chart-fade),
       fill-opacity 0.2s;
   }
 }
@@ -227,27 +228,15 @@
 .gs-detail .gs-plot svg {
   font-size: 12px;
 }
-.gs-detail input {
+.gs-detail .gs-plot:has(.chart-range:focus-visible) {
+  outline: none;
+}
+.gs-detail .gs-plot:has(.chart-range:focus-visible)::after {
+  content: '';
   position: absolute;
-  top: 0;
-  height: 100%;
-  opacity: 0;
-  appearance: none;
-  cursor: crosshair;
-  touch-action: pan-y pinch-zoom;
-}
-.gs-detail input::-webkit-slider-thumb {
-  appearance: none;
-  width: 1px;
-  height: 1px;
-}
-.gs-detail input::-moz-range-thumb {
-  width: 1px;
-  border: 0;
-}
-.gs-detail .gs-plot:has(:focus-visible) {
-  outline: 2px solid var(--amber);
-  outline-offset: 3px;
+  inset: -4px -4px -18px;
+  border: 2px solid var(--amber);
+  pointer-events: none;
 }
 .gs-hint {
   gap: 8px;

@@ -2,7 +2,8 @@ import { area, line } from 'd3-shape'
 import { memo, useId } from 'react'
 import { OIL_POINTS, type Link, type OilPoint } from '@/entities/resource-curse'
 import { formatLogChange } from '@/shared/lib/format'
-import { coordinates, yearLabels, type ReadingFrame } from '../model/geometry'
+import { BottomAxis, GridRows, yearTicks } from '@/shared/ui/chart'
+import { coordinates, oilYears, yearLabels, type ReadingFrame } from '../model/geometry'
 
 const translate = (x: number, y: number) => ({ transform: `translate(${x}px, ${y}px)` })
 const amber = '#f2b967'
@@ -22,9 +23,7 @@ function Glass({ id, color }: { id: string; color: string }) {
 
 function Timeline({ g, id }: { g: ReadingFrame; id: string }) {
   const { x, oilY, y, split, gap, x0, x1, y0, y1, short, compact } = g
-  const dates = compact
-    ? [2006, 2010, 2015, 2020, 2025]
-    : [2006, 2009, 2012, 2015, 2018, 2021, 2025]
+  const dates = yearTicks(oilYears(compact), x)
   const series = [
     {
       key: 'brent',
@@ -47,16 +46,13 @@ function Timeline({ g, id }: { g: ReadingFrame; id: string }) {
   ] as const
   return (
     <g className="oc-arrive">
+      <BottomAxis ticks={dates} scale={x} y={y1 + (short ? 15 : 20)} />
       {dates.map((t) => (
-        <g key={t}>
-          <path
-            className="oc-minor"
-            d={`M${x(t)} ${y0}V${split - gap} M${x(t)} ${split + gap}V${y1}`}
-          />
-          <text x={x(t)} y={y1 + (short ? 15 : 20)} textAnchor="middle">
-            {t}
-          </text>
-        </g>
+        <path
+          key={t}
+          className="chart-minor"
+          d={`M${x(t)} ${y0}V${split - gap} M${x(t)} ${split + gap}V${y1}`}
+        />
       ))}
       {series.map(({ key, title, scale, top, base, ticks, color }) => {
         const gradient = id + key
@@ -78,14 +74,7 @@ function Timeline({ g, id }: { g: ReadingFrame; id: string }) {
             <text className="oc-title" x="1" y={top - (short ? 8 : 13)}>
               {title}
             </text>
-            {ticks.map((v) => (
-              <g key={v}>
-                <path className="oc-grid" d={`M${x0} ${scale(v)}H${x1}`} />
-                <text x={x0 - 10} y={scale(v)} dy=".34em" textAnchor="end">
-                  {v}
-                </text>
-              </g>
-            ))}
+            <GridRows ticks={ticks} scale={scale} x0={x0} x1={x1} gap={10} />
             <path fill={`url(#${gradient})`} d={shade} />
             <path d={path} className="oc-glow" />
             <path d={path} className="oc-line" />
@@ -120,22 +109,22 @@ function Axes({ g }: { g: ReadingFrame }) {
       >
         {change ? 'Brent за год →' : 'Brent, $ за баррель →'}
       </text>
-      {xticks.map((v) => (
-        <g key={v}>
-          <path className={v === 0 ? 'oc-zero' : 'oc-minor'} d={`M${x(v)} ${y0}V${y1}`} />
-          <text x={x(v)} y={y1 + (short ? 15 : 20)} textAnchor="middle">
-            {label(v)}
-          </text>
-        </g>
-      ))}
-      {yticks.map((v) => (
-        <g key={v}>
-          <path className={v === 0 ? 'oc-zero' : 'oc-grid'} d={`M${x0} ${y(v)}H${x1}`} />
-          <text x={x0 - (g.compact ? 6 : 10)} y={y(v)} dy=".33em" textAnchor="end">
-            {label(v)}
-          </text>
-        </g>
-      ))}
+      <BottomAxis
+        ticks={xticks}
+        scale={x}
+        y={y1 + (short ? 15 : 20)}
+        format={label}
+        grid={{ top: y0, bottom: y1 }}
+      />
+      <GridRows
+        ticks={yticks}
+        scale={y}
+        x0={x0}
+        x1={x1}
+        gap={g.compact ? 6 : 10}
+        baseline={0}
+        format={label}
+      />
     </g>
   )
 }
@@ -227,7 +216,7 @@ export function ReadingPlot({ g, link, selected, omitted }: PlotProps) {
   return (
     <svg viewBox={`0 0 ${g.w} ${g.h}`} aria-hidden>
       <Backdrop g={g} link={link} omitted={omitted} id={id} />
-      <path d={cursorPath} className="oc-cross" />
+      <path d={cursorPath} className="chart-guide" />
       {tag && Math.abs(tag.y - cursor.y) > tag.hh + radius * 2 + 4 && (
         <path
           d={`M${cursor.x} ${cursor.y}L${tag.x} ${tag.y}`}

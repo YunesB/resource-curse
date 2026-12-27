@@ -1,4 +1,4 @@
-import { useMemo, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useMemo, useState } from 'react'
 import {
   OIL_POINTS,
   RULE,
@@ -9,6 +9,7 @@ import {
 } from '@/entities/resource-curse'
 import { formatLogChange, formatNumber, formatSigned, plural } from '@/shared/lib/format'
 import { useSize } from '@/shared/lib/use-size'
+import { useYearControl } from '@/shared/ui/chart'
 import { coordinates, readingFrame } from '../model/geometry'
 import { readingSample } from '../model/reading'
 import type { OilChartState } from '../model/states'
@@ -138,11 +139,8 @@ export function OilChart({ state }: { state: OilChartState }) {
     ? `изменение с ${target - 1} по ${target} год`
     : `точку за ${target} год`
 
-  function pointer(e: PointerEvent<HTMLDivElement>, commit: boolean) {
-    if (!commit && e.pointerType === 'touch') return
-    const rect = e.currentTarget.getBoundingClientRect()
-    const x = e.clientX - rect.left,
-      y = e.clientY - rect.top + g.header
+  function hitTest(x: number, localY: number) {
+    const y = localY + g.header
     let distance = mode === 'time' ? Infinity : Math.max(24, g.w * 0.045)
     let hit: number | undefined
     for (const p of OIL_POINTS) {
@@ -155,34 +153,24 @@ export function OilChart({ state }: { state: OilChartState }) {
         hit = p.year
       }
     }
-    if (commit && hit !== undefined) choose(hit)
-    else if (preview !== hit) setSelection({ state, year, omitted, preview: hit })
+    return hit
   }
 
-  function keys(e: KeyboardEvent<HTMLDivElement>) {
-    switch (e.key) {
-      case 'ArrowLeft':
-      case 'ArrowDown':
-        choose(focus - 1)
-        break
-      case 'ArrowRight':
-      case 'ArrowUp':
-        choose(focus + 1)
-        break
-      case 'Home':
-        choose(first)
-        break
-      case 'End':
-        choose(last)
-        break
-      case 'Escape':
-        setSelection(initial)
-        break
-      default:
-        return
-    }
-    e.preventDefault()
-  }
+  const control = useYearControl({
+    min: first,
+    max: last,
+    year: focus,
+    label: changes
+      ? 'Годовые изменения цены Brent и курса доллара'
+      : 'Год наблюдения. Brent и курс доллара в тенге',
+    valueText: description,
+    hitTest,
+    onPreview: (hit) => {
+      if (preview !== hit) setSelection({ state, year, omitted, preview: hit })
+    },
+    onSelect: choose,
+    onClear: () => setSelection(initial),
+  })
 
   return (
     <div className="oil-chart">
@@ -195,27 +183,7 @@ export function OilChart({ state }: { state: OilChartState }) {
               </div>
             )}
             <ReadingPlot g={g} selected={point} link={link} omitted={omitted} />
-            <div
-              className="oc-surface"
-              role="slider"
-              tabIndex={0}
-              aria-label={
-                changes
-                  ? 'Годовые изменения цены Brent и курса доллара'
-                  : 'Год наблюдения. Brent и курс доллара в тенге'
-              }
-              aria-valuemin={first}
-              aria-valuemax={last}
-              aria-valuenow={focus}
-              aria-valuetext={description}
-              style={{ top: g.header }}
-              onKeyDown={keys}
-              onPointerMove={(e) => pointer(e, false)}
-              onPointerUp={(e) => pointer(e, true)}
-              onPointerLeave={() => {
-                if (preview !== undefined) choose(year)
-              }}
-            />
+            <div className="oc-surface chart-track" {...control} style={{ top: g.header }} />
           </>
         )}
       </div>

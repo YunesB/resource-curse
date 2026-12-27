@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSize } from '@/shared/lib/use-size'
-import { LinePanel } from '@/shared/ui/chart'
+import { LinePanel, TooltipTitle, TooltipRow } from '@/shared/ui/chart'
 import { formatNumber as fmt } from '@/shared/lib/format'
 import { DataCoverage } from '@/widgets/data-coverage'
 import { PER_PERSON, type BudgetStep } from '../model/chapters'
@@ -56,7 +56,8 @@ function FundIncome() {
 function Growth() {
   const [plot, { height }] = useSize<HTMLDivElement>()
   const end = PER_PERSON.at(-1)!
-  const change = fmt(end.y, 1) + '%'
+  const growth = (value: number) => fmt(value, 1) + '%'
+  const change = growth(end.y)
   return (
     <figure className="fi-panel fi-growth">
       <figcaption>
@@ -75,9 +76,11 @@ function Growth() {
           formatTick={(value) => value + '%'}
           color="var(--amber)"
           endLabel={change}
+          formatValue={growth}
           tooltip={({ x, y }) => (
             <>
-              {x} год · {fmt(y, 1)}%
+              <TooltipTitle>{x} год</TooltipTitle>
+              <TooltipRow color="var(--amber)" value={growth(y)} label="к 2006 г." />
             </>
           )}
           ariaLabel={`Рост реального ВВП на человека относительно 2006 года. К ${end.x} году он составил ${change}.`}

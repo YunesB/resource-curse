@@ -124,11 +124,6 @@
   flex: 1;
   min-height: 0;
 }
-.fi-growth .chart-tooltip {
-  min-width: auto;
-  white-space: nowrap;
-  color: var(--ink);
-}
 .fi-growth p:last-child {
   font-size: 0.95em;
   line-height: 1.35;

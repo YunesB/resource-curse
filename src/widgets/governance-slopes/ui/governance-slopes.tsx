@@ -9,6 +9,7 @@ import {
 } from '@/entities/resource-curse'
 import { formatSigned, plural } from '@/shared/lib/format'
 import { useSize } from '@/shared/lib/use-size'
+import { BottomAxis, GridRows, yearRange, yearTicks } from '@/shared/ui/chart'
 import './governance-slopes.css'
 
 export type GovernanceState = 'kaz-2016' | 'kaz-latest' | 'compare'
@@ -129,28 +130,18 @@ function Plot({
             />
           </clipPath>
         </defs>
-        {ticks.map((t) => (
-          <g key={t} transform={`translate(0 ${y(t)})`}>
-            <path d={`M${left} 0H${right}`} stroke={t === 0 ? '#ffffff55' : '#ffffff19'} />
-            <text x={left - 4} dy=".34em" textAnchor="end">
-              {formatSigned(t, 0)}
-            </text>
-          </g>
-        ))}
-        {dates &&
-          axis.map((t) => (
-            <text
-              key={t}
-              x={x(t)}
-              y={h + 13}
-              textAnchor="middle"
-              fill={year === t ? 'var(--accent)' : undefined}
-            >
-              {t}
-            </text>
-          ))}
+        <GridRows
+          ticks={ticks}
+          scale={y}
+          x0={left}
+          x1={right}
+          gap={4}
+          baseline={0}
+          format={(t) => formatSigned(t, 0)}
+        />
+        {dates && <BottomAxis ticks={yearTicks(axis, x)} scale={x} y={h + 13} active={year} />}
         <g className="gs-motion" style={offset}>
-          <path d={`M0 0V${h}`} stroke="var(--accent)" strokeOpacity=".5" strokeDasharray="2 3" />
+          <line y2={h} className="chart-guide" />
         </g>
         <g className="gs-others" opacity={compare ? 1 : 0}>
           {OTHERS.map(trace)}
@@ -190,20 +181,14 @@ function Plot({
       </svg>
       {choose && (
         <input
-          type="range"
-          min={start}
-          max={LAST}
-          value={year}
-          aria-label="Год наблюдения"
-          aria-valuetext={`${year} год`}
+          {...yearRange({
+            min: start,
+            max: LAST,
+            year,
+            valueText: `${year} год`,
+            onSelect: choose,
+          })}
           style={{ left, width: right - left }}
-          onChange={(event) => choose(event.currentTarget.valueAsNumber)}
-          onPointerMove={(event) => {
-            if (event.pointerType === 'mouse' && !event.buttons) {
-              const rect = event.currentTarget.getBoundingClientRect()
-              choose(Math.round(x.invert(event.clientX - rect.left + left)))
-            }
-          }}
         />
       )}
     </span>

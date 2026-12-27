@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { scaleBand, scaleLinear } from 'd3-scale'
+import { GridRows } from './axes'
 import { ChartTooltip } from './chart-tooltip'
 import { useWidth } from './use-width'
 
@@ -52,14 +53,7 @@ export function ChangeColumns({
       {width > 0 && (
         <svg width={width} height={height} className="chart-svg" role="img" aria-label={ariaLabel}>
           <g transform={`translate(${M.left},${M.top})`}>
-            {ticks.map((t) => (
-              <g key={t} transform={`translate(0,${y(t)})`}>
-                <line x2={innerW} className={t === 0 ? 'chart-baseline' : 'chart-grid'} />
-                <text x={-8} dy="0.32em" textAnchor="end">
-                  {formatTick(t)}
-                </text>
-              </g>
-            ))}
+            <GridRows scale={y} ticks={ticks} x1={innerW} baseline={0} format={formatTick} />
             {columns.map((c, i) => {
               const top = y(Math.max(0, c.value))
               const h = Math.max(1, Math.abs(y(c.value) - zero))
@@ -113,6 +107,7 @@ export function ChangeColumns({
           x={M.left + at(columns[active]) + barW / 2}
           y={M.top + y(columns[active].value)}
           containerWidth={width}
+          containerHeight={height}
         >
           {tooltip(columns[active])}
         </ChartTooltip>
