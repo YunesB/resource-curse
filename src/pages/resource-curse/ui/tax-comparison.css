@@ -7,7 +7,7 @@
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
   --detail: clamp(10.5px, min(3.8cqw, 4.6cqh), 17px);
-  --stub: clamp(57px, 19.5cqw, 114px);
+  --stub: clamp(103px, 34cqw, 185px);
   --value: clamp(13px, min(4.8cqw, 6.5cqh), 32px);
   --tone: var(--accent);
 }
@@ -28,6 +28,22 @@
   font-weight: 540;
   color: var(--ink);
 }
+.tc figcaption span {
+  white-space: nowrap;
+}
+.tc-scope,
+.tc-rounding {
+  color: var(--ink-2);
+  margin-top: 1cqh;
+  font-size: clamp(11px, min(3.2cqw, 4.5cqh), 16px);
+}
+.tc-rounding {
+  color: var(--tone);
+}
+.tc-scope strong {
+  color: var(--tone);
+  font-weight: 550;
+}
 .tc-modes {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -35,13 +51,29 @@
   margin-top: 1.8cqh;
 }
 .tc-modes label {
+  position: relative;
   cursor: pointer;
   min-height: 40px;
-  padding: 2cqh 0;
+  padding: 2cqh 0 2cqh 1.45em;
   border-bottom: 2px solid var(--rule);
   transition:
     color 0.22s,
     border-color 0.22s;
+}
+.tc-modes label::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1em;
+  height: 1em;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+.tc-modes label:has(:checked)::before {
+  border-color: var(--tone);
+  background: radial-gradient(circle, var(--tone) 44%, transparent 48%);
 }
 .tc-modes b {
   font-weight: 500;
@@ -84,6 +116,8 @@
   color: var(--ink-2);
   font-size: calc(var(--detail) * 0.88);
   width: var(--stub);
+  text-align: right;
+  padding-right: 0.9em;
 }
 .tc-bar {
   display: grid;
@@ -93,9 +127,19 @@
   color: var(--tone);
   transition: color 0.3s;
 }
+.tc-scale,
 .tc-bar strong {
   position: absolute;
   bottom: calc(106% + 1.5cqh);
+}
+.tc-scale {
+  right: 100%;
+  padding-right: 0.9em;
+  font-size: var(--detail);
+  white-space: nowrap;
+  color: var(--tone);
+}
+.tc-bar strong {
   font-size: var(--value);
   line-height: 1;
   font-weight: 530;
@@ -161,15 +205,18 @@
 .tc tbody tr:nth-child(2) td {
   color: var(--tone);
 }
-@container (width < 535px) {
+@container (width < 610px) {
   .tc-modes label {
     flex-direction: column;
     align-items: start;
-    padding: 1.2cqh 0;
+    padding-block: 1.2cqh;
     gap: 0.22em;
   }
 }
 @container (height < 290px) {
+  .tc figcaption b {
+    font-size: 1.12em;
+  }
   .tc-modes {
     margin-top: 1cqh;
   }
@@ -182,7 +229,21 @@
   .tc-grid span {
     font-size: 10px;
   }
+  .tc-scale,
   .tc-bar strong {
     bottom: calc(106% + 1cqh);
+  }
+}
+@container (height < 230px) {
+  .tc-plot,
+  .tc table {
+    --stub: clamp(114px, 34cqw, 185px);
+  }
+  .tc-rounding {
+    /* The passage gives both differences and explains the rounding. */
+    display: none;
+  }
+  .tc-plot:has(> .tc-grid:nth-child(5)) .tc-grid:nth-child(even) span {
+    display: none;
   }
 }

@@ -146,15 +146,22 @@ export function mountScene(root: HTMLElement) {
     layout ??= measure()
     const { w, h, box, stageY, start, run, end } = layout
     const scroll = window.scrollY - start
-    const target = run ? Math.min(1, Math.max(0, scroll / run)) : 0
+    const progress = run ? Math.min(1, Math.max(0, scroll / run)) : 0
+    const small = box.width > w * 0.68
+    // A wheel or touch gesture can end halfway through a cross-fade. Finish on
+    // the cover, the price comparison or the chart, without moving the page.
+    const target = progress < 0.25 ? 0 : progress < 0.78 ? 0.48 : 1
     // Interpolate only the specimen. Native scrolling, links and the reading line
     // remain attached to the page. Snap when jumping to a chapter or resizing.
     const now = performance.now()
     const dt = Math.min(30, now - lastFrame)
     lastFrame = now
     const gap = target - shown
-    const smooth = gpu && !fine && run && target > 0 && target < 0.98 && Math.abs(gap) < 0.56
-    shown = smooth ? shown + gap * (1 - Math.exp(-dt / 44)) : target
+    if (run && !fine && progress > 0 && progress < 1 && Math.abs(gap) < 0.56) {
+      shown += Math.sign(gap) * Math.min(Math.abs(gap), dt / 900)
+    } else {
+      shown = target
+    }
     if (Math.abs(shown - target) * run > 0.35) schedule()
     else shown = target
     const p = shown
@@ -174,10 +181,9 @@ export function mountScene(root: HTMLElement) {
     if (samePose && selected === lastYear && !fine) return
     lastPose = pose
     lastYear = selected
-    const small = box.width > w * 0.68
     const focus = ease(0.11, 0.42, p)
-    const depart = ease(0.55, 0.87, p)
-    const fade = ease(0.73, 0.97, p)
+    const depart = ease(0.55, 0.78, p)
+    const fade = ease(0.86, 0.99, p)
     const cover = 1 - ease(0.11, 0.28, p)
     const stats = ease(0.245, 0.37, p) * (1 - ease(0.57, 0.75, p))
     const r = Math.min(box.width / (small ? 4.25 : 4.35), box.height / 5.26) * (1 + 0.22 * focus)
@@ -189,7 +195,8 @@ export function mountScene(root: HTMLElement) {
 
     // The chart is already pinned beneath the cover during the cross-fade.
     if (p >= 0.54 && !targets.length) {
-      const rect = chart.getBoundingClientRect()
+      // The export note below the Brent plot is outside the axes.
+      const rect = (chart.querySelector('.oil-lens') ?? chart).getBoundingClientRect()
       const offset = chart.offsetTop
       targets = OIL_POINTS.map(({ year, brent }) => {
         const point = brentPosition(rect.width, rect.height, year, brent)

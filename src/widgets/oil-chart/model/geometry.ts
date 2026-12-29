@@ -38,12 +38,12 @@ export type PlotMode = 'time' | 'levels' | 'changes'
 export type ReadingFrame = ReturnType<typeof readingFrame>
 
 /** Use one fixed domain per comparison, including when the user omits an extreme point. */
-export function readingFrame(w: number, h: number, mode: PlotMode) {
+export function readingFrame(w: number, h: number, mode: PlotMode, examples = false) {
   const compact = w < 500 || h < 270
   const short = h < 230
   const time = mode === 'time'
   const changes = mode === 'changes'
-  const header = time ? 0 : Math.min(84, Math.max(34, Math.round(h * 0.2)))
+  const header = time ? 0 : Math.min(88, Math.max(examples ? 64 : 42, Math.round(h * 0.2)))
   const x0 = compact ? 39 : 55
   const x1 = w - (compact ? 17 : 24)
   const y0 = header + (short ? 20 : compact ? 27 : 37)
@@ -123,6 +123,11 @@ export function yearLabels(g: ReadingFrame, selected: number, link: Link | null)
     if (active) {
       for (const offset of [dy + 10, dy + 20, dy + 30]) {
         for (const ox of [0, hw, -hw]) offsets.push([ox, -offset], [ox, offset])
+      }
+      if (g.short) {
+        for (const oy of [hh, dy, dy + 5, dy + 10]) {
+          for (const ox of [hw / 2, -hw / 2, dx, -dx]) offsets.push([ox, -oy], [ox, oy])
+        }
       }
     }
     let fallback

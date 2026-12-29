@@ -24,6 +24,11 @@
 .rc-principles .link {
   color: var(--mint);
 }
+.rc-method .rc-math {
+  color: var(--mint);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(0.825rem, 3.9vw, 1rem);
+}
 .rc-keys {
   display: flex;
   gap: 12px;
@@ -56,6 +61,11 @@
 .rc-sample p {
   font-size: 0.9rem;
   margin-top: 6px;
+}
+.rc-sample p b {
+  font-weight: 550;
+  color: var(--mint);
+  white-space: nowrap;
 }
 .rc-periods {
   display: inline-flex;
@@ -103,15 +113,23 @@
   font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
-.rc-sample details {
+.rc-check {
   margin-top: 20px;
   border-top: 1px solid var(--rule);
-  font-size: 0.9375rem;
 }
-.rc-sample summary {
+.rc-check summary {
   color: var(--mint);
   font-weight: 530;
-  padding-top: 15px;
+  padding-block: 15px;
+}
+.rc-check .rc-method {
+  margin-top: 12px;
+}
+.rc-counts li p {
+  margin-top: 0.75em;
+  border-left: 2px solid var(--mint);
+  padding-left: 0.8em;
+  color: var(--ink);
 }
 .rc-sample table {
   text-align: right;
@@ -129,12 +147,19 @@
   text-align: left;
   color: var(--ink-2);
 }
+.rc-sample .rc-example-year > * {
+  color: var(--mint);
+}
 @media (max-width: 850px) {
   .rc-method {
     grid-template-columns: 1fr;
   }
   .rc-sample {
     margin-top: 12px;
+  }
+  #method > .rc-method > .rc-sample {
+    grid-row: 1;
+    margin: 0 0 24px;
   }
   .rc-plot {
     max-width: 510px;
@@ -164,5 +189,8 @@
   .rc-plot {
     overflow: visible;
     font-size: 18px;
+  }
+  .rc-sample table {
+    font-size: clamp(0.69rem, 3.3vw, 0.875rem);
   }
 }

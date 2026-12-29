@@ -12,30 +12,37 @@ const routes = [
     id: 'economy',
     label: 'Экономика',
     color: '#85c8ff',
-    path: 'M500 280C500 385 167 304 167 484',
-    chain: ['Сырьевой бум', 'Риск роста издержек', 'Потеря рынков?'],
+    chain: ['Растут зарплаты', 'Выпуск обходится дороже', 'Труднее продать?'],
     topic: 'Brent и тенге',
+    chapter: 4,
     href: '#read',
   },
   {
     id: 'tax',
     label: 'Бюджет',
     color: '#7edfc3',
-    path: 'M500 280V484',
     chain: ['Доходы от добычи', 'Меньше налогов?', 'Слабее контроль?'],
     topic: 'Деньги Нацфонда',
+    chapter: 6,
     href: '#open',
   },
   {
     id: 'institutions',
     label: 'Институты',
     color: '#d0adff',
-    path: 'M500 280C500 385 833 304 833 484',
-    chain: ['Правила доступа', 'Выбор компаний', 'Вложения или рента?'],
+    chain: ['Институты — правила и работа власти'],
     topic: 'Оценки управления',
+    chapter: 5,
     href: '#questions-3',
   },
 ] as const
+
+const paths = [
+  'M500 280C500 385 167 304 167 484',
+  'M500 280V484',
+  'M500 280C500 385 833 304 833 484',
+]
+const chapterRoutes = [...routes].sort((a, b) => a.chapter - b.chapter)
 
 function Pool() {
   return (
@@ -96,7 +103,9 @@ function Study({ meta }: { meta: boolean }) {
           </p>
           <p className="cd-caption">
             <span className="cd-dot" />
-            Одна точка — одно исследование
+            Одна точка — одна работа из обзора 2016 года.
+            <br />
+            По точкам нельзя узнать, сколько работ подтвердили гипотезу.
           </p>
         </>
       ) : (
@@ -124,6 +133,7 @@ type Props = { state: ChannelsState; onSelect: (channel: ChannelId) => void }
 function Routes({ state, onSelect }: Props) {
   const id = useId()
   const all = state === 'all'
+  const order = all ? chapterRoutes : routes
   const selected = routes.find((route) => route.id === state)
   return (
     <>
@@ -134,7 +144,7 @@ function Routes({ state, onSelect }: Props) {
         aria-hidden
       >
         <defs>
-          {routes.map((route, i) => (
+          {order.map((route, i) => (
             <linearGradient
               key={route.id}
               id={id + i}
@@ -149,14 +159,14 @@ function Routes({ state, onSelect }: Props) {
             </linearGradient>
           ))}
         </defs>
-        {routes.map((route, i) => {
+        {order.map((route, i) => {
           const active = all || route.id === state
           return (
             <g key={route.id} stroke={`url(#${id}${i})`} opacity={active ? 1 : 0.32}>
-              <path d={route.path} strokeWidth={active ? 2 : 1} />
+              <path d={paths[i]} strokeWidth={active ? 2 : 1} />
               {active && (
                 <path
-                  d={route.path}
+                  d={paths[i]}
                   className="cd-pulse"
                   strokeWidth={4}
                   pathLength="100"
@@ -172,7 +182,7 @@ function Routes({ state, onSelect }: Props) {
         role="group"
         aria-label={all ? 'Перейти к разбору данных' : 'Выбрать гипотезу'}
       >
-        {routes.map((route) => {
+        {order.map((route) => {
           const current = route.id === state
           const style = { '--channel': route.color } as CSSProperties
           const body = (
@@ -192,7 +202,10 @@ function Routes({ state, onSelect }: Props) {
             <a href={route.href} key={route.id} style={style}>
               {body}
               <span className="cd-topic">
-                {route.topic} <span aria-hidden>↗</span>
+                {route.topic}
+                <span>
+                  Глава {route.chapter} <span aria-hidden>↗</span>
+                </span>
               </span>
             </a>
           ) : (

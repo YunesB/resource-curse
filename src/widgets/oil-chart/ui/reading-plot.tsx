@@ -47,6 +47,26 @@ function Timeline({ g, id }: { g: ReadingFrame; id: string }) {
   return (
     <g className="oc-arrive">
       <BottomAxis ticks={dates} scale={x} y={y1 + (short ? 15 : 20)} />
+      <rect
+        x={x(2016) - g.radius * 1.5}
+        width={x(2017) - x(2016) + g.radius * 3}
+        y={y0}
+        height={y1 - y0}
+        fill="var(--ink)"
+        fillOpacity=".09"
+        stroke="var(--ink)"
+        strokeOpacity=".35"
+        rx="4"
+      />
+      <text
+        className="oc-title"
+        color="var(--ink)"
+        x={x(2016.5)}
+        y={y0 - (short ? 8 : 13)}
+        textAnchor="middle"
+      >
+        2016–2017
+      </text>
       {dates.map((t) => (
         <path
           key={t}
@@ -90,7 +110,7 @@ function Axes({ g }: { g: ReadingFrame }) {
   const change = mode === 'changes'
   const xticks = change ? [-0.4, -0.2, 0, 0.2, 0.5].map(Math.log1p) : [40, 60, 80, 100, 120]
   const yticks = change
-    ? [0, 0.2, 0.4, 0.6].map(Math.log1p)
+    ? (y1 - y0 < 65 ? [0, 0.3, 0.6] : [0, 0.2, 0.4, 0.6]).map(Math.log1p)
     : short
       ? [100, 300, 500]
       : [100, 200, 300, 400, 500]

@@ -249,7 +249,42 @@ html {
   overflow: auto;
   border-radius: 0.5rem;
   background: var(--raised);
-  padding: 0.25rem 0.5rem;
+}
+.chart-table-scroll .data-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.chart-records {
+  margin-block: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.chart-records section {
+  border-top: 1px solid var(--rule);
+  padding-block: 0.8rem;
+}
+.chart-records h4 {
+  font-weight: 550;
+  color: var(--ink);
+  margin-bottom: 0.35rem;
+}
+.chart-records dl > div {
+  display: grid;
+  grid-template-columns: minmax(8em, 26%) 1fr;
+  column-gap: 1.2em;
+  padding-block: 0.25rem;
+}
+.chart-records dt {
+  color: var(--ink-2);
+}
+@media (max-width: 500px) {
+  .chart-records dl > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .chart-records dt {
+    font-size: 13px;
+  }
 }
 .chart-table-scroll td {
   white-space: nowrap;

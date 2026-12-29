@@ -13,11 +13,13 @@ import {
 import { formatNumber } from '@/shared/lib/format'
 import { useSize } from '@/shared/lib/use-size'
 import { BottomAxis, GridRows, PointMarker, yearRange, yearTicks } from '@/shared/ui/chart'
+import { ScrollHint } from '@/shared/ui/scroll-hint'
+import { indicatorCopy } from '../model/copy'
 import './series-detail.css'
 
 function units({ id, unit }: Indicator) {
   if (unit === 'US$') return { divisor: 1e9, label: 'млрд $', digits: 2 }
-  if (id === 'gdppc') return { divisor: 1000, label: 'тыс. междунар. долл. на человека', digits: 2 }
+  if (id === 'gdppc') return { divisor: 1000, label: 'тыс. международных долларов', digits: 2 }
   if (id === 'kzt') return { divisor: 1, label: '₸ за доллар', digits: 2 }
   if (id === 'cpi') return { divisor: 1, label: 'из 100', digits: 0 }
   return { divisor: 1, label: unit, digits: 1 }
@@ -41,7 +43,8 @@ function Timeline({ indicator, years }: { indicator: Indicator; years: number[] 
   const bottom = h - 26
   const x = scaleLinear([first, last], [left, right])
   const values = years.map(value)
-  const y = scaleLinear([Math.min(0, ...values), Math.max(0, ...values)], [bottom, 12]).nice(4)
+  const max = indicator.id === 'cpi' ? 100 : Math.max(0, ...values)
+  const y = scaleLinear([Math.min(0, ...values), max], [bottom, 12]).nice(4)
   const row = (t: number) => y(value(t))
   // Explicit missing years break the trace instead of interpolating across gaps.
   const span = Array.from({ length: last - first + 1 }, (_, i) => first + i)
@@ -116,6 +119,7 @@ export function SeriesDetail({
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const title = useId()
+  const copy = indicatorCopy(indicator)
   const channel = INDICATOR_CHANNEL[indicator.id]
   const years = kazYears(indicator.id)
   const sign = indicator.sign.p1
@@ -157,23 +161,29 @@ export function SeriesDetail({
           </button>
         </header>
         <h3 className="display" id={title}>
-          {indicator.label}
+          {copy.title}
         </h3>
         {years.length ? (
           <>
             <Timeline key={indicator.id} indicator={indicator} years={years} />
             <p className="sd-hypothesis">
               {sign === null ? (
-                'Гипотезы о направлении связи с Brent нет'
+                'Гипотезы о направлении связи с ценой нефти нет.'
               ) : (
                 <>Гипотеза при росте Brent · {sign > 0 ? '↑ рост' : '↓ снижение'}</>
               )}
             </p>
           </>
         ) : (
-          <p className="sd-hypothesis">Ряд для расчёта пока не собран</p>
+          <p className="sd-hypothesis">Пока нет данных по годам для расчёта</p>
         )}
-        <p>{indicator.note}</p>
+        <p>{copy.note}</p>
+        {copy.study && (
+          <>
+            <h4>Что изучали авторы исследования</h4>
+            <p>{copy.study}</p>
+          </>
+        )}
         <footer>
           {indicator.source === 'taldau' && (
             <span>Бюро национальной статистики · Талдау {indicator.code}</span>
@@ -188,6 +198,7 @@ export function SeriesDetail({
             ),
           )}
         </footer>
+        <ScrollHint />
       </div>
     </dialog>
   )

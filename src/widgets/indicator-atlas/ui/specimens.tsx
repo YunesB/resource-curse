@@ -68,7 +68,13 @@ function Specimen({ items }: { items: Indicator[] }) {
             <path d="M-107 0h8M99 0h8" stroke="currentColor" opacity=".66" />
             <g className="ia-layer" style={{ '--lift': -(i + 1) * 3 + 'px' } as CSSProperties}>
               {item.signSupport === 'planned' ? (
-                <g stroke="currentColor" strokeDasharray="5 4" strokeWidth="1.5" fill="none">
+                <g
+                  stroke="currentColor"
+                  strokeDasharray="7 5"
+                  strokeWidth="3"
+                  fill="none"
+                  transform="translate(0 -15)"
+                >
                   <ellipse rx="91" ry="27" />
                   <path d="M-91 0v15a91 27 0 0 0 182 0v-15" />
                 </g>
@@ -103,9 +109,10 @@ function Specimen({ items }: { items: Indicator[] }) {
 type Props = {
   groups: { channel: ChannelId; items: Indicator[] }[]
   onSelect: (channel: ChannelId) => void
+  onExport: () => void
 }
 
-export function Specimens({ groups, onSelect }: Props) {
+export function Specimens({ groups, onSelect, onExport }: Props) {
   return (
     <div className="ia-overview">
       <div className="ia-specimens">
@@ -126,8 +133,16 @@ export function Specimens({ groups, onSelect }: Props) {
         ))}
       </div>
       <p className="ia-key">
-        <i aria-hidden /> Есть ряд <i aria-hidden /> Нет ряда
+        <i aria-hidden /> Есть данные <i aria-hidden /> Не хватает данных по годам
       </p>
+      <div className="ia-shortcuts">
+        <button type="button" className="link" onClick={onExport} aria-haspopup="dialog">
+          Пример с экспортом
+        </button>
+        <a className="link" href="#indicators-signs">
+          Сразу к гипотезам →
+        </a>
+      </div>
     </div>
   )
 }

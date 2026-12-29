@@ -40,6 +40,51 @@
   line-height: 1;
   font-weight: 540;
 }
+.gs-legend.gs-year-legend {
+  justify-content: flex-start;
+  gap: 0.48em;
+  color: var(--ink);
+}
+.gs-year-legend select {
+  min-height: 24px;
+  padding-bottom: 1px;
+  border-bottom: 1px dashed currentColor;
+  color: var(--accent);
+  background: var(--dark);
+  font-weight: 550;
+  cursor: pointer;
+}
+.gs-count {
+  margin-left: auto;
+  font-weight: 550;
+  color: var(--mint);
+}
+.gs-check {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.16em;
+  height: 1.16em;
+  border-radius: 50%;
+  background: var(--mint);
+  color: var(--dark);
+  line-height: 1;
+  font-weight: 750;
+}
+.gs-head .gs-check {
+  order: -1;
+}
+.gs-head .gs-check + svg {
+  margin-left: auto;
+}
+@container (width < 410px) {
+  .gs-head .gs-check + svg {
+    display: none;
+  }
+  .gs-head:has(.gs-check) {
+    justify-content: flex-start;
+  }
+}
 .gs-key {
   display: inline-flex;
   gap: 0.56em;
@@ -289,5 +334,277 @@
   .gs-reading > span:not(.gs-key) {
     grid-column: 1 / -1;
     text-align: left;
+  }
+}
+
+.gs-note {
+  font-size: clamp(12px, 2.3cqw, 16px);
+  line-height: 1.3;
+  color: var(--ink-2);
+  padding-top: 2cqh;
+}
+.gs:not([data-state='kaz-latest']) .gs-grid button:first-child .gs-head {
+  color: var(--accent);
+}
+@container (height < 250px) {
+  .gs-note {
+    padding-top: 0;
+  }
+  .gs-grid {
+    gap: 1cqh 3cqw;
+  }
+}
+
+.gs-tabs {
+  display: flex;
+  gap: 1.4em;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 2cqh;
+  color: var(--ink-2);
+  font-size: clamp(12px, 2.4cqw, 16px);
+}
+.gs-tabs button {
+  border-bottom: 2px solid transparent;
+  padding-bottom: 1.2cqh;
+  min-height: 25px;
+}
+.gs-tabs button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.gs-example {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  font-size: clamp(12px, min(3.65cqw, 5.6cqh), 19px);
+  line-height: 1.2;
+}
+.gs-example figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 5px;
+  padding-top: 2cqh;
+}
+.gs-example figcaption strong {
+  font-size: 1.36em;
+  font-weight: 560;
+}
+.gs-example figcaption span {
+  color: var(--accent);
+  white-space: nowrap;
+}
+.gs-illustration {
+  flex: 1;
+  position: relative;
+  display: grid;
+  align-items: center;
+}
+.gs-illustration .gs-track {
+  height: clamp(12px, 4.6cqh, 22px);
+}
+.gs-illustration .gs-track i {
+  width: 1.45em;
+  height: 1.45em;
+}
+.gs-illustration > :is(span, .gs-score) {
+  position: absolute;
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: nowrap;
+}
+.gs-score {
+  bottom: calc(50% + 7cqh);
+}
+.gs-score strong {
+  display: block;
+  font-size: min(9cqw, 11cqh);
+  font-weight: 530;
+  line-height: 1.04;
+}
+.gs-score::after,
+.gs-bound::before,
+.gs-zero::before {
+  content: '';
+  position: absolute;
+  border-left: 1px solid;
+  left: 50%;
+  height: 4cqh;
+}
+.gs-score::after {
+  top: calc(100% + 0.4cqh);
+}
+.gs-bound,
+.gs-zero {
+  top: calc(50% + 6.5cqh);
+  font-weight: 560;
+}
+.gs-zero {
+  color: var(--ink-2);
+}
+.gs-bound::before,
+.gs-zero::before {
+  bottom: calc(100% + 0.4cqh);
+}
+.gs-zero::before {
+  height: 8cqh;
+}
+.gs-bounds-label {
+  top: calc(50% + 8cqh + 1.2em);
+  color: var(--ink-2);
+}
+.gs-ranges {
+  font-size: clamp(12px, 3.2cqw, 17px);
+  line-height: 1.2;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.gs-pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+}
+.gs-pick select {
+  color: var(--ink);
+  font-weight: 550;
+  min-width: 0;
+  font-size: 1.1em;
+  cursor: pointer;
+  background-color: var(--dark);
+  border-bottom: 1px dashed var(--accent);
+  padding: 0.2em 0;
+}
+.gs-pick span {
+  color: var(--accent);
+}
+.gs-years {
+  display: flex;
+  gap: 0.6em;
+  margin-top: 1.6cqh;
+}
+.gs-years button {
+  padding: 0.4em 1em;
+  border-radius: 2em;
+  border: 1px solid var(--rule);
+  color: var(--ink-2);
+}
+.gs-years button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.gs-numbers {
+  position: relative;
+  display: grid;
+  grid-template-columns: 34% 22% 44%;
+  align-items: center;
+}
+.gs-band .gs-numbers > * {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 4px var(--dark);
+}
+.gs-numbers b {
+  font-weight: 550;
+}
+.gs-numbers span:last-child {
+  text-align: right;
+  color: var(--ink-2);
+}
+.gs-scale {
+  font-size: 0.94em;
+  color: var(--ink-2);
+  margin: 2.5cqh 0 0.6cqh;
+}
+.gs-bands {
+  flex: 1;
+  position: relative;
+  display: grid;
+  grid-auto-rows: 1fr;
+  margin-bottom: 1.3em;
+}
+.gs-tick {
+  position: absolute;
+  top: 100%;
+  transform: translateX(-50%);
+  color: var(--ink-2);
+  font-size: 0.9em;
+}
+.gs-tick:first-child {
+  transform: none;
+}
+.gs-tick:last-of-type {
+  transform: translateX(-100%);
+  white-space: nowrap;
+}
+.gs-tick[data-wider] {
+  color: var(--accent);
+  font-weight: 520;
+}
+.gs-band {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+}
+.gs-guide {
+  position: absolute;
+  top: 75%;
+  height: 100%;
+  border-left: 1px dashed currentColor;
+  opacity: 0.68;
+}
+.gs-track {
+  position: relative;
+  align-self: center;
+  height: clamp(6px, 2.2cqh, 12px);
+  background: linear-gradient(var(--rule), var(--rule)) center / 100% 1px no-repeat;
+}
+.gs-track span {
+  position: absolute;
+  inset-block: 0;
+  border-inline: 1.5px solid currentColor;
+  background: color-mix(in srgb, currentColor 38%, transparent);
+}
+.gs-track i {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  height: 1em;
+  width: 1em;
+  border-radius: 50%;
+  background: currentColor;
+  border: 1.5px solid var(--dark);
+  box-shadow: 0 0 10px currentColor;
+}
+@container (height < 246px) {
+  .gs-scale {
+    margin: 1cqh 0 0;
+  }
+  .gs-tabs {
+    margin-bottom: 0;
+  }
+  .gs-pick select {
+    font-size: 1em;
+  }
+  .gs-years {
+    margin-top: 0.8cqh;
+  }
+  .gs-years button {
+    padding-block: 0.28em;
+  }
+}
+@container (height < 230px) {
+  .gs-ranges,
+  .gs-note {
+    font-size: 11px;
+  }
+  .gs-example figcaption strong {
+    font-size: 1.2em;
+  }
+}
+@container (width < 345px) {
+  .gs-example figcaption strong {
+    font-size: 1.18em;
   }
 }

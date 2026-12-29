@@ -200,7 +200,19 @@
   min-height: 1px;
   background: var(--tone);
 }
-.fb-fall [data-tone='silver'] .fb-glass::before,
+.fb-fall [data-tone='silver'] .fb-glass::before {
+  /* A point on the subtotal marks a correction too small to see as a bar. */
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: clamp(7px, 1.55cqw, 11px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--tone);
+  box-shadow:
+    0 0 0 2px var(--dark),
+    0 0 0 3px #d3dbdf77;
+}
 .fb-fall [data-tone='silver'] .fb-glass::after {
   display: none;
 }
@@ -222,12 +234,16 @@
   text-align: center;
   text-wrap: balance;
   padding-top: 2.8cqh;
-  font-size: 0.9em;
+  font-size: clamp(12px, 3.65cqw, 17px);
+  color: var(--ink);
 }
 .fb-balance > p b {
-  color: #d0adff;
+  color: var(--blue);
   font-weight: 550;
   white-space: nowrap;
+}
+.fb-balance > p b:first-child {
+  color: var(--amber);
 }
 
 /* Removing either revenue item enlarges the deficit by its amount. */
@@ -254,6 +270,10 @@
   color: var(--accent);
   font-size: 1.3em;
   font-weight: 540;
+}
+.fb-gap figcaption p {
+  margin-top: 1cqh;
+  color: var(--ink);
 }
 .fb-scenario {
   display: grid;
@@ -311,12 +331,11 @@
   accent-color: var(--tone);
   cursor: pointer;
 }
-.fb-options input:not(:checked) + span {
+.fb-options input:checked + span {
   color: var(--ink-2);
 }
-.fb-options input:not(:checked) + span b {
+.fb-options input:checked + span b {
   color: inherit;
-  text-decoration: line-through;
 }
 .fb-options > [data-tone] {
   flex: 1;
@@ -377,5 +396,20 @@
   }
   .fb-label b {
     font-size: clamp(10px, 3.5cqw, 14px);
+  }
+}
+@container (height < 240px) {
+  .fb-stock {
+    gap: 2cqw;
+    font-size: 10px;
+  }
+  .fb-stock b {
+    display: inline;
+    margin-left: 0.35em;
+    font-size: 1.45em;
+  }
+  .fb-stock i {
+    align-self: center;
+    margin: 0;
   }
 }

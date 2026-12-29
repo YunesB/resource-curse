@@ -1,12 +1,25 @@
 import { useLayoutEffect, useRef } from 'react'
 import { oilPoint, OIL_POINTS } from '@/entities/resource-curse'
-import { formatChange, formatNumber } from '@/shared/lib/format'
+import { formatNumber, formatShare } from '@/shared/lib/format'
 import { mountScene } from './scene'
 import './core-sample.css'
 
 const start = OIL_POINTS[0].year
 const end = OIL_POINTS.at(-1)!.year
-const drop = oilPoint(2016).brent / oilPoint(2014).brent - 1
+const drop = 1 - oilPoint(2016).brent / oilPoint(2014).brent
+
+function PriceDrop() {
+  return (
+    <>
+      <p className="core-kicker">
+        Нефть сорта Brent <span>/</span> 2014 — 2016
+      </p>
+      <p className="core-stat display">
+        <span>Нефть подешевела на</span> {formatShare(drop)}
+      </p>
+    </>
+  )
+}
 
 /** The same twenty observations are accessible in the first chapter's data table. */
 export function CoreSample({ title, lede }: { title: string; lede: string }) {
@@ -17,7 +30,8 @@ export function CoreSample({ title, lede }: { title: string; lede: string }) {
     const run =
       section.offsetHeight - section.querySelector<HTMLElement>('.core-frame')!.offsetHeight
     const toDrop = section.getBoundingClientRect().top + run * 0.48
-    if (run && toDrop > run * 0.1) {
+    const insight = section.querySelector<HTMLElement>('.core-insight')!
+    if (run && toDrop > run * 0.1 && insight.style.opacity !== '1') {
       window.scrollBy({ top: toDrop, behavior: 'smooth' })
       return
     }
@@ -55,22 +69,19 @@ export function CoreSample({ title, lede }: { title: string; lede: string }) {
                 <span>.</span>
               </h1>
               <p className="core-lede">
-                Насколько Казахстан зависит от нефти? Есть ли основания говорить о ресурсном
-                проклятии?
+                Насколько Казахстан зависит от нефти? Может ли страна расти медленнее из-за того,
+                что богата нефтью?
               </p>
             </div>
             <div className="core-insight">
-              <p className="core-kicker">
-                Цена Brent <span>/</span> 2014 — 2016
-              </p>
-              <p className="core-stat display">{formatChange(drop, 0)}</p>
+              <PriceDrop />
               <p className="core-lede">{lede}</p>
             </div>
             <div
               className="core-specimen"
               role="slider"
               tabIndex={0}
-              aria-label="Среднегодовая цена нефти Brent. Выберите год"
+              aria-label="Средняя цена нефти сорта Brent за год. Выберите год"
               aria-describedby="core-key"
               aria-orientation="vertical"
               aria-valuemin={start}
@@ -95,7 +106,8 @@ export function CoreSample({ title, lede }: { title: string; lede: string }) {
                   <i />
                   <i />
                 </span>
-                Один слой — один год. Чем темнее слой, тем дороже баррель Brent.
+                Керн — образец породы из скважины. Здесь один слой — один год. Цену показывает
+                только цвет. Чем темнее слой, тем дороже баррель Brent.
               </p>
             </div>
           </div>
@@ -104,10 +116,7 @@ export function CoreSample({ title, lede }: { title: string; lede: string }) {
       </section>
       <div id="intro-insight" className="core-plain" tabIndex={-1}>
         <div>
-          <p className="core-kicker">
-            Цена Brent <span>/</span> 2014 — 2016
-          </p>
-          <p className="display">{formatChange(drop, 0)}</p>
+          <PriceDrop />
         </div>
         <p>{lede}</p>
       </div>

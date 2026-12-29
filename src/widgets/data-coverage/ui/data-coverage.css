@@ -1,4 +1,5 @@
 .dc {
+  position: relative;
   container-type: size;
   height: 100%;
   width: 100%;
@@ -18,24 +19,43 @@
 .dc-title,
 .dc-title label,
 .dc-key,
-.dc-key span,
+.dc-key > span,
 .dc-pair p {
   display: flex;
   align-items: center;
 }
 .dc-title {
   justify-content: space-between;
-  height: clamp(24px, 7cqh, 38px);
+  min-height: clamp(24px, 7cqh, 38px);
   gap: 1em;
   color: var(--ink-2);
   font-size: 0.96em;
 }
-.dc-title b {
+.dc-title b,
+.dc-explanation b {
   color: var(--ink);
   font-size: 1.3em;
   font-weight: 550;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.dc-explanation {
+  white-space: normal;
+  font-size: 0.96em;
+  line-height: 1.28;
+}
+.dc-scope {
+  color: var(--accent);
+  margin-bottom: 0.4em;
+}
+.dc-explanation p,
+.dc-title p {
+  margin-top: 0.28em;
+  color: var(--amber);
+}
+.dc-title:has(p),
+.dc[data-state='fragile'] .dc-title > div {
+  white-space: normal;
 }
 .dc-title label {
   gap: 0.5em;
@@ -43,6 +63,7 @@
 }
 .dc-title select {
   font-size: 16px;
+  min-height: 32px;
   color: var(--accent);
   background: var(--raised);
   border: 1px solid #d0adff66;
@@ -87,6 +108,10 @@
 .dc-pair strong::first-letter {
   text-transform: uppercase;
 }
+.dc-pair small {
+  font-weight: 450;
+  font-size: 0.87em;
+}
 .dc[data-state='fragile'] .dc-pair {
   height: clamp(45px, 14.5cqh, 88px);
   gap: 8cqw;
@@ -116,7 +141,7 @@
   font-size: 0.92em;
   color: var(--ink-2);
 }
-.dc-key span {
+.dc-key > span {
   gap: 0.45em;
 }
 .dc-key i {
@@ -235,6 +260,11 @@
 .dc[data-state='fragile'] .dc-grid i[data-kind='empty'] {
   cursor: default;
 }
+.dc[data-state='fragile'] .dc-grid i[data-kind='empty']::after,
+.dc[data-state='fragile'] .dc-key i[data-kind='empty'] {
+  background: linear-gradient(var(--ink-2) 0 0) center / 50% 1px no-repeat;
+  border: 1px dashed #77858d;
+}
 .dc-grid i[data-kind='changed']::after,
 .dc-key i[data-kind='changed'] {
   background-image: linear-gradient(120deg, transparent 44%, #472e155c 45% 55%, transparent 56%);
@@ -248,24 +278,145 @@
   aspect-ratio: 1;
   border-radius: 50%;
 }
+.dc-controls,
 .dc-pages {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 1em;
+}
+.dc-controls {
   margin-top: 1cqh;
+  justify-content: flex-end;
+}
+.dc-enlarge {
+  color: var(--amber);
+  text-decoration: underline;
+  text-underline-offset: 0.24em;
+  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+  font-size: max(12px, 0.96em);
+  font-weight: 500;
+  min-height: clamp(32px, 9cqh, 44px);
+}
+.dc-enlarge:has(+ .dc-pages) {
+  margin-right: auto;
+}
+.dc .dc-enlarge:focus-visible {
+  outline-offset: 1px;
+}
+.dc-pages {
+  color: var(--ink-2);
+  font-size: max(12px, 1em);
 }
 .dc-pages button {
-  flex: 1;
-  border-top: 1px solid var(--rule);
-  min-height: clamp(24px, 10cqh, 36px);
-  color: var(--ink-2);
-  font-size: 12px;
-}
-.dc-pages button[aria-current] {
+  width: 40px;
+  min-height: clamp(32px, 9cqh, 44px);
+  border-radius: 6px;
+  border: 1px solid var(--rule);
   color: var(--accent);
-  border-color: currentColor;
+  font-size: 18px;
 }
-@container (width<680px) {
+.dc-pages button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.dc-pages button:enabled:hover {
+  border-color: var(--accent);
+}
+.dc-dialog.ocp-dialog {
+  width: min(94vw, 520px);
+  white-space: normal;
+  font-size: 16px;
+  line-height: 1.4;
+  scroll-padding-block: 86px 36px;
+}
+.dc-dialog header {
+  line-height: 1.2;
+}
+.dc-dialog header small {
+  display: block;
+  color: var(--accent);
+  margin-top: 0.2em;
+  font-size: 15px;
+  font-weight: 500;
+}
+.dc-dialog select {
+  width: 100%;
+  display: block;
+  color: var(--accent);
+  background: var(--raised);
+  border: 1px solid #d0adff66;
+  border-radius: 6px;
+  font-size: 16px;
+  padding: 8px;
+  min-height: 44px;
+  margin: 4px 0 12px;
+}
+.dc-dialog > div > p {
+  margin-bottom: 12px;
+  color: var(--ink-2);
+}
+.dc-dialog b {
+  font-weight: 550;
+  color: var(--ink);
+}
+.dc-list {
+  color: var(--ink-2);
+  font-size: 15px;
+}
+.dc-list > * {
+  padding: 12px 10px;
+  border-top: 1px solid var(--rule);
+}
+.dc-list button {
+  display: grid;
+  text-align: left;
+  width: 100%;
+  gap: 3px;
+  position: relative;
+}
+.dc-list b {
+  font-size: 16px;
+}
+.dc-list button[aria-pressed='true'] {
+  background: #d0adff12;
+  box-shadow: inset 3px 0 var(--accent);
+}
+.dc-list button[aria-pressed='true'] b {
+  color: var(--accent);
+}
+.dc-list button[aria-pressed='true']::after {
+  content: '✓';
+  position: absolute;
+  right: 10px;
+  top: 12px;
+  color: var(--accent);
+}
+.dc-list button b {
+  padding-right: 20px;
+}
+.dc-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 8px;
+}
+.dc-list [data-kind] {
+  color: var(--tone);
+}
+/* Keep the space for all 19 rows when the table fits on a single page. */
+@container (width >= 520px) {
+  .dc[data-state='periods'] .dc-controls:not(:has(.dc-pages)) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    margin-top: 0;
+  }
+  .dc[data-state='periods'] .dc-controls:not(:has(.dc-pages)) .dc-enlarge {
+    min-height: 24px;
+  }
+}
+@container (width<820px) {
   .dc-pair p {
     flex-direction: column;
     gap: 0.22em;
@@ -281,9 +432,23 @@
     gap: 0.55em;
   }
 }
+@container (width >= 520px) and (height < 540px) {
+  .dc[data-state='periods'] .dc-key {
+    height: 26px;
+  }
+  .dc[data-state='periods'] .dc-pair {
+    height: 46px;
+  }
+}
 @container (width<455px) {
-  .dc-title b {
+  .dc-title b,
+  .dc-explanation b {
     font-size: 1.14em;
+  }
+  .dc-title label span {
+    max-width: 7em;
+    white-space: normal;
+    text-align: right;
   }
   .dc-axis > span:nth-child(2) {
     justify-self: start;
@@ -299,18 +464,48 @@
     font-size: 0.92em;
   }
 }
+@container (width<345px) {
+  .dc-controls,
+  .dc-pages {
+    gap: 0.45em;
+  }
+  .dc[data-state='fragile'] .dc-panel {
+    --cols: 25cqw repeat(var(--dc-years), minmax(0, 1fr));
+  }
+  .dc[data-state='fragile'] .dc-grid button > span,
+  .dc[data-state='fragile'] .dc-axis > span:first-child {
+    white-space: normal;
+  }
+  .dc[data-state='fragile'] .dc-key > span {
+    white-space: normal;
+    max-width: 8em;
+  }
+  .dc[data-state='fragile'] .dc-key i {
+    flex: none;
+  }
+  .dc[data-state='fragile'] .dc-key {
+    height: 2.8em;
+  }
+}
 @container (width<320px) {
   .dc-panel {
     font-size: 10.5px;
   }
-  .dc-title b {
+  .dc-title b,
+  .dc-explanation b {
     font-size: 1.07em;
   }
   .dc-key span {
     gap: 0.3em;
   }
+  .dc-key i {
+    flex: none;
+  }
   .dc[data-state='fragile'] .dc-pair strong {
     font-size: 11px;
+  }
+  .dc-pair strong {
+    font-size: 1.07em;
   }
 }
 @container (height<260px) {
@@ -320,8 +515,16 @@
   .dc[data-state='fragile'] .dc-pair {
     height: 38px;
   }
-  .dc-pages button {
-    min-height: 22px;
-    font-size: 11px;
+}
+@container (width < 345px) and (height < 230px) {
+  .dc-title p {
+    /* The full rate definition is also in the list of years. */
+    display: none;
+  }
+  .dc[data-state='periods'] .dc-pair {
+    height: 34px;
+  }
+  .dc-scope {
+    margin-bottom: 0.2em;
   }
 }

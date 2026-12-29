@@ -15,7 +15,16 @@ export function StoryCard({ story }: { story: Story }) {
         <dt>Метод</dt>
         <dd>{story.frame}</dd>
         <dt>Данные</dt>
-        <dd>{story.data}</dd>
+        <dd>
+          {!ready && story.sourcesNote ? (
+            <details>
+              <summary>{story.data}</summary>
+              <p>{story.sourcesNote}</p>
+            </details>
+          ) : (
+            story.data
+          )}
+        </dd>
       </dl>
     </>
   )

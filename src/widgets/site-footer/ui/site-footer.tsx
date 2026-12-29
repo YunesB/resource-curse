@@ -60,7 +60,7 @@ export function SiteFooter() {
         <div className="footer-info">
           <p>Последняя загрузка рядов — {updated}</p>
           <a href="https://brtx.dev" rel="author">
-            AUTHOR ↗
+            Автор ↗
           </a>
         </div>
       </div>

@@ -3,6 +3,7 @@ import { formatNumber } from '@/shared/lib/format'
 
 export const transferAmount = (value: number) =>
   formatNumber(value, Number.isInteger(value) ? 0 : 1)
+export const trillions = (billions: number, digits = 2) => formatNumber(billions / 1000, digits)
 export const MONTHS = [
   'Январь',
   'Февраль',

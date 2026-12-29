@@ -1,23 +1,19 @@
-import { useState, type CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   RANGES,
   STORY_YEARS,
   STRENGTH_LABEL,
   formatReason,
-  indicator,
   linkDirection,
   methodLink,
   pairYears,
-  shortLabel,
-  withoutEachYear,
   type Link,
 } from '@/entities/resource-curse'
 import { formatSigned, plural } from '@/shared/lib/format'
 import { useSize } from '@/shared/lib/use-size'
-import { COVERAGE_ROWS } from '../model/rows'
+import { ScrollHint } from '@/shared/ui/scroll-hint'
+import { COVERAGE_ROWS, OMISSION_ROWS as checks, pickOmission, type Omission } from '../model/rows'
 import './data-coverage.css'
-
-export type CoverageState = 'periods' | 'fragile'
 
 const YEARS = Array.from(
   { length: STORY_YEARS.to - STORY_YEARS.from + 1 },
@@ -35,46 +31,107 @@ const series = COVERAGE_ROWS.map((row) => {
     if (second?.points.some((p) => p.year === year)) return 'p2'
     return row.years.includes(year) ? 'level' : 'empty'
   })
-  return { ...row, first, second, cells }
+  const n = row.years.length
+  const years = n
+    ? `${row.years[0]}–${row.years.at(-1)} · ${n} ${plural(n, 'год', 'года', 'лет')}`
+    : 'Нет данных по годам'
+  return { ...row, first, second, cells, yearsLabel: years }
 })
 
-// Only the selected end-year pair drops out. The next pair retains its original base.
-const checks = series.flatMap(({ id, label, second }) => {
-  if (!second || second.r === null) return []
-  const tests = withoutEachYear(id, 'changes-p2').map(({ year, link }) => ({
-    year,
-    link,
-    changed: link.strength !== null && second.strength !== link.strength,
-  }))
-  const changed = tests.filter((test) => test.changed).map((test) => test.year)
-  return [{ id, label, short: shortLabel(indicator(id), 'changes'), full: second, tests, changed }]
-})
+type PeriodsProps = {
+  index: number
+  select: (index: number) => void
+}
 
-function Pager({
+type OmissionProps = {
+  omission: Omission
+  onSelect: (choice: Omission) => void
+}
+
+type Props = ({ state: 'periods' } & PeriodsProps) | ({ state: 'fragile' } & OmissionProps)
+export type CoverageState = Props['state']
+
+function Controls({
+  title,
+  subtitle,
+  children,
   count,
   size,
   index,
   choose,
 }: {
+  title: string
+  subtitle?: string
+  children: ReactNode
   count: number
   size: number
   index: number
   choose: (i: number) => void
 }) {
-  if (size >= count) return null
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [show, setShow] = useState(false)
+  const start = Math.floor(index / size) * size
+  const last = Math.min(start + size, count)
   return (
-    <nav className="dc-pages" aria-label="Группы показателей">
-      {Array.from({ length: Math.ceil(count / size) }, (_, i) => (
-        <button
-          type="button"
-          key={i}
-          aria-current={i === Math.floor(index / size) ? 'page' : undefined}
-          onClick={() => choose(i * size)}
-        >
-          {i * size + 1}–{Math.min((i + 1) * size, count)}
-        </button>
-      ))}
-    </nav>
+    <div className="dc-controls">
+      <button
+        type="button"
+        className="dc-enlarge"
+        aria-haspopup="dialog"
+        onClick={() => {
+          setShow(true)
+          dialog.current?.showModal()
+        }}
+      >
+        {subtitle ? 'Все годы' : 'Все строки'} ↗
+      </button>
+      {size < count && (
+        <nav className="dc-pages" aria-label="Строки таблицы">
+          <button
+            type="button"
+            aria-label="Предыдущие строки"
+            disabled={start === 0}
+            onClick={() => choose(start - size)}
+          >
+            ←
+          </button>
+          <span aria-live="polite">
+            {start + 1 === last ? `Строка ${last}` : `Строки ${start + 1}–${last}`} из {count}
+          </span>
+          <button
+            type="button"
+            aria-label="Следующие строки"
+            disabled={start + size >= count}
+            onClick={() => choose(start + size)}
+          >
+            →
+          </button>
+        </nav>
+      )}
+      <dialog
+        className="ocp-dialog dc-dialog"
+        ref={dialog}
+        aria-label={title}
+        onClose={() => setShow(false)}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) event.currentTarget.close()
+        }}
+      >
+        <div>
+          <header className="display">
+            <span>
+              {title}
+              {subtitle && <small>{subtitle}</small>}
+            </span>
+            <button type="button" aria-label="Закрыть" onClick={() => dialog.current?.close()}>
+              ×
+            </button>
+          </header>
+          {show && children}
+          {show && <ScrollHint />}
+        </div>
+      </dialog>
+    </div>
   )
 }
 
@@ -85,7 +142,7 @@ function reading(link: Link) {
 
 function details(link: Link) {
   if (link.r === null) return ''
-  return `С ценой Brent — ${linkDirection(link)}. Корреляция ${formatSigned(link.r, 3)}`
+  return `С изменением цены Brent — ${linkDirection(link)}. Корреляция ${formatSigned(link.r, 3)}`
 }
 
 function Score({ link, label }: { link: Link; label?: string }) {
@@ -96,50 +153,160 @@ function Score({ link, label }: { link: Link; label?: string }) {
       <span>
         {label ?? pairYears(link)} · {years} {plural(years, 'год', 'года', 'лет')}
       </span>
-      <strong>{reading(link)}</strong>
+      <strong>
+        {reading(link)}
+        {link.r !== null && <small aria-hidden> {formatSigned(link.r, 3)}</small>}
+      </strong>
       <span className="sr-only">{note}</span>
     </p>
   )
 }
 
-function Periods({ size }: { size: number }) {
-  const [index, select] = useState(() =>
-    Math.max(
-      0,
-      series.findIndex((s) => s.id === 'tax'),
-    ),
+const rateNotes: Record<string, string> = {
+  growth: 'Ускорение или замедление роста ВВП, п. п.',
+  infl: 'Ускорение или замедление роста цен, п. п.',
+}
+
+function coverageNote(row: (typeof series)[number]) {
+  if (row.missing)
+    return row.id === 'pit'
+      ? 'Изменения ставки приведены в хронологии.'
+      : 'Пока не выбрали, как сравнивать регионы.'
+  return row.group === 'oil'
+    ? 'С изменениями цены Brent сравниваем остальные показатели.'
+    : 'Данных фонда мало для сравнения двух периодов.'
+}
+
+function PeriodList({ index, select }: PeriodsProps) {
+  const selected = series[index]
+  return (
+    <>
+      <p aria-live="polite">
+        На графике <b>«{selected.label}»</b> · {selected.yearsLabel}
+      </p>
+      <p>
+        Выберите строку. Под ней показана связь годовых изменений показателя и цены нефти Brent.
+      </p>
+      <div className="dc-list" role="group" aria-label="Показатели">
+        {series.map((row, i) => (
+          <button key={row.id} type="button" aria-pressed={index === i} onClick={() => select(i)}>
+            <b>{row.label}</b>
+            <span>{row.yearsLabel}</span>
+            {row.id === 'gdppc' && (
+              <span>
+                Как в главе 5, в текущих международных долларах по паритету покупательной
+                способности (ППС).
+              </span>
+            )}
+            {rateNotes[row.id] && <span>{rateNotes[row.id]}</span>}
+            {row.first && row.second ? (
+              [row.first, row.second].map((link) => (
+                <span key={link.period} data-kind={link.period} className="dc-result">
+                  <span>{pairYears(link)}</span>
+                  <span>
+                    {link.r === null
+                      ? formatReason(link)
+                      : `${reading(link)} ${formatSigned(link.r, 3)}`}
+                  </span>
+                </span>
+              ))
+            ) : (
+              <span>{coverageNote(row)}</span>
+            )}
+          </button>
+        ))}
+      </div>
+    </>
   )
+}
+
+function OmissionList({ omission, onSelect }: OmissionProps) {
+  const { row, test, index } = omission
+  return (
+    <>
+      <label>
+        Показатель
+        <select
+          value={index}
+          onChange={(event) => onSelect(pickOmission(Number(event.target.value), test.year))}
+        >
+          {checks.map((s, i) => (
+            <option key={s.id} value={i}>
+              {s.comparison}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p aria-live="polite" aria-atomic="true">
+        За {pairYears(row.full)} годы{' '}
+        <b>
+          {reading(row.full)} {formatSigned(row.full.r, 3)}
+        </b>
+        . Без {test.year}-го{' '}
+        <b>
+          {reading(test.link)} {test.link.r !== null && formatSigned(test.link.r, 3)}
+        </b>
+        .
+      </p>
+      {rateNotes[row.id] && <p>{rateNotes[row.id]}</p>}
+      <p>Выберите год, за который пропустим изменения показателя и цены нефти Brent.</p>
+      <div className="dc-list" role="group" aria-label="Пропустить годовое изменение">
+        {LATER.map((year) => {
+          const result = row.tests.find((t) => t.year === year)
+          if (!result)
+            return (
+              <p className="dc-result" key={year}>
+                {year} <span>Нет данных</span>
+              </p>
+            )
+          const { link, changed } = result
+          return (
+            <button
+              key={year}
+              type="button"
+              aria-pressed={test.year === year}
+              onClick={() => onSelect(pickOmission(index, year))}
+            >
+              <b className="dc-result">
+                <span>Без {year}</span>
+                <span>
+                  {reading(link)} {link.r !== null && formatSigned(link.r, 3)}
+                </span>
+              </b>
+              <span data-kind={changed ? 'changed' : undefined}>
+                {changed ? 'Категория изменилась' : 'Категория прежняя'}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </>
+  )
+}
+
+function Periods({ size, index, select }: PeriodsProps & { size: number }) {
   const start = Math.floor(index / size) * size
   const row = series[index]
-  const n = row.years.length
   return (
     <>
       <div className="dc-summary" aria-live="polite" aria-atomic="true">
-        <div className="dc-title">
-          <b className="display" title={row.label}>
-            {row.id === 'tax' ? 'Налоги, % ВВП' : row.label}
-          </b>
-          <span>
-            {row.missing
-              ? 'Нет данных по годам'
-              : `${row.years[0]}–${row.years.at(-1)} · ${n} ${plural(n, 'год', 'года', 'лет')}`}
-          </span>
+        <p className="dc-scope">
+          {!row.missing && 'Исходные данные · '}
+          {row.yearsLabel}
+        </p>
+        <div className="dc-explanation">
+          <b className="display">{row.label}</b>
+          {rateNotes[row.id] && <p>{rateNotes[row.id]}</p>}
         </div>
-        {row.first && row.second ? (
+        {row.id === 'tax' ? (
+          <p className="dc-note">Налоги граждан и компаний здесь не разделены.</p>
+        ) : row.first && row.second ? (
           <div className="dc-pair">
             <Score link={row.first} />
             <Score link={row.second} />
           </div>
         ) : (
-          <p className="dc-note">
-            {row.missing
-              ? row.id === 'pit'
-                ? 'Изменения ставки приведены в хронологии.'
-                : 'Пока не выбрали, как сравнивать регионы.'
-              : row.group === 'oil'
-                ? 'С изменениями цены Brent сравниваем остальные показатели.'
-                : 'Данных фонда мало для сравнения двух периодов.'}
-          </p>
+          <p className="dc-note">{coverageNote(row)}</p>
         )}
       </div>
       <p className="dc-key">
@@ -150,7 +317,7 @@ function Periods({ size }: { size: number }) {
         </span>
         <span>
           <i data-kind="level" />
-          Только значение
+          Без сравнения
         </span>
         <span>
           <i data-kind="empty" />
@@ -171,7 +338,7 @@ function Periods({ size }: { size: number }) {
             type="button"
             key={s.id}
             aria-pressed={s === row}
-            aria-description={s.label}
+            aria-description={s.comparison ?? s.label}
             onClick={() => select(start + i)}
           >
             <span>{s.short}</span>
@@ -182,39 +349,40 @@ function Periods({ size }: { size: number }) {
                 <i
                   key={YEARS[j]}
                   data-kind={kind}
-                  title={`${YEARS[j]} · ${kind === 'empty' ? 'нет данных' : kind === 'level' ? 'только значение' : 'есть изменение к прошлому году'}`}
+                  title={`${YEARS[j]} · ${kind === 'empty' ? 'нет данных' : kind === 'level' ? 'есть значение, без сравнения изменений с нефтью' : 'сравниваем изменение за год с изменением цены нефти'}`}
                 />
               ))
             )}
           </button>
         ))}
       </div>
-      <Pager index={index} size={size} count={series.length} choose={select} />
+      <Controls
+        title="Наличие данных"
+        index={index}
+        size={size}
+        count={series.length}
+        choose={select}
+      >
+        <PeriodList index={index} select={select} />
+      </Controls>
     </>
   )
 }
 
-function Fragile({ size }: { size: number }) {
-  const [index, select] = useState(() =>
-    Math.max(
-      0,
-      checks.findIndex((s) => s.id === 'imp'),
-    ),
-  )
-  const [year, setYear] = useState(2020)
+function Fragile({ size, omission, onSelect }: OmissionProps & { size: number }) {
+  const { index, row, test } = omission
   const start = Math.floor(index / size) * size
-  const row = checks[index]
-  const test =
-    row.tests.find((t) => t.year === year) ?? row.tests.find((t) => t.changed) ?? row.tests[0]
+  const select = (i: number, year = test.year) => onSelect(pickOmission(i, year))
   return (
     <>
       <div className="dc-title">
-        <b className="display" title={row.label}>
-          {row.short}
-        </b>
+        <div>
+          <b className="display">{row.comparison}</b>
+          {rateNotes[row.id] && <p>{rateNotes[row.id]}</p>}
+        </div>
         <label>
-          Без изменения за
-          <select value={test.year} onChange={(e) => setYear(Number(e.target.value))}>
+          <span>Пропустить изменение за</span>
+          <select value={test.year} onChange={(e) => select(index, Number(e.target.value))}>
             {row.tests.map((t) => (
               <option key={t.year} value={t.year}>
                 {t.year}
@@ -229,18 +397,18 @@ function Fragile({ size }: { size: number }) {
         aria-atomic="true"
         data-changed={test.changed || undefined}
       >
-        <span className="sr-only">{row.label}.</span>
+        <span className="sr-only">{row.comparison}.</span>
         <Score link={row.full} />
         <Score link={test.link} label={`Без ${test.year}-го`} />
       </div>
       <p className="dc-key">
         <span>
           <i data-kind="changed" />
-          Другая категория
+          Категория изменилась
         </span>
         <span>
           <i data-kind="same" />
-          Та же категория
+          Категория прежняя
         </span>
         <span>
           <i data-kind="empty" />
@@ -248,7 +416,7 @@ function Fragile({ size }: { size: number }) {
         </span>
       </p>
       <div className="dc-axis" aria-hidden>
-        <span>Без какого года</span>
+        <span>Год изменения</span>
         {LATER.map((y) => (
           <span key={y} data-picked={test.year === y || undefined}>
             <span>{String(y).slice(0, -2)}</span>
@@ -259,32 +427,33 @@ function Fragile({ size }: { size: number }) {
       <div className="dc-grid">
         {checks.slice(start, start + size).map((s, i) => {
           const note = s.changed.length
-            ? `Категория меняется, если пропустить год из списка — ${s.changed.join(', ')}`
-            : 'Категория сохраняется'
+            ? `Категория силы связи меняется, если пропустить изменение за любой год из списка — ${s.changed.join(', ')}`
+            : 'Категория силы связи сохраняется'
           return (
             <button
               type="button"
               key={s.id}
               aria-pressed={row === s}
-              aria-description={`${s.label}. ${note}`}
+              aria-description={`${s.comparison}. ${note}`}
               aria-keyshortcuts="ArrowLeft ArrowRight"
               onClick={(event) => {
                 const target = event.target
                 if (target instanceof HTMLElement && target.dataset.kind === 'empty') return
-                select(start + i)
-                if (target instanceof HTMLElement && target.dataset.year)
-                  setYear(Number(target.dataset.year))
+                const year = target instanceof HTMLElement && target.dataset.year
+                select(start + i, year ? Number(year) : test.year)
               }}
               onKeyDown={(event) => {
                 if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
                 event.preventDefault()
-                select(start + i)
                 const from = Math.max(
                   0,
                   s.tests.findIndex((t) => t.year === test.year),
                 )
                 const direction = event.key === 'ArrowLeft' ? -1 : 1
-                setYear(s.tests[(from + direction + s.tests.length) % s.tests.length].year)
+                select(
+                  start + i,
+                  s.tests[(from + direction + s.tests.length) % s.tests.length].year,
+                )
               }}
             >
               <span title={note}>{s.short}</span>
@@ -298,7 +467,7 @@ function Fragile({ size }: { size: number }) {
                     data-picked={(s === row && test.year === y) || undefined}
                     title={
                       t?.link.r != null
-                        ? `Без ${y}-го · ${reading(t.link)}. ${details(t.link)}`
+                        ? `Без изменения за ${y} год · ${reading(t.link)}. ${details(t.link)}`
                         : `${y} · нет оценки`
                     }
                   />
@@ -308,21 +477,39 @@ function Fragile({ size }: { size: number }) {
           )
         })}
       </div>
-      <Pager index={index} size={size} count={checks.length} choose={select} />
+      <Controls
+        title="Без одного года"
+        subtitle={row.comparison}
+        index={index}
+        size={size}
+        count={checks.length}
+        choose={select}
+      >
+        <OmissionList omission={omission} onSelect={onSelect} />
+      </Controls>
     </>
   )
 }
 
-export function DataCoverage({ state }: { state: CoverageState }) {
+export function DataCoverage(props: Props) {
   const [ref, { width, height }] = useSize<HTMLDivElement>()
-  const periods = state === 'periods'
+  const periods = props.state === 'periods'
   const count = periods ? series.length : checks.length
-  const capacity = Math.floor((height - 110) / (width < 520 ? 26 : 17))
-  const size = capacity >= count ? count : height < 260 ? 4 : height < 370 ? 6 : 8
+  // On a short phone plot, leave room for the selected row, legend and page buttons.
+  const fitsAll = height >= 110 + count * 17
+  const capacity =
+    width < 520
+      ? Math.floor((height - 135) / 32)
+      : fitsAll
+        ? count
+        : Math.floor((height - 110) / 27)
+  const size = Math.min(count, Math.max(2, capacity))
   const style = { '--dc-years': periods ? YEARS.length : LATER.length } as CSSProperties
   return (
-    <div className="dc" ref={ref} data-state={state} style={style}>
-      <div className="dc-panel">{periods ? <Periods size={size} /> : <Fragile size={size} />}</div>
+    <div className="dc" ref={ref} data-state={props.state} style={style}>
+      <div className="dc-panel">
+        {periods ? <Periods size={size} {...props} /> : <Fragile size={size} {...props} />}
+      </div>
     </div>
   )
 }

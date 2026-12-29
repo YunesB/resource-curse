@@ -240,7 +240,8 @@
   text-wrap: balance;
   line-height: 1.32;
 }
-.cd-topic span {
+.cd-topic > span {
+  display: block;
   color: var(--channel);
 }
 .cd-map a:hover .cd-topic {
@@ -272,6 +273,9 @@
   padding-right: 0;
   color: var(--accent);
   font-weight: 550;
+}
+.cd-chain li:only-child {
+  width: 100%;
 }
 .cd-chain svg {
   width: clamp(14px, 3.6cqw, 26px);
@@ -311,6 +315,12 @@
   }
 }
 @container (height < 280px) {
+  .cd-map a {
+    gap: 3px;
+  }
+  .cd-map a .cd-model {
+    height: 24cqh;
+  }
   .cd-note {
     font-size: 11px;
     line-height: 1.2;

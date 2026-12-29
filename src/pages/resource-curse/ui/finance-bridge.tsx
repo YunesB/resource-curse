@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import finance from '@/shared/data/finance.json'
 import { formatNumber as fmt, formatSigned } from '@/shared/lib/format'
-import { FUND_YEARS as years } from '../model/finance'
+import { FUND_YEARS as years, trillions } from '../model/finance'
+import { BudgetView } from '../model/budget-view'
 import './finance-bridge.css'
 
 type Year = (typeof years)[number]
@@ -15,7 +16,7 @@ function waterfall(year: Year) {
       amount: fund.inflows,
       tone: 'mint',
     },
-    { label: 'Из фонда', detail: 'Использование средств', amount: -fund.total_uses, tone: 'amber' },
+    { label: 'Расходы', detail: 'Все расходы фонда', amount: -fund.total_uses, tone: 'amber' },
     {
       label: 'Инвестдоход',
       detail: 'Инвестиционный доход с учётом курсовой разницы',
@@ -23,7 +24,7 @@ function waterfall(year: Year) {
       tone: 'lilac',
     },
     {
-      label: 'Прочее',
+      label: 'Поправки',
       detail: 'Прочие корректировки',
       amount: fund.other_adjustments,
       tone: 'silver',
@@ -51,18 +52,25 @@ const levels = [0, ...years.flatMap((year) => waterfall(year).map((bar) => bar.t
 const low = Math.floor(Math.min(...levels) / 1000) * 1000
 const high = Math.ceil(Math.max(...levels) / 1000) * 1000
 const ordinate = (value: number) => `${((value - low) / (high - low)) * 100}%`
+// A value below 5 billion tenge would round to zero at two decimal places in trillions.
+const needsPrecision = (billions: number) => billions !== 0 && Math.abs(billions) < 5
 
 function FundBalance() {
-  const [year, setYear] = useState<Year>(2025)
-  const { opening, closing, fx_in_investment } = finance.fund[year]
+  const [{ balance: year }, setView] = useContext(BudgetView)!
+  const { opening, closing, inflows, total_uses, balance_change } = finance.fund[year]
   const bars = waterfall(year)
   return (
     <figure className="fb-balance">
       <figcaption>
-        <b>Нацфонд · млрд ₸</b>
+        <b>Нацфонд · трлн ₸</b>
         <div role="group" aria-label="Год отчёта Нацфонда">
           {years.map((y) => (
-            <button key={y} type="button" aria-pressed={year === y} onClick={() => setYear(y)}>
+            <button
+              key={y}
+              type="button"
+              aria-pressed={year === y}
+              onClick={() => setView((view) => ({ ...view, balance: y }))}
+            >
               {y}
             </button>
           ))}
@@ -70,11 +78,11 @@ function FundBalance() {
       </figcaption>
       <div className="fb-stock" aria-live="polite">
         <span>
-          На начало года<b className="display">{fmt(opening, 1)}</b>
+          На начало года<b className="display">{trillions(opening)}</b>
         </span>
         <i aria-hidden />
         <span>
-          На конец года<b className="display">{fmt(closing, 1)}</b>
+          На конец года<b className="display">{trillions(closing)}</b>
         </span>
       </div>
       <div className="fb-fall">
@@ -95,15 +103,17 @@ function FundBalance() {
             </div>
             <div className="fb-label">
               <span className="sr-only">{detail}</span>
-              <b>{formatSigned(amount, 1)}</b>
+              <b>{formatSigned(amount / 1000, needsPrecision(amount) ? 4 : 2)}</b>
               <span aria-hidden>{label}</span>
             </div>
           </div>
         ))}
       </div>
-      <p>
-        Инвестдоход включает курсовую разницу <b>{formatSigned(fx_in_investment, 1)} млрд ₸</b>.
-        Суммы округлены.
+      <p aria-live="polite" aria-atomic="true">
+        Поступления минус расходы <b>{formatSigned((inflows - total_uses) / 1000)} трлн ₸</b>.
+        <br />
+        Точка — поправки. Инвестдоход включает курсовую разницу. Итог{' '}
+        <b>{formatSigned(balance_change / 1000)} трлн ₸</b> считаем до округления.
       </p>
     </figure>
   )
@@ -117,25 +127,33 @@ const duty = finance.state[2025].crude_export_duty
 const share = (value: number) => `${(value / total) * 100}%`
 
 function Deficit() {
-  const [excludeFund, setFund] = useState(true)
-  const [excludeDuty, setDuty] = useState(true)
+  const [excludeFund, setExcludeFund] = useState(true)
+  const [excludeDuty, setExcludeDuty] = useState(true)
   const nonOil = excludeFund && excludeDuty
   const general = !excludeFund && !excludeDuty
   // Keep the published amount and GDP share when both revenues are excluded.
   const amount = nonOil ? total : base + (excludeFund ? transfers : 0) + (excludeDuty ? duty : 0)
   const ratio = nonOil ? -budget.non_oil_balance_pct_gdp : (amount / budget.gdp) * 100
+  const scenario = nonOil
+    ? 'Ненефтяной дефицит'
+    : excludeDuty
+      ? 'Без пошлины'
+      : 'Без переводов Нацфонда'
   return (
     <figure className="fb-gap">
       <figcaption aria-live="polite">
-        <b>
-          {nonOil ? 'Ненефтяной дефицит' : general ? 'Общий дефицит' : 'Условный дефицит'} · 2025
-        </b>
+        <b>{general ? 'Общий дефицит' : `Сценарий · ${scenario}`} · 2025</b>
         <div>
           <span>
-            <strong className="display">{fmt(amount, 1)}</strong> млрд ₸
+            <strong className="display">{trillions(amount, 3)}</strong> трлн ₸
           </span>
           <span>{fmt(ratio, 1)}% ВВП</span>
         </div>
+        <p>
+          {general
+            ? 'Оба источника учтены. Расходы те же.'
+            : `На ${trillions(amount - base, 3)} трлн ₸ больше общего дефицита.`}
+        </p>
       </figcaption>
       <div className="fb-scenario">
         <div className="fb-stack" aria-hidden>
@@ -156,33 +174,41 @@ function Deficit() {
           />
         </div>
         <div className="fb-options">
-          <div role="group" aria-label="Исключить из доходов бюджета">
-            <p>Исключить из доходов</p>
+          <div role="group" aria-label="Учесть в доходах бюджета">
+            <p>Учесть в доходах</p>
             <label data-tone="mint">
               <input
                 type="checkbox"
-                checked={excludeDuty}
-                onChange={(e) => setDuty(e.target.checked)}
+                checked={!excludeDuty}
+                onChange={(e) => setExcludeDuty(!e.target.checked)}
               />
               <span>
-                Пошлину на экспорт сырой нефти<b>{fmt(duty, 1)} млрд ₸</b>
+                Пошлину на экспорт нефти
+                <b>
+                  {excludeDuty ? 'Без неё не хватает ещё ' : 'Учтено '}
+                  {trillions(duty, 3)} трлн ₸
+                </b>
               </span>
             </label>
             <label data-tone="amber">
               <input
                 type="checkbox"
-                checked={excludeFund}
-                onChange={(e) => setFund(e.target.checked)}
+                checked={!excludeFund}
+                onChange={(e) => setExcludeFund(!e.target.checked)}
               />
               <span>
-                Трансферты Нацфонда<b>{fmt(transfers, 1)} млрд ₸</b>
+                Переводы Нацфонда
+                <b>
+                  {excludeFund ? 'Без них не хватает ещё ' : 'Учтено '}
+                  {trillions(transfers, 3)} трлн ₸
+                </b>
               </span>
             </label>
           </div>
           <div data-tone="blue">
             <i aria-hidden />
             <span>
-              Общий дефицит<b>{fmt(base, 1)} млрд ₸</b>
+              Общий дефицит<b>{trillions(base, 3)} трлн ₸</b>
             </span>
           </div>
         </div>

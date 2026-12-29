@@ -30,9 +30,16 @@
   gap: 1ch;
 }
 
+.oilctx-shares {
+  gap: clamp(4px, 2.5cqh, 18px);
+}
+
 .oilctx-shares figcaption,
 .oilctx-ref,
+.oilctx-source,
+.oilctx-fuel,
 .oilctx-when,
+.oilctx-glossary,
 .oilctx-context {
   font-size: clamp(12px, 2.25cqi, 15px);
   color: var(--oilctx-sub);
@@ -66,7 +73,43 @@
   background:
     linear-gradient(90deg, transparent, currentColor),
     color-mix(in srgb, currentColor 60%, transparent);
-  border-right: 2px solid #fff9;
+  box-shadow: inset -2px 0 #fff9;
+}
+
+.oilctx-track i:has(span),
+.oilctx-fuel span:last-child::before {
+  background: repeating-linear-gradient(-55deg, #654923 0 2px, #ffd897 2px 4px);
+}
+
+.oilctx-track i span {
+  display: block;
+  height: 100%;
+  background: var(--oilctx-gold);
+  box-shadow: inset -1px 0 #101417;
+}
+
+.oilctx-fuel {
+  margin-bottom: 0.25em;
+  color: #ffda9d;
+}
+
+.oilctx-fuel span::before {
+  content: '';
+  display: inline-block;
+  width: 1em;
+  height: 0.62em;
+  background: var(--oilctx-gold);
+  margin-right: 0.4em;
+}
+
+.oilctx-source {
+  margin-top: 0.3em;
+}
+
+.oilctx-basis {
+  font-size: clamp(14px, 3.95cqi, 18px);
+  font-weight: 550;
+  text-wrap: pretty;
 }
 
 .oilctx-track::after {
@@ -81,7 +124,7 @@
 }
 
 .oilctx-track b,
-.oilctx-ref > span:first-child::before {
+.oilctx-diamond::before {
   display: inline-block;
   width: 0.53em;
   height: 0.53em;
@@ -97,12 +140,13 @@
   z-index: 1;
 }
 
-.oilctx-ref > span:first-child::before {
+.oilctx-diamond::before {
   content: '';
   margin: 0 0.7em 0.1em 0.1em;
 }
 
-.oilctx-ref > span:first-child {
+.oilctx-diamond {
+  white-space: nowrap;
   color: #e5e3dd;
 }
 
@@ -114,36 +158,47 @@
   background: var(--dark);
 }
 
-.oilctx-dates button {
+.oilctx-dates [role='tab'] {
   flex: 1;
   min-height: 44px;
   position: relative;
   padding: 0 0 clamp(22px, 6.75cqh, 36px);
   font-weight: 570;
-  font-size: clamp(17px, min(5.6cqi, 9.5cqh), 35px);
+  font-size: clamp(15px, min(4.8cqi, 9.5cqh), 32px);
   color: var(--oilctx-sub);
   line-height: 1.2;
   cursor: pointer;
 }
+.oilctx-dates [role='tab'] span {
+  display: block;
+  font-size: clamp(11px, 3.25cqi, 16px);
+  font-weight: 460;
+  margin-top: 0.18em;
+}
 
 /* These are year selectors, spaced categorically. A dashed end marks the year outside the analysis. */
-.oilctx-dates button::before,
-.oilctx-dates button::after {
+.oilctx-dates [role='tab']::before,
+.oilctx-dates [role='tab']::after {
   content: '';
   position: absolute;
   bottom: 8px;
 }
 
-.oilctx-dates button:not(:last-child)::before {
+.oilctx-dates [role='tab']:not(:first-child, :last-child)::before {
   left: 50%;
   width: 100%;
   border-top: 1px solid #677279;
 }
-.oilctx-dates button:nth-last-child(2)::before {
+.oilctx-dates [role='tab']:first-child {
+  border-right: 1px solid var(--oilctx-rule);
+  padding-right: 2cqw;
+  margin-right: 2cqw;
+}
+.oilctx-dates [role='tab']:nth-last-child(2)::before {
   border-top-style: dashed;
 }
 
-.oilctx-dates button::after {
+.oilctx-dates [role='tab']::after {
   left: 50%;
   translate: -50% 50%;
   width: 9px;
@@ -153,12 +208,12 @@
   border-radius: 50%;
 }
 
-.oilctx-dates button[aria-selected='true'],
-.oilctx-dates button:hover {
+.oilctx-dates [role='tab'][aria-selected='true'],
+.oilctx-dates [role='tab']:hover {
   color: var(--oilctx-gold);
 }
 
-.oilctx-dates button[aria-selected='true']::after {
+.oilctx-dates [role='tab'][aria-selected='true']::after {
   background: currentColor;
   box-shadow:
     0 0 0 5px #f2b96726,
@@ -169,6 +224,9 @@
   outline: 2px solid var(--oilctx-gold);
   outline-offset: 1px;
 }
+.oilctx-dates [role='tab']:focus-visible {
+  outline-offset: -2px;
+}
 
 .oilctx-dates [role='tabpanel']:not([hidden]) {
   flex: 1;
@@ -177,11 +235,64 @@
   justify-content: space-between;
   gap: 1.5cqh;
 }
+.oilctx-prices {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  text-align: center;
+  font-size: clamp(14px, 3cqi, 23px);
+  line-height: 1.2;
+}
+.oilctx-prices dl {
+  display: flex;
+  flex: 1;
+  padding-top: clamp(24px, min(7cqi, 10cqh), 54px);
+  color: var(--oilctx-sub);
+}
+.oilctx-prices dl > div {
+  position: relative;
+  margin-bottom: calc(1.2em + 2cqh + 1px);
+  flex: 1;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+}
+.oilctx-prices dt {
+  position: absolute;
+  top: 100%;
+  width: 100%;
+  border-top: 1px solid var(--oilctx-rule);
+  padding-top: 2cqh;
+}
+.oilctx-prices dd {
+  width: 64%;
+  position: relative;
+  border-top: 2px solid;
+  background: linear-gradient(#b2babc55, #b2babc0a);
+}
+.oilctx-prices dl > div:nth-child(2) {
+  color: var(--oilctx-gold);
+}
+.oilctx-prices dl > div:nth-child(2) dd {
+  background: linear-gradient(#f2b96788, #f2b9670d);
+}
+.oilctx-prices dd span {
+  position: absolute;
+  bottom: calc(100% + 1.5cqh);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: clamp(16px, min(5.8cqi, 9cqh), 44px);
+  font-weight: 600;
+}
 
 .oilctx-dates ul {
   margin-block: auto;
   padding: 0;
   list-style: none;
+}
+
+.oilctx-topics {
+  display: none;
 }
 
 .oilctx-dates li + li {
@@ -194,7 +305,7 @@
   align-items: center;
   gap: 1ch;
   padding: 2.1cqh 0;
-  font-size: clamp(13px, min(3.15cqi, 4.5cqh), 21px);
+  font-size: clamp(15px, min(3.15cqi, 4.5cqh), 21px);
   line-height: 1.35;
   text-wrap: pretty;
 }
@@ -235,21 +346,77 @@
   color: #82c1ff;
 }
 
-@container (width < 460px) or (height < 390px) {
+@container (width < 460px) or (height < 550px) {
   .oilctx-dates li:not(:only-child) .oilctx-when {
     display: inline;
-    margin-right: 0.4em;
     font-size: inherit;
+  }
+  .oilctx-dates li:not(:only-child) .oilctx-when::after {
+    content: ' ·';
   }
   .oilctx-dates li:not(:only-child) a {
     padding-block: 1.7cqh;
     line-height: 1.27;
   }
+}
+@container (width < 460px) or (height < 390px) {
   .oilctx-context {
     justify-content: space-between;
     gap: 4px;
   }
-  .oilctx-ref span:last-child {
+  .oilctx-source {
+    display: none;
+  }
+}
+
+@container (width < 460px) and (height < 300px) {
+  .oilctx-dates li:not(:only-child) .oilctx-when[data-annual],
+  .oilctx-dates li:not(:only-child) .oilctx-when > span {
+    display: none;
+  }
+  .oilctx-dates li:not(:only-child) a {
+    gap: 0.45ch;
+    text-wrap: wrap;
+  }
+  .oilctx-dates a svg {
+    width: 13px;
+    height: 13px;
+  }
+}
+
+/* Give each event the full width on a short screen and keep the source in reach. */
+@container (height < 365px) or ((width < 530px) and (height < 430px)) {
+  .oilctx-topics {
+    display: flex;
+    gap: 0.35em;
+    margin-top: 1.5cqh;
+  }
+  .oilctx-topics button {
+    flex: auto;
+    min-height: clamp(30px, 14cqh, 42px);
+    border-radius: 2em;
+    border: 1px solid var(--oilctx-rule);
+    font-size: clamp(13px, 3.65cqw, 16px);
+  }
+  .oilctx-topics button[aria-pressed='true'] {
+    border-color: var(--oilctx-gold);
+    background: #f2b9671a;
+    color: var(--oilctx-gold);
+  }
+  .oilctx-dates [data-selected='false'] {
+    display: none;
+  }
+  .oilctx-dates li + li {
+    border: 0;
+  }
+  .oilctx-dates li:not(:only-child) a {
+    font-size: clamp(14px, min(4.65cqw, 7.3cqh), 20px);
+  }
+  .oilctx-glossary,
+  .oilctx-context {
+    font-size: clamp(13px, 3.65cqw, 15px);
+  }
+  .oilctx-context > span:first-child span {
     display: none;
   }
 }
@@ -263,25 +430,95 @@
     gap: 3px;
   }
   .oilctx-share {
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.1;
   }
   .oilctx-share strong {
     font-size: 21px;
   }
   .oilctx-track {
-    margin: 3px 0;
-    height: 4px;
+    margin: 2px 0;
+    height: 6px;
   }
-  .oilctx-ref {
-    font-size: 11px;
+  .oilctx-ref,
+  .oilctx-fuel {
+    line-height: 1.15;
+  }
+  .oilctx-fuel {
+    margin-bottom: 2px;
   }
   .oilctx-dates li:not(:only-child) a {
     padding-block: 3px;
+  }
+  .oilctx-dates [role='tab'] {
+    padding-bottom: 0;
+    border-bottom: 2px solid transparent;
+  }
+  .oilctx-dates [role='tab'][aria-selected='true'] {
+    border-bottom-color: currentColor;
+  }
+  .oilctx-dates [role='tab']::before,
+  .oilctx-dates [role='tab']::after {
+    display: none;
+  }
+}
+
+@container (height < 215px) and (width < 320px) {
+  .oilctx-shares {
+    padding: 0;
+  }
+  .oilctx-share > div:not(.oilctx-track) {
+    gap: 0.45ch;
+  }
+  .oilctx-share {
     font-size: 12px;
   }
+  .oilctx-basis {
+    font-size: clamp(13px, 4.6cqi, 14px);
+    letter-spacing: -0.02em;
+  }
+  .oilctx-fuel span::before {
+    width: 0.8em;
+  }
+}
+
+@container (height < 280px) and (width < 460px) {
+  .oilctx-dates {
+    padding: 0 0 1px;
+    gap: 2px;
+  }
+  .oilctx-dates [role='tabpanel']:not([hidden]) {
+    gap: 1.5px;
+  }
+  .oilctx-dates [role='tab'] {
+    min-height: 36px;
+  }
+  .oilctx-dates li:only-child a {
+    font-size: 16px;
+  }
+  .oilctx-dates li:not(:only-child) a {
+    padding-block: 1px;
+    line-height: 1.2;
+  }
+  .oilctx-topics {
+    margin-top: 2px;
+  }
+  .oilctx-glossary,
   .oilctx-context {
-    font-size: 11px;
+    line-height: 1.15;
+  }
+  .oilctx-context {
+    padding-top: 2px;
+  }
+}
+
+@container (width < 285px) {
+  .oilctx-share,
+  .oilctx-glossary {
+    letter-spacing: -0.02em;
+  }
+  .oilctx-share strong {
+    font-size: 20px;
   }
 }
 
@@ -289,7 +526,7 @@
   .oilctx-track i {
     animation: oilctx-grow 620ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
-  .oilctx-dates button {
+  .oilctx-dates [role='tab'] {
     transition: color 0.2s;
   }
   .oilctx-dates [role='tabpanel'] {

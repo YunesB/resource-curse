@@ -1,7 +1,19 @@
 import { memo, useEffect, useState } from 'react'
+import { methodLink, STRENGTH_WORD } from '@/entities/resource-curse'
+import { formatNumber } from '@/shared/lib/format'
 import { Wordmark } from '@/widgets/site-header'
 import { SourcesTable } from '@/widgets/sources-table'
 import { StoryList } from '@/widgets/story-list'
+import {
+  BOUNDARIES,
+  COMMON_INDICATORS,
+  LAST_BOUNDARY,
+  METHOD_MOVERS,
+  ORIGINAL_BOUNDARY,
+  SHIFT_ROWS,
+  WEAKER_ROWS,
+  WITH_DATA,
+} from '@/widgets/link-shift'
 import { DOWNLOADS, STORY } from '../model/chapters'
 import { ArchiveArt } from './archive-art'
 import { Bibliography } from './bibliography'
@@ -11,9 +23,9 @@ import './resource-curse-page.css'
 const sections = [
   ['downloads', 'Файлы'],
   ['method', 'Метод'],
-  ['works', 'Работы'],
-  ['data', 'Источники'],
-  ['stories', 'Истории'],
+  ['works', 'Публикации'],
+  ['data', 'Данные для графиков'],
+  ['stories', 'Планы'],
 ]
 
 function MaterialsNav() {
@@ -98,6 +110,79 @@ const groups = ['Все', ...new Set(DOWNLOADS.map((d) => d.group))].map((name) 
   files: name === 'Все' ? DOWNLOADS : DOWNLOADS.filter((d) => d.group === name),
 }))
 
+function CheckCounts() {
+  const { before, after } = SHIFT_ROWS.find(({ ind }) => ind.id === 'kzt')!
+  const levels = methodLink('kzt', 'levels-p2')
+  return (
+    <details className="rc-check rc-counts">
+      <summary>Как проверить три восьмёрки из главы 5 по файлам CSV</summary>
+      <p>
+        Один показатель — один код <b>id</b>. Названия есть в{' '}
+        <a className="link" href="/data/resource-curse-indicators.csv" download>
+          «Словаре показателей»
+        </a>
+        . Для первых двух списков откройте{' '}
+        <a className="link" href="/data/resource-curse-results.csv" download>
+          «Результаты»
+        </a>{' '}
+        и оставьте строки с <b>scope = matrix</b>. Пропустите пустые оценки. Каждый код в каждом
+        списке считайте один раз. Для примера проследим за курсом доллара в тенге. Его код в
+        таблицах — <b>kzt</b>.
+      </p>
+      <ol>
+        <li>
+          <h3>
+            Два способа · {METHOD_MOVERS.length} из {WITH_DATA.length}
+          </h3>
+          Внутри каждого периода (<b>period</b>) сравните категорию связи (<b>strength</b>) для
+          самих значений (<b>mode = levels</b>) и для годовых изменений (<b>mode = changes</b>).
+          Запишите код, если категории различаются хотя бы в одном периоде.
+          <p>
+            <b>kzt</b> · Во втором периоде (<b>p2</b>) у самих значений связь{' '}
+            {STRENGTH_WORD[levels.strength!]} ({levels.strength}), у изменений —{' '}
+            {STRENGTH_WORD[after.strength]} ({after.strength}). Категория сменилась. Курс входит в
+            первый список.
+          </p>
+        </li>
+        <li>
+          <h3>
+            Два периода · {WEAKER_ROWS.length} из {SHIFT_ROWS.length}
+          </h3>
+          Оставьте годовые изменения (<b>mode = changes</b>) с оценками в обоих периодах. В столбце{' '}
+          <b>abs_r</b> сила связи дана без знака. Запишите код, если во втором периоде (<b>p2</b>)
+          это число меньше, чем в первом (<b>p1</b>).
+          <p>
+            <b>kzt</b> · Сила связи снизилась с {formatNumber(before.magnitude, 3)} до{' '}
+            {formatNumber(after.magnitude, 3)}. Курс входит и во второй список. Связь перешла из
+            сильной в слабую, поэтому курс попал в пятёрку со сменой категории.
+          </p>
+        </li>
+        <li>
+          <h3>Все даты · {COMMON_INDICATORS.length} показателей</h3>
+          Откройте файл{' '}
+          <a className="link" href="/data/resource-curse-boundaries.csv" download>
+            «Границы периодов»
+          </a>
+          . Оставьте коды, у которых <b>delta_abs_r</b> заполнен для всех {BOUNDARIES.length} дат (
+          <b>boundary</b>). Для каждой даты отдельно посчитайте, у скольких кодов <b>delta_abs_r</b>{' '}
+          меньше нуля. При границе в {ORIGINAL_BOUNDARY.year}-м связь ослабла у{' '}
+          {ORIGINAL_BOUNDARY.weaker.length} из {COMMON_INDICATORS.length}, в {LAST_BOUNDARY.year}-м
+          — {LAST_BOUNDARY.weaker.length} из {COMMON_INDICATORS.length}.
+          <p>
+            <b>kzt</b> · Заполнены все {BOUNDARIES.length} строк. Курс входит в третий список. При
+            границе в {ORIGINAL_BOUNDARY.year}-м разница равна{' '}
+            {formatNumber(after.magnitude - before.magnitude, 3)}. Связь ослабла, и данных хватает
+            для всех дат. Значит, курс есть и во второй пятёрке.
+          </p>
+        </li>
+      </ol>
+      <a className="link" href="#questions-q2-lists">
+        Сверить списки в главе 5 ↗
+      </a>
+    </details>
+  )
+}
+
 function Downloads() {
   const [group, setGroup] = useState(groups[0])
   return (
@@ -110,15 +195,24 @@ function Downloads() {
             и расчёты
           </h2>
           <p className="rc-lede">
-            Скачайте все {DOWNLOADS.length} таблиц в одном архиве или выберите нужные файлы в
-            формате CSV.
+            Проверьте вывод о{' '}
+            <a className="link" href="#questions-q2-after">
+              выручке от экспорта
+            </a>{' '}
+            или{' '}
+            <a className="link" href="#open-income">
+              доходах бюджета
+            </a>
+            . Над графиком нажмите «Данные». В файле «Результаты» собраны коэффициенты связи, в
+            «Парах для расчёта» — числа за каждый год. Скачайте все {DOWNLOADS.length} таблиц в
+            архиве или по одной в формате CSV.
           </p>
           <div className="rc-actions">
             <a href="/data/kern-data.zip" download className="rc-zip">
               <DownloadIcon /> Скачать всё <span>ZIP</span>
             </a>
             <a href="#method" className="rc-example">
-              Как повторить расчёт <span aria-hidden>↓</span>
+              Пример с курсом тенге <span aria-hidden>↓</span>
             </a>
           </div>
         </div>
@@ -127,6 +221,7 @@ function Downloads() {
         </div>
       </div>
 
+      <CheckCounts />
       <div role="group" aria-label="Тип файлов" className="rc-file-tabs">
         {groups.map((g) => (
           <button key={g.name} type="button" aria-pressed={group === g} onClick={() => setGroup(g)}>
@@ -171,11 +266,12 @@ export const Materials = memo(function Materials() {
         <Bibliography />
         <section id="data" tabIndex={-1} className="rc-section" aria-labelledby="data-title">
           <h2 className="rc-h2 display" id="data-title">
-            Откуда данные
+            Данные для графиков
           </h2>
           <p className="rc-lede">
-            Часть рядов загружаем автоматически. Цифры из отчётов сверяем вручную. При обновлении
-            проверяем даты выпусков и пересчитываем результаты.
+            Здесь собраны источники цифр для графиков. Часть данных загружаем автоматически, цифры
+            из отчётов сверяем вручную. Связь с ценой нефти и долю Нацфонда в доходах бюджета
+            рассчитываем сами. При обновлении проверяем даты выпусков и повторяем расчёты.
           </p>
           <SourcesTable />
         </section>
@@ -184,7 +280,8 @@ export const Materials = memo(function Materials() {
             Дальше в Керне
           </h2>
           <p className="rc-lede">
-            Какие вопросы хотим проверить в следующих историях и где будем искать данные.
+            Эти материалы ещё в работе. Вот какие вопросы мы хотим проверить и где будем искать
+            данные.
           </p>
           <StoryList />
         </section>

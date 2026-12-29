@@ -29,6 +29,7 @@
 .ocp[data-scene='balance'],
 .ocp[data-scene='gap'],
 .ocp[data-graphic='shift'],
+.ocp[data-graphic='check'],
 .ocp[data-scene='kzt'],
 .ocp[data-scene='economy'],
 #read[data-scene='scatter'] {
@@ -182,7 +183,25 @@
 .ocp-groups select {
   display: none;
 }
-@media (max-width: 1030px) {
+#questions .ocp-groups button,
+#questions .ocp-top h2 span {
+  white-space: nowrap;
+}
+@media (min-width: 1210px) {
+  #questions .ocp-top {
+    gap: clamp(12px, 1.1vw, 24px);
+  }
+  #questions .ocp-top h2 {
+    padding-left: 1.6vw;
+  }
+  #questions .ocp-groups {
+    gap: clamp(10px, 0.9vw, 22px);
+  }
+  #questions .ocp-top h2 b {
+    display: block;
+  }
+}
+@media (max-width: 1209px) {
   .ocp-groups button {
     display: none;
   }
@@ -292,6 +311,26 @@
 .ocp-copy article[data-current],
 .ocp-copy article:focus-within {
   opacity: 1;
+}
+/* In the two-column layout the text and the chart should change together.
+   Move only the contents so that native links still target the real article. */
+@media (min-width: 901px), (orientation: landscape) {
+  .rc-chapters[data-reading] .ocp-copy article:not([data-current]) {
+    opacity: 0;
+    pointer-events: none;
+    transition: none;
+  }
+  .ocp-copy article[data-current] > :not(span[tabindex]) {
+    translate: 0 var(--passage-offset, 0px);
+  }
+}
+#questions-q3-latest {
+  position: relative;
+}
+#questions-q3-2006 {
+  position: absolute;
+  top: 0;
+  scroll-margin-top: inherit;
 }
 .ocp-kicker {
   font-size: clamp(12px, 1vw, 15px);
@@ -430,6 +469,45 @@
     background: var(--amber);
   }
 }
+.ocp-forward {
+  display: none;
+}
+.ocp-counts {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: clamp(12px, 2vw, 28px);
+  color: var(--ink-2);
+  font-size: clamp(12px, 1vw, 16px);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.28;
+}
+.ocp-kicker + .ocp-counts {
+  margin-top: clamp(6px, 1.3svh, 15px);
+}
+.ocp-counts li {
+  position: relative;
+  display: grid;
+  white-space: nowrap;
+}
+.ocp-counts li + li {
+  padding-left: 1.9em;
+}
+.ocp-counts li + li::before {
+  content: '→';
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1.25em;
+  color: var(--ink-2);
+}
+.ocp-counts li:last-child {
+  color: var(--accent);
+}
+.ocp-counts b {
+  font-weight: 600;
+  font-size: 1.25em;
+}
 .ocp-arrows {
   display: flex;
   gap: 12px;
@@ -520,6 +598,11 @@
 }
 .ocp-data {
   width: min(95vw, 730px);
+  scroll-padding-top: 5.5rem;
+}
+/* The pinned first column of a data table also sticks to the top. */
+.ocp-data header {
+  z-index: 4;
 }
 .ocp-data .chart-table {
   margin: 0 0 18px;
@@ -597,6 +680,22 @@
     margin-top: 6px;
     padding-inline: 0;
   }
+  /* This three-column table fits on a phone. Keep the column labels in
+     view and let one vertical gesture scroll the whole dialog. */
+  .ocp-data:has(.ocp-oil-years) {
+    --data-head: 60px;
+  }
+  .ocp-data:has(.ocp-oil-years) header {
+    height: var(--data-head);
+    font-size: clamp(16px, 5vw, 20px);
+  }
+  .ocp-data .ocp-oil-years .chart-table-scroll {
+    overflow: visible;
+    max-height: none;
+  }
+  .ocp-data .ocp-oil-years thead th {
+    top: var(--data-head);
+  }
   .ocp-data .chart-table-scroll th[scope='row'] {
     max-width: 36vw;
     overflow-wrap: break-word;
@@ -619,6 +718,29 @@
   }
 }
 
+@media (min-width: 901px) and (max-height: 820px) {
+  .ocp-copy article {
+    padding-block: calc(var(--top) + 14px) calc(var(--bottom) + 14px);
+  }
+  .ocp-copy h3 {
+    margin-block: 1.8svh;
+    font-size: clamp(32px, min(3.6vw, 5.6svh), 46px);
+  }
+  .ocp-copy h3 + p {
+    font-size: clamp(16px, 1.35vw, 18px);
+    line-height: 1.45;
+  }
+  .ocp-observation {
+    font-size: 15px;
+    margin-top: 14px;
+  }
+  .ocp-copy p.text-ink-2 {
+    margin-top: 14px;
+  }
+  .ocp-end {
+    margin-top: 8px;
+  }
+}
 @media (max-width: 900px) and (orientation: portrait) {
   .ocp {
     --top: clamp(54px, 6.5svh, 68px);
@@ -722,12 +844,75 @@
     margin-top: 14px;
   }
 }
+/* Keep the takeaway visible after an arrow jump on short phones. */
+@media (max-width: 540px) and (orientation: portrait) {
+  .ocp .ocp-copy article {
+    --step-inset: clamp(9px, calc(6svh - 30px), 18px);
+    padding-top: var(--step-inset);
+  }
+  .ocp .ocp-kicker {
+    letter-spacing: 0.065em;
+    gap: 0.65em;
+    line-height: 1.23;
+  }
+  .ocp .ocp-kicker::before {
+    width: 1.8em;
+    flex: none;
+  }
+  .ocp .ocp-copy h3 {
+    margin: clamp(7px, calc(4svh - 20px), 12px) 0;
+    font-size: clamp(24px, min(3.7svh, 7.4vw), 34px);
+    line-height: 1.07;
+  }
+  .ocp .ocp-copy h3 + p {
+    font-size: clamp(15px, 4.15vw, 18px);
+    line-height: 1.38;
+  }
+  .ocp .ocp-observation {
+    margin-top: clamp(10px, calc(4svh - 17px), 17px);
+    line-height: 1.36;
+    padding-left: 0.8em;
+  }
+}
+@media (max-height: 630px) and (orientation: portrait) {
+  .ocp {
+    --top: 48px;
+    --bottom: 48px;
+  }
+  .ocp .ocp-copy h3 {
+    margin-block: 6px;
+    font-size: 22px;
+  }
+  .ocp .ocp-copy h3 + p,
+  .ocp .ocp-observation {
+    font-size: 14.5px;
+    line-height: 1.3;
+  }
+  .ocp .ocp-observation {
+    margin-top: 8px;
+  }
+}
+@media (max-height: 580px) and (orientation: portrait) {
+  .ocp .ocp-copy h3 + p,
+  .ocp .ocp-observation {
+    line-height: 1.23;
+  }
+}
 @media (max-width: 430px) {
   .ocp-top > .ocp-data-trigger {
     flex-basis: 5.5em;
   }
   .ocp-top > button:not(.share-trigger) svg {
     display: none;
+  }
+}
+@media (max-width: 375px) {
+  #questions .ocp-data .data-table :is(td, th) {
+    padding-inline: 0.25rem;
+    font-size: 12px;
+  }
+  #questions .ocp-data .chart-table-scroll th[scope='row'] {
+    min-width: 3em;
   }
 }
 @media (max-width: 355px) {
@@ -783,7 +968,14 @@
     opacity: 1;
   }
   .ocp-arrows {
-    gap: 8px;
+    gap: 6px;
+  }
+  .ocp-counts {
+    gap: 2.5vw;
+    font-size: clamp(11.5px, 3.2vw, 15px);
+  }
+  .ocp-counts li + li {
+    padding-left: 1.7em;
   }
 }
 @media (max-width: 740px) and (orientation: landscape) {
@@ -844,5 +1036,210 @@
   .ocp *::before {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+/* Save space above the text without shrinking the plot or arrow targets. */
+@media (max-width: 540px) and (orientation: portrait) {
+  .ocp {
+    --top: 48px;
+    --bottom: 48px;
+    --fixed: calc(var(--top) + var(--plot) + var(--bottom) - 10px);
+  }
+  .ocp-art {
+    height: calc(var(--top) + var(--plot) - 10px);
+  }
+  .ocp-bottom {
+    gap: 8px;
+  }
+  .ocp-bottom .ocp-arrows button:last-child {
+    display: flex;
+    border-radius: 24px;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    width: 88px;
+  }
+  .ocp-forward {
+    display: inline;
+    font-size: 13px;
+    font-weight: 500;
+  }
+}
+@media (max-width: 355px) and (orientation: portrait) {
+  .ocp-bottom .ocp-arrows button:last-child {
+    width: 74px;
+    gap: 2px;
+  }
+  .ocp .ocp-kicker {
+    letter-spacing: 0.025em;
+  }
+  .ocp-counts {
+    gap: 1.5vw;
+  }
+}
+
+.ocp-reproduce {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  padding-top: 8px;
+}
+.ocp-reproduce p {
+  margin-bottom: 0.8em;
+}
+@media (pointer: coarse) and (max-width: 540px) and (orientation: portrait) {
+  html:has(.rc-chapters) {
+    scroll-snap-type: y proximity;
+  }
+  /* Snap to the heading even when the source list makes the article taller than the viewport. */
+  .ocp-copy :is(.ocp-kicker, .ocp-counts:first-child) {
+    scroll-margin-top: calc(var(--fixed) + var(--step-inset));
+    scroll-snap-align: start;
+  }
+  /* A long swipe should land on the final heading before its chapter link.
+     Give that heading a full gesture's distance from the preceding one. */
+  .ocp-copy article:nth-last-child(2) {
+    min-height: max(100svh - var(--fixed), min(70svh, 460px));
+  }
+  /* Keep the end stop inside the chapter, including its actual bottom padding.
+     Overshooting the section would pull the sticky chart off the screen. */
+  .ocp .ocp-copy article:last-child {
+    padding-bottom: 16px;
+    scroll-snap-align: end;
+  }
+  @media (max-height: 630px) {
+    .ocp-copy article > .text-ink-2:last-child {
+      scroll-snap-align: end;
+      scroll-margin-bottom: calc((100svh - var(--fixed)) * 0.58);
+    }
+  }
+}
+
+@media (max-width: 540px) and (orientation: portrait) {
+  .ocp-bottom .ocp-arrows button[data-part] {
+    width: auto;
+    padding-inline: 10px;
+  }
+  .ocp-bottom:has([data-part]) {
+    gap: 5px;
+  }
+}
+@media (max-width: 500px) {
+  :is(#questions, #open) .ocp-top > button:not(.share-trigger) svg {
+    display: none;
+  }
+  :is(#questions, #open) .ocp-groups select {
+    font-size: 14px;
+    padding-right: 15px;
+  }
+  :is(#questions, #open) .ocp-top > .ocp-data-trigger {
+    flex-basis: auto;
+  }
+}
+@media (max-width: 420px) {
+  :is(#questions, #open) .ocp-top {
+    gap: 4px;
+  }
+}
+@media (max-width: 394px) {
+  #questions[data-scene='report'] .ocp-home {
+    display: none;
+  }
+}
+@media (max-width: 374px) {
+  :is(#questions, #open) .ocp-home {
+    display: none;
+  }
+}
+@media (max-width: 349px) {
+  :is(#questions, #open) .ocp-groups select {
+    font-size: 13px;
+  }
+  .ocp-bottom .ocp-arrows button[data-part] {
+    padding-inline: 7px;
+    gap: 0;
+  }
+  .ocp-bottom [data-part] .ocp-forward {
+    font-size: 12px;
+  }
+  #questions[data-scene='report'] .ocp-groups select {
+    padding-right: 15px;
+    font-size: 12px;
+  }
+}
+
+/* Keep a chapter-wide position visible when the row of local steps changes. */
+.ocp-heading h2 small {
+  color: var(--ink-2);
+  font-size: inherit;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  white-space: nowrap;
+}
+.ocp-heading:has(.ocp-groups) h2 i {
+  display: none;
+}
+.ocp-heading:has(.ocp-groups) h2 b {
+  display: block;
+}
+@media (width >= 1210px) and (width < 1380px) {
+  #questions .ocp-groups button {
+    gap: 0.36em;
+    font-size: 13px;
+  }
+}
+@media (width <= 500px) {
+  :is(#questions, #open) .ocp-groups select {
+    font-size: 13px;
+  }
+}
+@media (width < 390px) {
+  :is(#questions, #open) .ocp-groups select {
+    font-size: 12px;
+  }
+  :is(#questions, #open) .ocp-heading h2 span {
+    letter-spacing: 0.03em;
+  }
+}
+@media (width < 356px) {
+  .ocp-counts li + li {
+    padding-left: 1.42em;
+  }
+  :is(#questions, #open) .ocp-top > button:not(.share-trigger) {
+    font-size: 12px;
+  }
+  :is(#questions, #open) .ocp-groups select {
+    padding-right: 15px;
+  }
+}
+@media (min-width: 1211px) and (max-width: 1279px) {
+  :is(#questions, #open) .ocp-top > .share-trigger span {
+    display: none;
+  }
+}
+@media (max-width: 900px) and (orientation: portrait), (max-width: 780px) {
+  .ocp-heading:has(.ocp-groups) {
+    min-width: 0;
+    overflow: visible;
+  }
+  .ocp-groups {
+    max-width: 100%;
+  }
+  .ocp-groups select {
+    width: 100%;
+    field-sizing: content;
+  }
+}
+@media (max-width: 410px) {
+  #questions[data-scene='report'] .ocp-top > button.ocp-data-trigger:not(.share-trigger) {
+    font-size: 0;
+    gap: 0;
+    min-width: 40px;
+  }
+  #questions[data-scene='report'] .ocp-top .ocp-data-trigger svg {
+    display: block;
+    width: 18px;
+    height: 18px;
   }
 }

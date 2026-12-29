@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useContext } from 'react'
 import { useSize } from '@/shared/lib/use-size'
 import { LinePanel, TooltipTitle, TooltipRow } from '@/shared/ui/chart'
-import { formatNumber as fmt } from '@/shared/lib/format'
+import { formatChange, formatNumber as fmt } from '@/shared/lib/format'
 import { DataCoverage } from '@/widgets/data-coverage'
 import { PER_PERSON, type BudgetStep } from '../model/chapters'
-import { incomeParts, INCOME_YEARS } from '../model/finance'
+import { BudgetView } from '../model/budget-view'
+import { incomeParts, INCOME_YEARS, trillions } from '../model/finance'
 import { FinanceBridge } from './finance-bridge'
 import { FundRing } from './fund-ring'
 import { FundTransfers } from './fund-transfers'
@@ -12,18 +13,24 @@ import { TaxComparison } from './tax-comparison'
 import './fiscal-chart.css'
 
 function FundIncome() {
-  const [year, setYear] = useState<(typeof INCOME_YEARS)[number]>(2025)
+  const [{ income: year }, setView] = useContext(BudgetView)!
   const { total, share, fromFund, other } = incomeParts(year)
   const percent = fmt(share, 1) + '%'
   return (
     <figure className="fi-panel fi-income">
       <figcaption>
         <strong>
-          Доходы бюджета <span>· млрд ₸</span>
+          Республиканский бюджет
+          <small>Центральное правительство</small>
         </strong>
         <div className="fi-tabs" role="group" aria-label="Год бюджета">
           {INCOME_YEARS.map((y) => (
-            <button key={y} type="button" aria-pressed={year === y} onClick={() => setYear(y)}>
+            <button
+              key={y}
+              type="button"
+              aria-pressed={year === y}
+              onClick={() => setView((view) => ({ ...view, income: y }))}
+            >
               {y}
             </button>
           ))}
@@ -35,23 +42,28 @@ function FundIncome() {
           <div>
             <dt>Нацфонд</dt>
             <dd className="display">
-              {fmt(fromFund)}
-              <span className="sr-only"> млрд ₸, {percent} доходов</span>
+              {trillions(fromFund)}
+              <span className="sr-only"> трлн ₸, {percent} доходов</span>
             </dd>
           </div>
           <div>
             <dt>Остальные доходы</dt>
-            <dd className="display">{fmt(other, 1)}</dd>
+            <dd className="display">{trillions(other)}</dd>
           </div>
           <div>
-            <dt>Всего, млрд ₸</dt>
-            <dd className="display">{fmt(total, 1)}</dd>
+            <dt>Доходы, трлн ₸</dt>
+            <dd className="display">{trillions(total)}</dd>
           </div>
         </dl>
       </div>
     </figure>
   )
 }
+
+const perPerson = new Map(PER_PERSON.map(({ x, value }) => [x, value]))
+const relativeGrowth = (from: number, to: number) =>
+  formatChange(perPerson.get(to)! / perPerson.get(from)! - 1)
+const downturn = relativeGrowth(2014, 2016)
 
 function Growth() {
   const [plot, { height }] = useSize<HTMLDivElement>()
@@ -64,9 +76,16 @@ function Growth() {
         <strong>Реальный ВВП на человека</strong>
         <span>Казахстан</span>
       </figcaption>
-      <p>
-        <b className="display">+{change}</b> с 2006 по {end.x} год
-      </p>
+      <dl>
+        <div>
+          <dt>2006–{end.x}</dt>
+          <dd className="display">+{change}</dd>
+        </div>
+        <div>
+          <dt>2014–2016</dt>
+          <dd className="display">{downturn}</dd>
+        </div>
+      </dl>
       <div ref={plot}>
         <LinePanel
           data={PER_PERSON}
@@ -76,23 +95,43 @@ function Growth() {
           formatTick={(value) => value + '%'}
           color="var(--amber)"
           endLabel={change}
+          highlight={{ from: 2014, to: 2016, color: 'var(--blue)' }}
           formatValue={growth}
           tooltip={({ x, y }) => (
             <>
               <TooltipTitle>{x} год</TooltipTitle>
               <TooltipRow color="var(--amber)" value={growth(y)} label="к 2006 г." />
+              {perPerson.has(x - 1) && (
+                <TooltipRow color="var(--ink-2)" value={relativeGrowth(x - 1, x)} label="за год" />
+              )}
             </>
           )}
-          ariaLabel={`Рост реального ВВП на человека относительно 2006 года. К ${end.x} году он составил ${change}.`}
+          ariaLabel={`Рост реального ВВП на человека с 2006 по ${end.x} год составил ${change}. Изменение с 2014 по 2016 год составило ${downturn}.`}
         />
       </div>
-      <p>Рост по сравнению с 2006 годом. Все значения пересчитаны в цены 2021 года.</p>
+      <p>Линия показывает рост к 2006 году в ценах 2021 года. Голубым выделен спад за два года.</p>
     </figure>
   )
 }
 
 export function FiscalChart({ state }: { state: BudgetStep['state'] }) {
-  if (state === 'periods' || state === 'fragile') return <DataCoverage state={state} />
+  const [{ coverage, omission }, setView] = useContext(BudgetView)!
+  if (state === 'periods')
+    return (
+      <DataCoverage
+        state={state}
+        index={coverage}
+        select={(index) => setView((view) => ({ ...view, coverage: index }))}
+      />
+    )
+  if (state === 'fragile')
+    return (
+      <DataCoverage
+        state={state}
+        omission={omission}
+        onSelect={(choice) => setView((view) => ({ ...view, omission: choice }))}
+      />
+    )
   if (state === 'balance' || state === 'gap') return <FinanceBridge state={state} />
   if (state === 'taxes' || state === 'pit') return <TaxComparison state={state} />
   return (

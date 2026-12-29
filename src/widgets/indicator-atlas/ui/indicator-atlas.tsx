@@ -5,11 +5,14 @@ import {
   INDICATOR_GROUPS,
   SIGN_HYPOTHESES,
   STORY_YEARS,
+  indicator,
   kazYears,
   shortLabel,
   type ChannelId,
   type Indicator,
 } from '@/entities/resource-curse'
+import { useSize } from '@/shared/lib/use-size'
+import { indicatorCopy } from '../model/copy'
 import { Barrel } from './barrel'
 import { SeriesDetail } from './series-detail'
 import { Specimens } from './specimens'
@@ -18,12 +21,16 @@ import './indicator-atlas.css'
 export type AtlasState = 'overview' | ChannelId | 'signs'
 type Inspect = (indicator: Indicator) => void
 
-// The hollow section for a planned indicator belongs on top of its stack.
+// Keep the three series named in the passage together on the first phone screen.
+// Planned indicators are drawn as hollow sections at the top of each stack.
+function rowOrder(item: Indicator) {
+  if (['kzt', 'exp', 'imp'].includes(item.id)) return -1
+  return item.signSupport === 'planned' ? 1 : 0
+}
+
 const groups = INDICATOR_GROUPS.map(({ channel, members }) => ({
   channel,
-  items: [...members].sort(
-    (a, b) => Number(a.signSupport === 'planned') - Number(b.signSupport === 'planned'),
-  ),
+  items: [...members].sort((a, b) => rowOrder(a) - rowOrder(b)),
 }))
 const { from, to } = STORY_YEARS
 const years = Array.from({ length: to - from + 1 }, (_, i) => i + from)
@@ -62,33 +69,67 @@ function Trace({ item }: { item: Indicator }) {
 
 const names: Record<string, string> = {
   gdp: 'ВВП в долларах',
+  exp: 'Выручка от экспорта',
   growth: 'Рост реального ВВП',
-  gdppc: 'ВВП на душу по ППС',
-  kzt: 'Тенге за доллар',
-  fdi: 'Чистый приток ПИИ',
+  gdppc: 'ВВП на человека',
+  kzt: 'Курс доллара в тенге',
+  fdi: 'Прямые инвестиции',
   res: 'Резервы с золотом',
   wages: 'Зарплаты по регионам',
-  tax: 'Налоговые доходы',
+  tax: 'Налоговые доходы центрального правительства',
   debt: 'Долг правительства',
   mil: 'Военные расходы',
 }
 
+const compactNames: Record<string, string> = {
+  exp: 'Выручка от экспорта',
+  kzt: 'Курс доллара',
+  gdppc: 'ВВП на человека',
+  fdi: 'Прямые инвестиции',
+  mil: 'Военные расходы',
+}
+
 function SeriesList({ items, inspect }: { items: Indicator[]; inspect: Inspect }) {
+  const [ref, { height }] = useSize<HTMLDivElement>()
+  const [page, setPage] = useState(0)
+  const pageSize = 5
+  const paged = height < 415 && items.length > pageSize
+  const rows = paged ? items.slice(page * pageSize, (page + 1) * pageSize) : items
+  const nextPage = (page + 1) % Math.ceil(items.length / pageSize)
+  const start = nextPage * pageSize + 1
+  const end = Math.min((nextPage + 1) * pageSize, items.length)
+  const exports = items.find((item) => item.id === 'exp')
   return (
-    <div className="ia-list" data-dense={items.length > 5 || undefined}>
-      <div className="ia-head" aria-hidden>
-        <span>Показатель</span>
-        <span className="ia-axis">
-          <span>{from}</span>
-          <span>2016</span>
-          <span>{to}</span>
-        </span>
-        <span>Годы</span>
-      </div>
+    <div className="ia-list" ref={ref}>
+      {paged ? (
+        <nav className="ia-pages" aria-label="Показатели экономики">
+          <span aria-live="polite">
+            Показатели {page * pageSize + 1}–{Math.min((page + 1) * pageSize, items.length)} из{' '}
+            {items.length}
+          </span>
+          <button type="button" onClick={() => setPage(nextPage)}>
+            {nextPage < page && <span aria-hidden>← </span>}
+            Показать {start === end ? start : `${start}–${end}`}
+            {nextPage > page && <span aria-hidden> →</span>}
+          </button>
+        </nav>
+      ) : (
+        <div className="ia-head" aria-hidden>
+          <span>Показатель</span>
+          <span className="ia-axis">
+            <span>{from}</span>
+            <span>2016</span>
+            <span>{to}</span>
+          </span>
+          <span>Годы</span>
+        </div>
+      )}
       <div className="ia-rows">
-        {items.map((item, index) => {
+        {rows.map((item, index) => {
           const available = kazYears(item.id)
-          const period = available.length ? `${available[0]}–${available.at(-1)}` : 'Нет ряда'
+          const period = available.length
+            ? `${available[0]}–${available.at(-1)}`
+            : 'Нет данных по годам'
           return (
             <button
               type="button"
@@ -96,15 +137,19 @@ function SeriesList({ items, inspect }: { items: Indicator[]; inspect: Inspect }
               className="ia-row"
               onClick={() => inspect(item)}
               aria-haspopup="dialog"
-              aria-description={`${item.label} · ${period}. Подробнее`}
+              aria-description={`${indicatorCopy(item).title} · ${period}. Подробнее`}
               style={{ animationDelay: index * 24 + 'ms' }}
             >
               <span className="ia-wide">{names[item.id] ?? shortLabel(item)}</span>
-              <span className="ia-compact">{shortLabel(item)}</span>
-              <span className="ia-strip">
-                {available.length ? <Trace item={item} /> : <span className="ia-missing" />}
+              <span className="ia-compact">{compactNames[item.id] ?? shortLabel(item)}</span>
+              {available.length > 0 && (
+                <span className="ia-strip">
+                  <Trace item={item} />
+                </span>
+              )}
+              <span className="ia-period">
+                {item.id === 'wages' ? 'Почему нет данных?' : period}
               </span>
-              <span className="ia-period">{period}</span>
               <span className="ia-more" aria-hidden>
                 ›
               </span>
@@ -112,7 +157,21 @@ function SeriesList({ items, inspect }: { items: Indicator[]; inspect: Inspect }
           )
         })}
       </div>
-      <p className="ia-note">Выберите показатель. У каждой линии своя шкала.</p>
+      <p className="ia-note">
+        <strong>У линий разные шкалы.</strong>
+        {exports ? (
+          <button
+            type="button"
+            className="link"
+            aria-haspopup="dialog"
+            onClick={() => inspect(exports)}
+          >
+            Выручка по годам
+          </button>
+        ) : (
+          'Выберите показатель.'
+        )}
+      </p>
     </div>
   )
 }
@@ -121,7 +180,7 @@ function Perceptions({ item, inspect }: { item: Indicator; inspect: Inspect }) {
   const years = kazYears(item.id)
   const series = item.series.KAZ
   const last = years.at(-1)!
-  const max = Math.ceil(Math.max(...years.map((t) => series[t])) / 10) * 10
+  const max = 100
   return (
     <button
       type="button"
@@ -162,15 +221,26 @@ function Perceptions({ item, inspect }: { item: Indicator; inspect: Inspect }) {
 
 const signNames: Record<string, string> = {
   gdp: 'ВВП в долларах',
-  exp: 'Экспорт в долларах',
+  exp: 'Выручка от экспорта',
   imp: 'Импорт в долларах',
-  kzt: 'Тенге за доллар',
+  kzt: 'Доллар дешевле, тенге крепче',
 }
 
 function Signs({ inspect }: { inspect: Inspect }) {
   const id = useId()
   return (
     <div className="ia-signs">
+      <p className="ia-note">
+        Ожидания при росте цены нефти
+        <button
+          type="button"
+          className="link"
+          aria-haspopup="dialog"
+          onClick={() => inspect(indicator('imp'))}
+        >
+          Почему может вырасти импорт?
+        </button>
+      </p>
       <div className="ia-oil">
         <div>
           <Barrel />
@@ -223,7 +293,6 @@ function Signs({ inspect }: { inspect: Inspect }) {
           )
         })}
       </div>
-      <p className="ia-note">Стрелки показывают наши гипотезы по мотивам исследований.</p>
     </div>
   )
 }
@@ -236,7 +305,13 @@ export function IndicatorAtlas({ state, onSelect }: Props) {
   return (
     <div className="ia">
       <div className="ia-scene" key={state}>
-        {state === 'overview' && <Specimens groups={groups} onSelect={onSelect} />}
+        {state === 'overview' && (
+          <Specimens
+            groups={groups}
+            onSelect={onSelect}
+            onExport={() => inspect(indicator('exp'))}
+          />
+        )}
         {group &&
           (group.channel === 'institutions' ? (
             <Perceptions item={group.items[0]} inspect={inspect} />

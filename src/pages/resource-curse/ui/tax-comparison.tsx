@@ -1,6 +1,7 @@
-import { useId, useState } from 'react'
+import { useContext, useId } from 'react'
 import finance from '@/shared/data/finance.json'
 import { formatNumber, formatSigned } from '@/shared/lib/format'
+import { BudgetView } from '../model/budget-view'
 import './tax-comparison.css'
 
 const years = [2023, 2024, 2025] as const
@@ -10,7 +11,7 @@ type StateBudget = (typeof finance.state)[keyof typeof finance.state]
 const stateBudget: Partial<Record<Year, StateBudget>> = finance.state
 
 const labels = {
-  taxes: ['Во всех налогах', 'К ВВП'],
+  taxes: ['Доля во всех налогах', 'К ВВП'],
   pit: ['Доля в налогах', 'Сумма ИПН'],
 }
 
@@ -102,22 +103,32 @@ function Column({ share }: { share: number }) {
 }
 
 function TaxPlot({ scene }: { scene: Scene }) {
-  const [index, setIndex] = useState(0)
+  const [view, setView] = useContext(BudgetView)!
+  const alternate = scene === 'taxes' ? 'relativeToGDP' : 'pitAmount'
+  const index = view[alternate] ? 1 : 0
   const name = useId()
   const modes = [mode(scene, false), mode(scene, true)]
   const { rows, money, digits, label } = modes[index]
-  const step = Math.ceil(Math.max(...rows.map((row) => row?.amount ?? 0)) / 300) * 100
-  const axis = money ? [0, step, 2 * step, 3 * step] : [0, 25, 50, 75, 100]
+  const max = Math.max(...rows.map((row) => row?.value ?? 0))
+  const step = money ? Math.ceil(max / 300) * 100 : max <= 20 ? 5 : 25
+  const axis = Array.from({ length: money ? 4 : 5 }, (_, i) => i * step)
   const limit = axis.at(-1)!
-  const numerator = scene === 'pit' ? 'ИПН' : 'Без нефти'
-  const basis = scene === 'taxes' && index === 1 ? 'ВВП' : 'Налоги'
+  const numerator = scene === 'pit' ? 'ИПН' : 'Ненефтяные налоги'
+  const budget = scene === 'taxes' ? 'консолидированного бюджета' : 'госбюджета'
+  const relativeToGDP = scene === 'taxes' && view.relativeToGDP
 
   return (
     <figure className="tc" data-alt={index === 1 || undefined}>
       <figcaption>
-        <b className="display">{scene === 'taxes' ? 'Ненефтяные налоги' : 'ИПН · госбюджет'}</b>
+        <b className="display">
+          {scene === 'taxes' ? 'Консолидированный бюджет' : 'Государственный бюджет'}
+        </b>
         <span>2023 → 2025</span>
       </figcaption>
+      <p className="tc-scope">
+        Налоги центра и регионов{' '}
+        <strong>{scene === 'taxes' ? 'плюс налоги Нацфонда' : 'без налогов Нацфонда'}</strong>
+      </p>
       <div
         className="tc-modes"
         role="radiogroup"
@@ -130,13 +141,16 @@ function TaxPlot({ scene }: { scene: Scene }) {
               className="sr-only"
               name={name}
               checked={index === i}
-              onChange={() => setIndex(i)}
+              onChange={() => setView((value) => ({ ...value, [alternate]: i === 1 }))}
             />
             <span>{m.label}</span>
-            <b>{m.change}</b>
+            <b title={m.money ? undefined : 'Изменение доли в процентных пунктах'}>{m.change}</b>
           </label>
         ))}
       </div>
+      {scene === 'taxes' && (
+        <p className="tc-rounding">Разницу в п. п. считаем до округления долей.</p>
+      )}
       <div className="tc-plot" aria-hidden>
         {axis.map((n) => (
           <span className="tc-grid" key={n} style={{ bottom: (n / limit) * 100 + '%' }}>
@@ -146,6 +160,7 @@ function TaxPlot({ scene }: { scene: Scene }) {
             </span>
           </span>
         ))}
+        <span className="tc-scale">{money ? 'млрд ₸' : `Шкала 0–${limit}%`}</span>
         {rows.map((row, i) => (
           <div className="tc-bar" key={years[i]}>
             {row ? (
@@ -159,7 +174,7 @@ function TaxPlot({ scene }: { scene: Scene }) {
             ) : (
               <>
                 <strong>—</strong>
-                <span className="tc-missing">Нет в выборке</span>
+                <span className="tc-missing">Нет данных</span>
               </>
             )}
           </div>
@@ -167,7 +182,7 @@ function TaxPlot({ scene }: { scene: Scene }) {
       </div>
       <table aria-live="polite">
         <caption className="sr-only">
-          {label}, {money ? 'млрд ₸' : '%'}
+          {label}, {money ? 'млрд ₸' : '%'} · данные {budget}
         </caption>
         <thead>
           <tr>
@@ -197,7 +212,7 @@ function TaxPlot({ scene }: { scene: Scene }) {
             ))}
           </tr>
           <tr>
-            <th scope="row">{basis}</th>
+            <th scope="row">{relativeToGDP ? 'ВВП' : 'Все налоги'}</th>
             {rows.map((row, i) => (
               <td key={years[i]}>{row ? formatNumber(row.base, 1) : '—'}</td>
             ))}

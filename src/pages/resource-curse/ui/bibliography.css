@@ -130,10 +130,16 @@
   color: var(--amber);
   border-color: currentColor;
 }
-.rc-references a {
+.rc-references > div {
   margin-left: auto;
-  color: var(--ink-2);
+  text-align: right;
   font-size: 0.9375rem;
+}
+.rc-references p {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  margin-top: 6px;
+  text-wrap: pretty;
 }
 @media (max-width: 850px) {
   .rc-search {
@@ -183,7 +189,8 @@
     padding-inline: 12px;
     gap: 8px;
   }
-  .rc-references a {
+  .rc-references > div {
     margin: 0;
+    text-align: left;
   }
 }

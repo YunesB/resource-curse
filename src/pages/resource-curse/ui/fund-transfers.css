@@ -136,7 +136,7 @@
   color: var(--ink-2);
 }
 .ft-column {
-  --tone: #85c8ff;
+  --tone: #a3b0b9;
   position: absolute;
   inset: auto 18% 0;
   transition: height 0.35s ease-out;
@@ -160,7 +160,12 @@
   left: 50%;
   transform: translateX(-50%);
 }
-.ft-note {
+.ft-key b {
+  font-weight: 550;
+  color: var(--amber);
+}
+.ft-note,
+.ft-key {
   font-size: 0.85em;
   color: var(--ink-2);
 }

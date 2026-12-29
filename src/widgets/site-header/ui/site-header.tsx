@@ -16,13 +16,13 @@ export function SiteHeader() {
           Выводы
         </a>
         <a href="/#downloads" className="hover:text-ink">
-          Данные
+          Файлы
         </a>
-        <a href="/#data" className="hover:text-ink">
+        <a href="/#data" className="hover:text-ink" aria-label="Источники данных для графиков">
           Источники
         </a>
         <a href="/#stories" className="hover:text-ink">
-          Истории
+          Планы
         </a>
         {pathname === '/' && <ShareLink />}
       </nav>

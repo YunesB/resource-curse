@@ -1,5 +1,31 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { readingPlace, readingPosition, scrollForPlace, stepAt, storyFraction } from './position'
+import {
+  passageOffset,
+  readingPlace,
+  readingPosition,
+  scrollForPlace,
+  stepAt,
+  storyFraction,
+} from './position'
+
+// Keep native in-page links (including the governance overview) if they
+// already point into this passage. A step change should not add a Back entry.
+function syncAddress(step: HTMLElement | undefined, before: boolean) {
+  const url = new URL(location.href)
+  const anchor = document.getElementById(url.hash.slice(1))
+  if (step) {
+    const chapter = step.closest('section')
+    const chapterStart = anchor === chapter && !step.previousElementSibling
+    if (!chapterStart && !step.contains(anchor)) url.hash = step.id
+  } else if (anchor?.closest('.rc-chapters')) {
+    url.hash = before ? '' : 'open-data'
+  }
+  const year = step?.dataset.boundary
+  if (year) url.searchParams.set('boundary', year)
+  else if (url.searchParams.has('boundary')) url.searchParams.delete('boundary')
+  if (location.href !== url.href)
+    history.replaceState({ ...history.state, storyPlace: null }, '', url)
+}
 
 // Back can reopen the original URL fragment long after the reader passed it.
 // Keep the reading place on that history entry, even across a phone rotation.
@@ -51,27 +77,43 @@ export function useActiveStep(count: number, chapters: readonly { id: string }[]
     const sections = chapters.map((c) => document.getElementById(c.id)!)
     const steps = nodes.current.slice(0, count)
     const stage = sections[0].querySelector<HTMLElement>('.ocp-stage')!
-    const copy = sections[0].querySelector<HTMLElement>('.ocp-copy')!
+    const first = steps.map((step) => !step!.previousElementSibling)
+    const last = steps.map((step) => !step!.nextElementSibling)
     const motion = matchMedia('(prefers-reduced-motion: reduce)')
     let reduced = motion.matches
     let lastScroll = window.scrollY
     let height = 0
     let width = 0
-    let line = 0
+    let thresholds: number[] = []
+    let stacked = false
     let tops: number[] = []
     let stops: number[] = []
     let previous = -1
     let lastProgress = -1
     let frame = 0
+    let addressTimer = 0
 
     function update() {
       frame = 0
       const y = window.scrollY
       lastScroll = y
-      const index = Math.min(count - 1, stepAt(tops, y + line))
+      const index = Math.min(count - 1, stepAt(thresholds, y))
       if (previous !== index) {
+        steps[previous]?.style.removeProperty('--passage-offset')
         previous = index
         setActive(index)
+      }
+      if (!stacked && index >= 0) {
+        const pinnedCover = index === 0 && !reduced && height >= 620
+        const offset = passageOffset(
+          y,
+          tops[index],
+          tops[index + 1],
+          height,
+          first[index] && !pinnedCover,
+          last[index],
+        )
+        steps[index]!.style.setProperty('--passage-offset', offset + 'px')
       }
       const fraction = storyFraction(stops, y)
       if (fraction !== lastProgress) {
@@ -82,19 +124,23 @@ export function useActiveStep(count: number, chapters: readonly { id: string }[]
     function measure() {
       cancelAnimationFrame(frame)
       // Match the CSS anchor offset and the unobstructed part of the screen.
-      const inset = parseFloat(getComputedStyle(copy).paddingTop)
+      const insets = steps.map((node) => parseFloat(getComputedStyle(node!).scrollMarginTop))
       const { offsetHeight, offsetWidth } = stage
       const resized = height !== offsetHeight || width !== offsetWidth
       height = offsetHeight
       width = offsetWidth
       const y = window.scrollY
-      line = inset ? (height - inset) * 0.42 : height * 0.55
+      stacked = insets[0] !== 0
       const oldTops = tops
-      tops = steps.map((node) => node!.getBoundingClientRect().top + y - inset)
+      tops = steps.map((node, i) => node!.getBoundingClientRect().top + y - insets[i])
+      thresholds = tops.map(
+        (top, i) => top - (stacked ? (height - insets[i]) * 0.42 : height * 0.5),
+      )
       const boxes = sections.map((section) => section.getBoundingClientRect())
       stops = boxes.map((box) => box.top + y)
       const end = boxes.at(-1)!.bottom + y
       tops.push(end)
+      thresholds.push(end - height * 0.5)
       stops.push(end - height)
       // Use the previous frame's offset, since scroll anchoring may already have
       // moved the page. Collapsing browser toolbars don't resize the svh layout.
@@ -110,22 +156,35 @@ export function useActiveStep(count: number, chapters: readonly { id: string }[]
     }
     function schedule() {
       if (!frame) frame = requestAnimationFrame(update)
+      scheduleAddress()
+    }
+    // Wait out smooth jumps so that their intermediate steps don't overwrite
+    // the requested fragment. An input can also change the selected split.
+    function scheduleAddress() {
+      window.clearTimeout(addressTimer)
+      addressTimer = window.setTimeout(() => {
+        const index = stepAt(thresholds, window.scrollY)
+        syncAddress(steps[index] ?? undefined, index < 0)
+      }, 120)
     }
     function resize() {
       // A resize can dispatch a scroll before ResizeObserver runs. Use the
       // previous scroll position before that event overwrites it.
       if (stage.offsetWidth !== width || stage.offsetHeight !== height) measure()
     }
-    // A scroll only looks up cached numbers and scales the fill.
+    // Keep all DOM measurements out of the scroll handler.
     const observer = new ResizeObserver(measure)
     const stopTracking = trackHistory(() => tops)
     for (const node of [...steps, ...sections, stage, document.body]) observer.observe(node!)
     motion.addEventListener('change', measure)
     window.addEventListener('resize', resize)
     window.addEventListener('scroll', schedule, { passive: true })
+    document.addEventListener('change', scheduleAddress)
     measure()
     return () => {
       stopTracking()
+      window.clearTimeout(addressTimer)
+      document.removeEventListener('change', scheduleAddress)
       window.removeEventListener('resize', resize)
       window.removeEventListener('scroll', schedule)
       motion.removeEventListener('change', measure)

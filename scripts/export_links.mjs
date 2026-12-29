@@ -4,6 +4,7 @@ import { strict as assert } from 'node:assert'
 import {
   CARD_INDICATORS,
   METHODS,
+  SPLIT_YEARS,
   indicator,
   methodLink,
   linkOf,
@@ -122,7 +123,7 @@ const split = [
   ],
 ]
 for (const { id } of CARD_INDICATORS) {
-  for (let boundary = 2013; boundary <= 2019; boundary++) {
+  for (const boundary of SPLIT_YEARS) {
     const { before, after } = splitLinks(id, boundary)
     const sample = (l) => [l.points.map((p) => p.year).join(' '), l.points.length, l.r]
     split.push([

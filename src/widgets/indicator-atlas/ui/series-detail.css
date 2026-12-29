@@ -31,6 +31,11 @@
   line-height: 1.1;
   text-wrap: balance;
 }
+.series-detail h4 {
+  margin-block: 1em 0.25em;
+  color: var(--tone);
+  font-weight: 550;
+}
 .sd-reading {
   display: flex;
   align-items: baseline;

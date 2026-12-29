@@ -18,6 +18,7 @@ type LinePanelProps = {
   /** Text at the line's end, e.g. «×4,4». */
   endLabel?: string
   reference?: { y: number; label: string }
+  highlight?: { from: number; to: number; color: string }
   tooltip: (p: LinePoint) => ReactNode
   formatValue?: (value: number) => string
   ariaLabel: string
@@ -37,6 +38,7 @@ export function LinePanel({
   formatTick,
   endLabel,
   reference,
+  highlight,
   tooltip,
   formatValue = formatTick,
   ariaLabel,
@@ -102,6 +104,15 @@ export function LinePanel({
               baseline={yDomain[0]}
             />
             <BottomAxis scale={x} ticks={xTicks} y={innerH + 18} active={active} />
+            {highlight && (
+              <rect
+                x={x(highlight.from)}
+                width={x(highlight.to) - x(highlight.from)}
+                height={innerH}
+                fill={highlight.color}
+                opacity={0.17}
+              />
+            )}
             {reference && (
               <g>
                 <line
@@ -125,6 +136,12 @@ export function LinePanel({
               strokeLinejoin="round"
               strokeLinecap="round"
             />
+            {highlight &&
+              data.map((p) =>
+                p.x === highlight.from || p.x === highlight.to ? (
+                  <circle key={p.x} cx={x(p.x)} cy={y(p.y)} r={3.5} fill={highlight.color} />
+                ) : null,
+              )}
             <circle
               cx={x(last.x)}
               cy={y(last.y)}

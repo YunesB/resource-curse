@@ -3,8 +3,13 @@ import './report-timeline.css'
 
 const milestones = [
   { date: '31 декабря 2024', dateTime: '2024-12-31', label: 'Срок публикации' },
-  { date: '30 октября 2025', dateTime: '2025-10-30', label: 'Отчёт опубликован' },
-  { date: '12 ноября 2025', dateTime: '2025-11-12', label: 'Участие восстановлено' },
+  {
+    date: '14 марта 2025',
+    dateTime: '2025-03-14',
+    label: 'За опоздание EITI приостановила участие Казахстана',
+  },
+  { date: '30 октября 2025', dateTime: '2025-10-30', label: 'Казахстан выпустил отчёт' },
+  { date: '12 ноября 2025', dateTime: '2025-11-12', label: 'EITI восстановила участие страны' },
 ]
 
 // Each sheet uses the same projection, with its own illuminated cut edge.
@@ -106,8 +111,11 @@ function ReportStack() {
 export function ReportTimeline() {
   return (
     <figure className="report-timeline">
-      <figcaption className="sr-only">Отчёт Казахстана по стандарту EITI за 2022 год</figcaption>
-      <ReportStack />
+      <figcaption>
+        <span className="sr-only">Отчёт Казахстана за 2022 год.</span>
+        <ReportStack />
+        Инициатива прозрачности добывающих отраслей (EITI)
+      </figcaption>
       <ol>
         {milestones.map(({ date, dateTime, label }) => (
           <li key={dateTime}>

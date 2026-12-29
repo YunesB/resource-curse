@@ -15,6 +15,28 @@
   overflow: visible;
   fill: currentColor;
 }
+.oil-lens[data-scene='brent'] {
+  height: calc(100% - clamp(30px, 10%, 48px));
+}
+.ol-exports {
+  position: absolute;
+  inset: calc(100% + 4px) 0 auto;
+  border-top: 1px solid #ffffff29;
+  padding-top: 0.4em;
+  display: flex;
+  align-items: baseline;
+  gap: 2cqw;
+  font-size: clamp(11px, 3.45cqw, 17px);
+  line-height: 1;
+}
+.ol-exports span:first-child {
+  margin-right: auto;
+  color: var(--ink);
+}
+.ol-exports b {
+  font-size: 1.22em;
+  font-weight: 580;
+}
 .ol-title {
   font-size: 16px;
   fill: #f9f5ec;

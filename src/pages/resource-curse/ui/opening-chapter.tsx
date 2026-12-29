@@ -1,18 +1,37 @@
-import { lazy, Suspense, memo, useRef, useState, type MouseEvent } from 'react'
+import { lazy, Suspense, memo, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { RefsLine } from '@/entities/resource-curse'
+import {
+  BoundaryView,
+  BOUNDARIES,
+  LAST_BOUNDARY,
+  ORIGINAL_BOUNDARY,
+  SHIFT_ROWS,
+  WEAKER_ROWS,
+  COMMON_INDICATORS,
+  type Boundary,
+} from '@/widgets/link-shift'
+import { MethodView } from '@/widgets/indicator-board/model/method-view'
+import { ScrollHint } from '@/shared/ui/scroll-hint'
 import { ShareLink } from '@/shared/ui/share-link'
 import { OilLens } from '@/widgets/oil-chart/ui/oil-lens'
+import { ReadingView } from '@/widgets/oil-chart/model/reading-view'
 import { Wordmark } from '@/widgets/site-header'
 import {
   CHAPTERS,
   CONCLUSION,
+  GOVERNANCE_OVERVIEW,
   STEPS,
   chapterIndex,
+  budgetCopy,
+  boundaryCopy,
+  oilEventCopy,
+  readingCopy,
   type BudgetStep,
   type Step,
   type QuestionStep,
 } from '../model/chapters'
-import { OilEvents, OilStructure } from './oil-context'
+import { BudgetView, defaultBudgetView } from '../model/budget-view'
+import { OilEvents, OilStructure, type OilEventSelection } from './oil-context'
 import './opening-chapter.css'
 
 // The cover warms the first chart. Load subsequent charts one passage ahead,
@@ -30,9 +49,10 @@ const ChapterData = lazy(() => import('./chapter-data').catch(unavailable))
 
 type GroupedStep = QuestionStep | BudgetStep
 const titles = {
-  method: 'Метод',
-  shift: 'Периоды',
-  governance: 'Институты',
+  method: 'Сравнение',
+  shift: 'Два периода',
+  check: 'Проверка',
+  governance: 'Отчётность',
   fund: 'Нацфонд',
   taxes: 'Налоги',
   outcome: 'Проверка',
@@ -78,7 +98,11 @@ function Arrow({ back = false }: { back?: boolean }) {
 }
 
 function closeOutside(event: MouseEvent<HTMLDialogElement>) {
-  if (event.target === event.currentTarget) event.currentTarget.close()
+  if (
+    event.target === event.currentTarget ||
+    (event.target instanceof Element && event.target.closest('a[href^="#"]'))
+  )
+    event.currentTarget.close()
 }
 
 function GroupNav({ step }: { step: GroupedStep }) {
@@ -87,7 +111,7 @@ function GroupNav({ step }: { step: GroupedStep }) {
   return (
     <nav
       className="ocp-groups"
-      aria-label={isQuestion ? 'Вопросы пятой главы' : 'Разделы шестой главы'}
+      aria-label={isQuestion ? 'Разделы пятой главы' : 'Разделы шестой главы'}
     >
       {parts.map((first, i) => (
         <button
@@ -96,11 +120,14 @@ function GroupNav({ step }: { step: GroupedStep }) {
           aria-current={first.graphic === step.graphic ? 'true' : undefined}
           onClick={() => goTo(destination(first))}
         >
-          <span>{number(i + 1)}</span> {titles[first.graphic]}
+          <span>
+            {first.graphic === step.graphic ? `Часть ${i + 1}/${parts.length}` : number(i + 1)}
+          </span>{' '}
+          {titles[first.graphic]}
         </button>
       ))}
       <select
-        aria-label={isQuestion ? 'Перейти к вопросу' : 'Перейти к разделу'}
+        aria-label="Перейти к разделу"
         value={step.graphic}
         onChange={(event) => {
           const first = parts.find((s) => s.graphic === event.target.value)!
@@ -109,7 +136,8 @@ function GroupNav({ step }: { step: GroupedStep }) {
       >
         {parts.map((first, i) => (
           <option key={first.id} value={first.graphic}>
-            {i + 1} · {titles[first.graphic]}
+            Часть {i + 1}/{parts.length} ·{' '}
+            {first.graphic === 'shift' ? 'Периоды' : titles[first.graphic]}
           </option>
         ))}
       </select>
@@ -117,7 +145,17 @@ function GroupNav({ step }: { step: GroupedStep }) {
   )
 }
 
-function ChapterTools({ step }: { step: Step }) {
+function ChapterTools({
+  step,
+  boundary,
+  progress,
+  shareAnchor = destination(step),
+}: {
+  step: Step
+  boundary?: Boundary
+  progress: string
+  shareAnchor?: string
+}) {
   // Keep the opened table and its scroll position even if the story reflows.
   const [dataStep, setDataStep] = useState<Step | null>(null)
   const selected = dataStep ?? step
@@ -144,6 +182,7 @@ function ChapterTools({ step }: { step: Step }) {
         <h2 id={step.chapter + '-name'}>
           <span>
             Глава {number(index + 1)} <i>/ {number(CHAPTERS.length)}</i>
+            {grouped(step) && <small> · {progress}</small>}
           </span>
           <b>{CHAPTERS[index].name}</b>
         </h2>
@@ -194,7 +233,12 @@ function ChapterTools({ step }: { step: Step }) {
       </button>
       <ShareLink
         targets={[
-          { label: 'График', title: step.title, anchor: destination(step) },
+          {
+            label: 'График',
+            title: boundary ? `Граница в ${boundary.year}-м · ${step.title}` : step.title,
+            anchor: shareAnchor,
+            params: boundary ? { boundary: String(boundary.year) } : undefined,
+          },
           {
             label: 'Глава',
             title: `Глава ${index + 1}. ${CHAPTERS[index].name}`,
@@ -270,6 +314,7 @@ function ChapterTools({ step }: { step: Step }) {
               >
                 {hasTable ? 'Все исходные данные и расчёты' : 'Все исследования и документы'}
               </a>
+              <ScrollHint />
             </>
           )}
         </div>
@@ -288,6 +333,11 @@ function StepNav({ index, stops }: { index: number; stops: Step[] }) {
     ? stops.filter((s) => grouped(s) && s.graphic === current.graphic)
     : stops
   const position = group.indexOf(current)
+  const following = stops[index + 1]
+  const nextPart =
+    following && grouped(current) && grouped(following) && following.graphic !== current.graphic
+      ? titles[following.graphic]
+      : null
   return (
     <nav className="ocp-bottom" aria-label={`Сюжеты главы «${CHAPTERS[chapter].name}»`}>
       <span className="sr-only">Стрелки влево и вправо переключают сюжеты.</span>
@@ -299,7 +349,7 @@ function StepNav({ index, stops }: { index: number; stops: Step[] }) {
               onClick={() => goTo(destination(step))}
               aria-current={i === position ? 'step' : undefined}
             >
-              <span>{number(i + 1)}</span> {step.label}
+              <span>{number(stops.indexOf(step) + 1)}</span> {step.label}
             </button>
           </li>
         ))}
@@ -315,8 +365,12 @@ function StepNav({ index, stops }: { index: number; stops: Step[] }) {
         <button
           type="button"
           onClick={() => goTo(end ? next.id : destination(stops[index + 1]))}
-          aria-label={end ? 'Дальше · ' + next.name : 'Далее · ' + stops[index + 1].label}
+          data-part={nextPart || undefined}
+          aria-label={end ? 'Дальше · ' + next.name : 'Далее · ' + (nextPart ?? following.label)}
         >
+          <span className="ocp-forward" aria-hidden>
+            {nextPart ?? 'Далее'}
+          </span>
           <Arrow />
         </button>
       </div>
@@ -324,7 +378,7 @@ function StepNav({ index, stops }: { index: number; stops: Step[] }) {
   )
 }
 
-function Graphic({ step }: { step: Step }) {
+function Graphic({ step, events }: { step: Step; events: OilEventSelection }) {
   if (step.chapter !== 'problem')
     return (
       <Suspense fallback={<span role="status">Загружаем график…</span>}>
@@ -332,7 +386,7 @@ function Graphic({ step }: { step: Step }) {
       </Suspense>
     )
   if (step.state === 'figures') return <OilStructure />
-  if (step.state === 'events') return <OilEvents />
+  if (step.state === 'events') return <OilEvents selection={events} />
   return <OilLens scene={step.state} />
 }
 
@@ -344,18 +398,61 @@ type Props = {
   register: ((node: HTMLElement | null) => void)[]
 }
 
+// The first transition changes only membership. The last uses the selected
+// split, so the trail and the chart stay in agreement when going back.
+function CountTrail({ boundary }: { boundary?: Boundary }) {
+  const year = ORIGINAL_BOUNDARY.year
+  const n = COMMON_INDICATORS.length
+  const base = ORIGINAL_BOUNDARY.weaker.length
+  return (
+    <ol className="ocp-counts" aria-label="У скольких показателей ослабла связь с ценой нефти">
+      <li>
+        <span>
+          {year} · Все {SHIFT_ROWS.length}
+        </span>
+        <b>
+          {WEAKER_ROWS.length} из {SHIFT_ROWS.length}
+        </b>
+      </li>
+      <li>
+        <span>
+          {year} · Берём {n}
+        </span>
+        <b>
+          {base} из {n}
+        </b>
+      </li>
+      {boundary && boundary.year !== year && (
+        <li>
+          <span>
+            {boundary.year} · Те же {n}
+          </span>
+          <b>
+            {boundary.weaker.length} из {n}
+          </b>
+        </li>
+      )}
+    </ol>
+  )
+}
+
 // Only the old and new passages change when a chart advances.
 const Passage = memo(function Passage({
-  item,
+  item: step,
   register,
   current,
   last,
+  variant,
+  boundary,
 }: {
+  boundary?: Boundary
   item: Step
+  variant?: 'earlier' | 'table' | 'without2015'
   register: Props['register'][number]
   current: boolean
   last: boolean
 }) {
+  const item = variant && 'method' in step ? { ...step, ...step[variant] } : step
   const next = nextSection(item.chapter)
   return (
     <article
@@ -364,14 +461,27 @@ const Passage = memo(function Passage({
       aria-labelledby={destination(item) + '-title'}
       ref={register}
       data-current={current || undefined}
+      data-boundary={boundary?.year}
     >
-      <div className="ocp-kicker">{item.chapter === 'problem' ? item.period : item.kicker}</div>
+      {item.state === 'kaz-latest' && (
+        <span
+          id={GOVERNANCE_OVERVIEW}
+          tabIndex={-1}
+          aria-labelledby={destination(item) + '-title'}
+        />
+      )}
+      {item.state !== 'recount' && (
+        <div className="ocp-kicker">{item.chapter === 'problem' ? item.period : item.kicker}</div>
+      )}
+      {(item.state === 'recount' || boundary) && <CountTrail boundary={boundary} />}
       <h3 id={destination(item) + '-title'} className="display">
         {item.title}
       </h3>
       <p>{item.text}</p>
       {item.chapter !== 'problem' && item.observation && (
-        <p className="ocp-observation">{item.observation}</p>
+        <p className="ocp-observation" aria-live={'method' in item ? 'polite' : undefined}>
+          {item.observation}
+        </p>
       )}
       <RefsLine works={item.works} data={item.data} />
       {last && (
@@ -398,13 +508,55 @@ export const OpeningChapter = memo(function OpeningChapter({
   // reader's selection survives. The chart box and all anchors always occupy space.
   const [mounted, setMounted] = useState(nearby)
   if (nearby && !mounted) setMounted(true)
+  const budgetView = useState(defaultBudgetView)
+  const boundaryView = useState(LAST_BOUNDARY)
+  const [reading, setReading] = useState<ReadingView | null>(null)
+  const events = useState(0)
+  const copy = (item: Step): Step => {
+    if (item.state === 'events') return oilEventCopy(item, events[0])
+    if (item.chapter === 'read' && reading) return readingCopy(item, reading)
+    if (item.chapter === 'open') return budgetCopy(item, budgetView[0])
+    if (item.chapter === 'questions' && item.state === 'boundary')
+      return { ...item, ...boundaryCopy(boundaryView[0]) }
+    return item
+  }
+  const methodView = useState<MethodView>({ period: 'p2', tables: {} })
   const step = stops[index]
   const id = step.chapter
+  const [, setBoundary] = boundaryView
+  // Show the overview for the visit from the conclusion, then return to the regular comparison.
+  const [overview, showOverview] = useState(false)
+  const comparingYears = step.state === 'kaz-latest'
+  useLayoutEffect(() => {
+    if (id !== 'questions') return
+    const followLink = () => {
+      showOverview(location.hash === '#' + GOVERNANCE_OVERVIEW)
+      // Shared chart links specify a date. Moving through the story with the
+      // arrows leaves the reader's choice intact, even after hydration.
+      if (location.hash === '#questions-q2-boundary') {
+        const year = new URLSearchParams(location.search).get('boundary')
+        const split = BOUNDARIES.find((b) => String(b.year) === year)
+        if (split) setBoundary(split)
+      }
+    }
+    followLink()
+    window.addEventListener('hashchange', followLink)
+    return () => window.removeEventListener('hashchange', followLink)
+  }, [id, setBoundary])
+  useLayoutEffect(() => {
+    if (comparingYears) return () => showOverview(false)
+  }, [comparingYears])
   return (
     <section
       id={id}
       tabIndex={-1}
       aria-labelledby={id + '-name'}
+      onFocus={(event) => {
+        if (event.target.id === GOVERNANCE_OVERVIEW) {
+          showOverview(true)
+          event.target.closest('article')?.focus({ preventScroll: true })
+        }
+      }}
       onKeyDown={(event) => {
         if (
           event.defaultPrevented ||
@@ -434,18 +586,50 @@ export const OpeningChapter = memo(function OpeningChapter({
       data-graphic={grouped(step) ? step.graphic : undefined}
     >
       <div className="ocp-layout">
-        <div className="ocp-stage">
-          <ChapterTools step={step} />
-          <div className="ocp-art">
-            <div className="rc-graphic">{mounted && <Graphic step={step} />}</div>
-          </div>
-          <StepNav index={index} stops={stops} />
-        </div>
+        <BudgetView value={budgetView}>
+          <MethodView value={methodView}>
+            <BoundaryView value={boundaryView}>
+              <div className="ocp-stage">
+                <ChapterTools
+                  step={copy(step)}
+                  shareAnchor={comparingYears && overview ? GOVERNANCE_OVERVIEW : undefined}
+                  progress={`Экран ${index + 1} из ${stops.length}`}
+                  boundary={step.state === 'boundary' ? boundaryView[0] : undefined}
+                />
+                <div className="ocp-art">
+                  <div className="rc-graphic">
+                    {mounted && (
+                      <ReadingView value={setReading}>
+                        <Graphic
+                          events={events}
+                          step={
+                            comparingYears && overview ? { ...step, state: 'kaz-overview' } : step
+                          }
+                        />
+                      </ReadingView>
+                    )}
+                  </div>
+                </div>
+                <StepNav index={index} stops={stops} />
+              </div>
+            </BoundaryView>
+          </MethodView>
+        </BudgetView>
         <div className="ocp-copy">
           {stops.map((item, i) => (
             <Passage
               key={item.id}
-              item={item}
+              item={copy(item)}
+              boundary={item.state === 'boundary' ? boundaryView[0] : undefined}
+              variant={
+                'method' in item && methodView[0].tables[item.method]
+                  ? 'table'
+                  : 'without2015' in item && methodView[0].omit2015
+                    ? 'without2015'
+                    : 'earlier' in item && methodView[0].period === 'p1'
+                      ? 'earlier'
+                      : undefined
+              }
               register={register[firstIndex + i]}
               current={i === index}
               last={i === stops.length - 1}

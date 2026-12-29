@@ -10,6 +10,21 @@ export function stepAt(tops: readonly number[], line: number) {
   return lo - 1
 }
 
+/** Keep a desktop passage beside its pinned plot. Longer passages scroll
+ * between the top and bottom of their own text before the next one takes over.
+ * At chapter boundaries, let the text enter and leave with the chart. */
+export function passageOffset(
+  scroll: number,
+  top: number,
+  bottom: number,
+  viewport: number,
+  first: boolean,
+  last: boolean,
+) {
+  if (scroll < top) return first ? 0 : scroll - top
+  return last ? 0 : Math.max(0, scroll - Math.max(top, bottom - viewport))
+}
+
 /** Equal segments for chapters of different lengths. The last stop is the end of the story. */
 export function storyFraction(stops: readonly number[], scroll: number) {
   const i = stepAt(stops, scroll)

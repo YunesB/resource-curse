@@ -2,7 +2,7 @@ import { scaleLinear } from 'd3-scale'
 import { area, line } from 'd3-shape'
 import { useId, useMemo, useState } from 'react'
 import { OIL_POINTS, oilPoint, type OilPoint } from '@/entities/resource-curse'
-import { formatNumber as fmt } from '@/shared/lib/format'
+import { formatChange, formatNumber as fmt } from '@/shared/lib/format'
 import { useSize } from '@/shared/lib/use-size'
 import {
   BottomAxis,
@@ -27,6 +27,8 @@ const series = {
   brent: { label: 'Brent', compact: 'Brent', color: '#f2b967' },
 }
 const ordered = Object.keys(series) as ShockKey[]
+const exportChange = formatChange(SHOCK_POINTS.at(-1)!.exp / 100 - 1)
+const shockLabelWidth = (w: number) => (w < 520 ? 134 : 220)
 const translate = (x: number, y: number) => ({ transform: `translate(${x}px, ${y}px)` })
 const path = (d: string) => ({ d: `path("${d}")` })
 
@@ -34,7 +36,7 @@ const path = (d: string) => ({ d: `path("${d}")` })
 function Shock({ w, h, year }: { w: number; h: number; year: number }) {
   const compact = w < 520
   const x0 = compact ? 30 : 42,
-    x1 = w - (compact ? 125 : 205)
+    x1 = w - shockLabelWidth(w)
   const y0 = 42,
     y1 = h - 30
   const x = scaleLinear([2014, 2016], [x0, x1])
@@ -52,7 +54,7 @@ function Shock({ w, h, year }: { w: number; h: number; year: number }) {
   return (
     <g className="ol-shock" aria-hidden>
       <text className="ol-title" y={16}>
-        Индексы · 2014 = 100
+        В % от уровня 2014 года
       </text>
       <text className="ol-date ol-active" x={w - 1} y={16} textAnchor="end">
         {year} год
@@ -115,7 +117,7 @@ function Shock({ w, h, year }: { w: number; h: number; year: number }) {
               fill="currentColor"
               textAnchor="end"
             >
-              {fmt(point[key], 1)}
+              {fmt(point[key], 1)}%
             </text>
           </g>
         )
@@ -143,6 +145,7 @@ function PriceSeries({
   id,
   metric,
   mark,
+  start,
   focus,
   clip,
 }: {
@@ -152,6 +155,7 @@ function PriceSeries({
   id: string
   metric: 'brent' | 'kzt'
   mark: number | null
+  start: number
   focus: boolean
   clip: string
 }) {
@@ -182,7 +186,7 @@ function PriceSeries({
       </g>
       {OIL_POINTS.map((p) => {
         const highlight =
-          mark !== null ? mark === p.year : focus || p.year === 2014 || p.year === 2016
+          mark !== null ? mark === p.year : focus || p.year === start || p.year === 2016
         return (
           <g className="ol-shift" key={p.year} style={translate(x(p.year), y(p[metric]))}>
             {highlight ? <PointMarker /> : <circle className="ol-node" r={3.2} />}
@@ -196,7 +200,7 @@ function PriceSeries({
 function caption(year: number, scene: Scene) {
   if (scene === 'shock') {
     const p = SHOCK_POINTS.find((d) => d.year === year)!
-    return [String(year), ...ordered.map((k) => `${series[k].label} ${fmt(p[k], 1)}`)].join(', ')
+    return [String(year), ...ordered.map((k) => `${series[k].label} ${fmt(p[k], 1)}%`)].join(', ')
   }
   const point = oilPoint(year)
   return (
@@ -226,6 +230,7 @@ export function OilLens({ scene }: { scene: Scene }) {
   const pair = scene === 'kzt',
     shock = scene === 'shock'
   const zoom = pair && !all
+  const start = pair ? 2013 : 2014
   const mode = `${scene}-${zoom}`
   const mark = hover?.mode === mode ? hover.year : null
   const year = mark ?? 2016
@@ -236,13 +241,13 @@ export function OilLens({ scene }: { scene: Scene }) {
   const min = shock ? 2014 : zoom ? 2013 : OIL_POINTS[0].year
   const max = shock || zoom ? 2016 : OIL_POINTS.at(-1)!.year
   const left = shock ? (w < 520 ? 30 : 42) : x0
-  const right = shock ? w - (w < 520 ? 125 : 205) : x1
+  const right = shock ? w - shockLabelWidth(w) : x1
   const xTicks = zoom ? [2013, 2014, 2015, 2016] : yearTicks(oilYears(w < 470), x)
   const label = shock
     ? 'Индексы показателей. За 100 принято значение в 2014 году'
     : pair
       ? 'Цена нефти и курс тенге по годам'
-      : 'Цена Brent по годам'
+      : 'Средняя цена нефти сорта Brent за год'
   const control = useYearControl({
     min,
     max,
@@ -256,7 +261,7 @@ export function OilLens({ scene }: { scene: Scene }) {
   })
   if (w <= 0 || h <= 0) return <div ref={ref} className="oil-lens" />
   return (
-    <div ref={ref} className="oil-lens" data-short={short || undefined}>
+    <div ref={ref} className="oil-lens" data-short={short || undefined} data-scene={scene}>
       <svg viewBox={`0 0 ${w} ${h}`} role="group" aria-label={label}>
         {shock ? (
           <Shock w={w} h={h} year={year} />
@@ -279,7 +284,7 @@ export function OilLens({ scene }: { scene: Scene }) {
             </g>
             {!pair && (
               <text className="ol-date" x={w - 1} y="16" textAnchor="end">
-                {min} — {max}
+                Средняя цена за год{w >= 510 && ` · ${min}–${max}`}
               </text>
             )}
             <GridRows
@@ -313,14 +318,14 @@ export function OilLens({ scene }: { scene: Scene }) {
             {!zoom && (
               <g className="ol-band">
                 <rect
-                  x={x(2014)}
+                  x={x(start)}
                   y={y0}
-                  width={x(2016) - x(2014)}
+                  width={x(2016) - x(start)}
                   height={y1 - y0}
                   fill="#f2b967"
                   opacity=".075"
                 />
-                {[2014, 2016].map((v) => (
+                {[start, 2016].map((v) => (
                   <line
                     key={v}
                     x1={x(v)}
@@ -342,6 +347,7 @@ export function OilLens({ scene }: { scene: Scene }) {
                 metric="brent"
                 id={id + '-brent'}
                 mark={mark}
+                start={start}
                 focus={zoom}
                 clip={`url(#${id}-lines)`}
               />
@@ -354,6 +360,7 @@ export function OilLens({ scene }: { scene: Scene }) {
                     metric="kzt"
                     id={id + '-kzt'}
                     mark={mark}
+                    start={start}
                     focus={zoom}
                     clip={`url(#${id}-lines)`}
                   />
@@ -366,7 +373,7 @@ export function OilLens({ scene }: { scene: Scene }) {
                   const value = oilPoint(v).brent
                   const posX = Math.min(x(v) + 9, w - 82)
                   return (
-                    <g key={v} transform={`translate(${posX} ${yOil(value) + (i ? 24 : -24)})`}>
+                    <g key={v} transform={`translate(${posX} ${yOil(value) + (i ? 20 : -24)})`}>
                       <text className="ol-note" y={-3}>
                         {v}
                       </text>
@@ -417,6 +424,13 @@ export function OilLens({ scene }: { scene: Scene }) {
           {...control}
         />
       </svg>
+      {scene === 'brent' && (
+        <p className="ol-exports">
+          <span>Экспорт товаров и услуг, $</span>
+          <span>2014–2016</span>
+          <b style={{ color: series.exp.color }}>{exportChange}</b>
+        </p>
+      )}
       {!shock && mark !== null && (
         <ChartTooltip
           x={x(mark)}

@@ -62,7 +62,7 @@ const SHORT_LABEL: Record<string, string> = {
   imp: 'Импорт',
   exp: 'Экспорт',
   infl: 'Инфляция',
-  fdi: 'Приток ПИИ',
+  fdi: 'Прямые инвест.',
   wages: 'Зарплаты',
   tax: 'Налоги',
   pit: 'Ставка ИПН',
@@ -74,6 +74,43 @@ export function shortLabel(ind: Indicator, mode?: Mode) {
   if (mode === 'changes' && ind.id === 'growth') return 'Изм. роста ВВП'
   if (mode === 'changes' && ind.id === 'infl') return 'Изм. инфляции'
   return SHORT_LABEL[ind.id] ?? ind.label
+}
+
+const summaryLabels: Record<string, string> = {
+  kzt: 'Курс доллара',
+  gdppc: 'ВВП на человека',
+  mil: 'Военные расходы',
+  gdp: 'ВВП в долларах',
+  exp: 'Выручка от экспорта',
+  tax: 'Налоговые сборы',
+  growth: 'Изменение темпа роста ВВП',
+  fdi: 'Прямые инвестиции',
+  infl: 'Изменение инфляции',
+}
+
+export function shiftLabel(ind: Indicator) {
+  return summaryLabels[ind.id] ?? shortLabel(ind, 'changes')
+}
+
+/** Name both quantities in a comparison, especially when the indicator is itself a rate. */
+export function comparisonLabel(ind: Indicator, mode: Mode) {
+  if (ind.id === 'growth')
+    return mode === 'levels'
+      ? 'Цена нефти и темп роста реального ВВП'
+      : 'Изменение цены нефти и ускорение или замедление роста ВВП'
+  if (ind.id === 'infl')
+    return mode === 'levels'
+      ? 'Цена нефти и годовая инфляция'
+      : 'Изменение цены нефти и разница в темпах инфляции'
+  const label =
+    ind.id === 'kzt'
+      ? 'курс доллара в тенге'
+      : ind.id === 'exp'
+        ? 'выручка от экспорта в долларах'
+        : ind.id === 'gdppc'
+          ? 'ВВП на человека'
+          : ind.label
+  return (mode === 'levels' ? 'Значения за год' : 'Изменения за год') + ' · Brent и ' + label
 }
 
 /** The years the story looks at: both decades together. */
@@ -126,6 +163,16 @@ export const RANGES: Record<PeriodId, Record<Mode, [number, number]>> = {
   p1: { levels: [2006, 2016], changes: [2007, 2016] },
   p2: { levels: [2016, 2025], changes: [2017, 2025] },
 }
+
+// Compare an equal number of earlier and later splits around the original
+// cutoff. Even a complete series needs minYears annual changes on each side.
+// Individual indicators with shorter series are checked separately.
+const cutoff = RANGES.p1.changes[1]
+const sideYears = Math.min(cutoff - STORY_YEARS.from, STORY_YEARS.to - cutoff) - RULE.minYears
+export const SPLIT_YEARS = Array.from(
+  { length: 2 * sideYears + 1 },
+  (_, i) => cutoff - sideYears + i,
+)
 
 export type LinkPoint = { year: number; x: number; y: number }
 
@@ -188,9 +235,9 @@ export function formatAgreement(link: Link) {
 }
 
 export function formatReason(link: Link) {
-  if (link.reason === 'constant') return 'нет вариации'
+  if (link.reason === 'constant') return 'значения не меняются'
   if (link.reason === 'few') return `нужно ${RULE.minYears} лет`
-  if (link.reason === 'missing') return 'нет ряда'
+  if (link.reason === 'missing') return 'нет данных по годам'
   return ''
 }
 

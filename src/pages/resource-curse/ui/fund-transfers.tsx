@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react'
+import { useContext, useRef, useState } from 'react'
 import { formatNumber as fmt } from '@/shared/lib/format'
 import finance from '@/shared/data/finance.json'
+import { BudgetView } from '../model/budget-view'
 import {
   ANNUAL_MAX,
   FUND_YEARS,
@@ -8,6 +9,7 @@ import {
   MONTHLY_TRANSFERS,
   MONTHS,
   transferAmount,
+  trillions,
 } from '../model/finance'
 import './fund-transfers.css'
 
@@ -15,9 +17,10 @@ const ceiling = Math.ceil(MONTHLY_MAX / 200) * 200
 const ticks = Array.from({ length: 5 }, (_, i) => (i * ceiling) / 4)
 
 export function FundTransfers() {
-  const [monthly, setMonthly] = useState(false)
+  const [{ monthly, transferYear: year }, setView] = useContext(BudgetView)!
+  const setYear = (transferYear: number) =>
+    setView((view) => ({ ...view, monthly: true, transferYear }))
   const monthlyTab = useRef<HTMLButtonElement>(null)
-  const [year, setYear] = useState(2025)
   const [month, setMonth] = useState(0)
   const current = MONTHLY_TRANSFERS.find((row) => row.year === year)!
   const report = current.reportedTotal
@@ -25,17 +28,21 @@ export function FundTransfers() {
     <figure className="fi-panel ft">
       <figcaption>
         <strong>
-          Переводы <span>· млрд ₸</span>
+          Переводы <span>· {monthly ? 'млрд' : 'трлн'} ₸</span>
         </strong>
         <div className="fi-tabs" role="group" aria-label="Периодичность переводов">
-          <button type="button" aria-pressed={!monthly} onClick={() => setMonthly(false)}>
+          <button
+            type="button"
+            aria-pressed={!monthly}
+            onClick={() => setView((view) => ({ ...view, monthly: false }))}
+          >
             За год
           </button>
           <button
             type="button"
             ref={monthlyTab}
             aria-pressed={monthly}
-            onClick={() => setMonthly(true)}
+            onClick={() => setYear(year)}
           >
             По месяцам
           </button>
@@ -50,13 +57,16 @@ export function FundTransfers() {
               </button>
             ))}
           </div>
+          <p className="ft-key">
+            Оба вида вместе. <b>Золотым</b> выделен выбранный месяц.
+          </p>
           <div className="ft-reading" aria-live="polite" aria-atomic="true">
             <p>
               <span className="sr-only">{year} год, млрд ₸. </span>
               {MONTHS[month]} <b>{transferAmount(current.values[month])}</b>
             </p>
             <p>
-              За 12 месяцев <b>{transferAmount(current.total)}</b>
+              За {year} год <b>{transferAmount(current.total)} млрд ₸</b>
             </p>
           </div>
           <div className="ft-chart">
@@ -80,7 +90,7 @@ export function FundTransfers() {
           </div>
           <p className="ft-note">
             {report !== undefined && current.total !== report
-              ? `В годовом отчёте ${fmt(report)} млрд ₸. Месячные суммы даны в целых миллиардах.`
+              ? `В отчёте фонда за год — ${fmt(report)} млрд ₸. Причина расхождения не указана.`
               : 'Нацбанк · выберите месяц на графике'}
           </p>
         </div>
@@ -100,23 +110,22 @@ export function FundTransfers() {
                   // This button disappears when switching to the monthly chart.
                   monthlyTab.current?.focus({ preventScroll: true })
                   setYear(y)
-                  setMonthly(true)
                 }}
               >
                 <span className="ft-year">
                   {y} <span>По месяцам ↗</span>
                   <b>
-                    {fmt(row.transfers)} <span>млрд ₸</span>
+                    {trillions(row.transfers)} <span>трлн ₸</span>
                   </b>
                 </span>
                 <span className="ft-parts">
                   <span style={{ width: (row.guaranteed / ANNUAL_MAX) * 100 + '%' }}>
                     <span className="sr-only">Гарантированный </span>
-                    {fmt(row.guaranteed)}
+                    {trillions(row.guaranteed)}
                   </span>
                   <span style={{ width: (row.targeted / ANNUAL_MAX) * 100 + '%' }}>
                     <span className="sr-only">Целевые </span>
-                    {fmt(row.targeted)}
+                    {trillions(row.targeted)}
                   </span>
                 </span>
               </button>

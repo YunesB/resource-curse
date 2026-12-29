@@ -13,7 +13,7 @@ const chapters = CHAPTERS.filter((c) => c.ready).map(({ id }) => {
 function Chapters() {
   const { active, register, meter } = useActiveStep(STEPS.length, chapters)
   return (
-    <div className="rc-chapters">
+    <div className="rc-chapters" data-reading={active >= 0 || undefined}>
       <StoryProgress ref={meter} active={active} chapters={chapters} />
       {chapters.map(({ id, steps, first }) => (
         <OpeningChapter

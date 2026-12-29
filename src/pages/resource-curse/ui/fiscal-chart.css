@@ -4,6 +4,23 @@
   container-type: size;
   font-variant-numeric: tabular-nums;
 }
+.fi-omissions > p {
+  margin: 6px 0 16px;
+  color: var(--ink-2);
+}
+.fi-omissions .chart-table:not([open]) > summary::before {
+  rotate: 0deg;
+}
+@media (max-width: 520px) {
+  .fi-data .data-table :is(th, td) {
+    padding-inline: 3px;
+    font-size: clamp(12px, 3.2vw, 13px);
+  }
+  .ocp-data .fi-data .chart-table-scroll th[scope='row'] {
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+}
 .fi-panel {
   display: flex;
   flex-direction: column;
@@ -24,6 +41,13 @@
 .fi-panel figcaption strong {
   color: var(--ink);
   font-weight: 550;
+}
+.fi-income figcaption small {
+  display: block;
+  color: var(--ink-2);
+  font-size: 0.94em;
+  font-weight: 400;
+  margin-top: 0.18em;
 }
 .fi-tabs {
   display: flex;
@@ -114,11 +138,23 @@
 .fi-growth {
   gap: 2.5cqh;
 }
-.fi-growth b {
-  font-size: clamp(1.6rem, min(7.5cqw, 10cqh), 3.5rem);
-  font-weight: 550;
-  margin-right: 0.2em;
+.fi-growth dl,
+.fi-growth dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.55em;
+}
+.fi-growth dl > div {
+  flex-direction: row-reverse;
   color: var(--amber);
+}
+.fi-growth dl > div:last-child {
+  color: var(--blue);
+}
+.fi-growth dd {
+  font-size: clamp(1.12rem, min(6.3cqw, 9cqh), 3rem);
+  font-weight: 550;
 }
 .fi-growth > div {
   flex: 1;
@@ -164,9 +200,6 @@
 @container (width < 335px) {
   .fi-panel {
     font-size: 11px;
-  }
-  .fi-income figcaption strong span {
-    display: none;
   }
   .fi-tabs button {
     padding: 0.35em 0.5em;

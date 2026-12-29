@@ -1,0 +1,203 @@
+.ls-sets {
+  display: grid;
+  height: 100%;
+  grid-template-rows: repeat(4, 1fr);
+  font-size: clamp(12px, min(3.55cqw, 4.45cqh), 19px);
+  line-height: 1.22;
+}
+.ls-sets section {
+  display: grid;
+  align-content: center;
+  gap: 1.2cqh;
+}
+.ls-sets section + section {
+  border-top: 1px solid var(--rule);
+}
+.ls-sets h4 {
+  display: flex;
+  gap: 0.7em;
+  align-items: center;
+  font-size: 1.06em;
+}
+.ls-sets b {
+  color: var(--ink);
+  font-weight: 620;
+}
+.ls-sets section:nth-child(2) b {
+  color: var(--mint);
+}
+.ls-sets section:nth-child(3) b {
+  color: var(--accent);
+}
+.ls-sets section:nth-child(4) b {
+  color: var(--lilac);
+}
+.ls-sets h4 span {
+  color: var(--ink-2);
+}
+.ls-sets .ls-enlarge {
+  margin-left: auto;
+}
+.ls-sets ul {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  gap: 0.7cqh 1cqw;
+}
+.ls-sets li {
+  display: grid;
+  grid-template-columns: 1em 1fr;
+  text-wrap: balance;
+}
+.ls-sets li::before {
+  content: '+';
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.ls-sets section:first-child li::before {
+  content: '•';
+}
+.ls-sets section:nth-child(2) li::before {
+  color: var(--mint);
+}
+.ls-sets section:nth-child(3) li::before {
+  color: var(--accent);
+}
+.ls-sets section:nth-child(4) li::before {
+  color: var(--lilac);
+}
+/* Both long names share the same line pair on a phone. */
+.ls-sets li[data-id='cpi'] {
+  grid-area: 1 / 2;
+}
+.ls-sets section:nth-child(2) li[data-id='res'] {
+  grid-area: 2 / 1;
+}
+@container (height < 360px) {
+  .ls-sets {
+    grid-template-rows: auto 1.3fr 1fr 1.3fr;
+    font-size: clamp(12px, min(3.88cqw, 6.1cqh), 16px);
+    line-height: 1.1;
+  }
+  .ls-sets section {
+    gap: 0.7cqh;
+  }
+  .ls-sets section:first-child {
+    padding-bottom: 0.85cqh;
+  }
+  .ls-sets ul {
+    row-gap: 0.4cqh;
+  }
+  .ls-sets .ls-enlarge {
+    min-height: 21px;
+  }
+}
+@container (height < 225px) {
+  .ls-sets {
+    line-height: 1.04;
+    font-size: clamp(12px, 3.86cqw, 13px);
+  }
+  .ls-sets section {
+    gap: 1px;
+  }
+  .ls-sets h4 {
+    font-size: 12px;
+  }
+  .ls-sets .ls-enlarge {
+    min-height: 18px;
+  }
+  .ls-sets li {
+    grid-template-columns: 0.87em 1fr;
+  }
+}
+
+.ls-dialog:has(.ls-match[data-three]) {
+  width: min(96vw, 720px);
+}
+.ls-match th button {
+  width: 100%;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  min-height: 40px;
+  padding-block: 0.42em;
+  scroll-margin-top: calc(var(--match-head) + 6em);
+}
+.ls-match th button span {
+  color: var(--amber);
+  font-size: 1.4em;
+  line-height: 1;
+}
+.ls-match th button[aria-expanded='true'] span {
+  transform: rotate(90deg);
+}
+.ls-match th button:is(:hover, [aria-expanded='true']) {
+  color: var(--amber);
+}
+.ls-match tbody tr > :is(th, td) {
+  padding-block: 0;
+}
+.ls-match[data-three] thead th:nth-child(4) b,
+.ls-match[data-three] :is(td[data-counted], tfoot td):nth-child(4) {
+  color: var(--lilac);
+}
+.ls-match .ls-proof {
+  text-align: left;
+  color: var(--ink);
+  padding: 1em 0.45em;
+  font-size: 14px;
+}
+.ls-proof > strong {
+  display: block;
+  margin-bottom: 0.7em;
+  color: var(--amber);
+}
+.ls-proof dl {
+  margin-block: 0.8em;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
+  gap: 1em;
+}
+.ls-proof dt {
+  font-weight: 550;
+}
+.ls-proof [data-changed] dt {
+  color: var(--mint);
+}
+.ls-proof dd {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  color: var(--ink-2);
+}
+.ls-proof dd b {
+  color: var(--ink);
+  font-weight: 500;
+}
+@media (width < 480px) {
+  .ls-dialog:has(.ls-match[data-three]) > div {
+    padding-inline: 10px;
+  }
+  .ls-match[data-three] th:first-child {
+    width: 37%;
+  }
+  .ls-match[data-three] thead th {
+    font-size: clamp(10.5px, 3vw, 13px);
+    line-height: 1.2;
+  }
+}
+
+@media (max-height: 600px) and (orientation: portrait) {
+  .ls-dialog:has(.ls-match) {
+    max-height: 96svh;
+    --match-head: 50px;
+  }
+  .ls-match {
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  .ls-match table {
+    margin-top: 8px;
+  }
+}

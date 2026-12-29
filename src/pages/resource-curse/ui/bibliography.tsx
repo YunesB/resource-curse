@@ -1,10 +1,55 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
-import { CARD_INDICATORS, SOURCES, source, sourceAnchor } from '@/entities/resource-curse'
+import {
+  CARD_INDICATORS,
+  GOVERNANCE_PAIRS,
+  SOURCES,
+  source,
+  sourceAnchor,
+} from '@/entities/resource-curse'
+import { plural } from '@/shared/lib/format'
+import { META_ANALYSIS } from '@/widgets/channels-diagram'
 import { CHAPTERS, STEPS } from '../model/chapters'
 import './bibliography.css'
 
 function normalize(text: string) {
-  return text.toLowerCase().replaceAll('ё', 'е')
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0301\u0308]/g, '')
+    .normalize('NFC')
+}
+
+// Chapter two names some authors in Russian, including the genitive «Майкла Росса».
+const authorNames: Record<string, string> = {
+  Sachs: 'Сакс Сакса',
+  Warner: 'Уорнер Уорнера',
+  Ross: 'Майкл Росс Майкла Росса',
+  Haber: 'Хабер Хабера',
+  Menaldo: 'Менальдо',
+}
+
+// A reader may know the chapter's Russian term but only see an English title in the list.
+const eiti = 'ИПДО Инициатива прозрачности добывающих отраслей отчётность'
+const topics: Record<string, string> = {
+  ti2025: 'ИВК Индекс восприятия коррупции',
+  wgi2026: [
+    'Госуправление работа власти',
+    ...GOVERNANCE_PAIRS.flatMap((pair) => pair.indicators.map((i) => i.label)),
+  ].join(' '),
+  wgi_faq: 'Госуправление работа власти методика',
+  eiti_delay: eiti,
+  eiti2025: eiti,
+  state_budget2023: 'ИПН',
+  state_budget2025: 'ИПН',
+  poelhekke_vdp2013: 'ПИИ',
+  vap2025: 'Высшая аудиторская палата Нацфонд',
+  stat_oil2025: 'Бюро национальной статистики',
+  nbk_float2015: 'Национальный банк',
+  nbk_oil2025: 'Нацбанк Национальный банк НБК',
+  budget2025: 'Нацфонд',
+  wdi_tax: 'Всемирный банк',
+  wdi_fuel: 'Всемирный банк',
+  havranek2016: 'Ресурсное проклятие метаанализ',
 }
 
 // Keep the order of first mention, including the indicator cards in chapter three.
@@ -19,14 +64,52 @@ const byChapter = CHAPTERS.map((chapter) => ({
 }))
 const works = [...new Set(byChapter.flatMap((c) => [...c.ids]))].map((id, index) => {
   const s = source(id)
+  const aliases = s.cite.split(/\W+/).map((word) => authorNames[word])
+  // The paper on corruption cited alongside the CPI is not the source of the index.
+  const indicators = CARD_INDICATORS.filter((i) => i.id !== 'cpi' && i.refs.includes(id)).map(
+    (i) => i.label,
+  )
+  const theory = STEPS.flatMap((step) =>
+    step.chapter === 'theory' && step.works?.includes(id) ? [step.kicker, step.title] : [],
+  )
   return {
     ...s,
     id,
     anchor: sourceAnchor(id),
     number: String(index + 1).padStart(2, '0'),
-    search: normalize([s.cite, s.title, s.year, s.venue, s.claim].join(' ')),
+    search: normalize(
+      [
+        s.cite,
+        ...aliases,
+        s.title,
+        s.year,
+        s.venue,
+        s.claim,
+        topics[id],
+        ...indicators,
+        ...theory,
+      ].join(' '),
+    ),
   }
 })
+// Compare «голландская болезнь» with «голландской болезни» and «коррупция» with «коррупцией».
+// Keep abbreviations, short words and already abbreviated searches intact.
+function searchTerm(word: string) {
+  const stem = word.replace(
+    /(?:ого|его|ому|ему|ыми|ими|ами|ями|ая|яя|ое|ее|ые|ие|ый|ий|ой|ей|ую|юю|ом|ем|ов|ев|ам|ям|ах|ях|ых|их|ью|[аеиоуыьюя])$/,
+    '',
+  )
+  return stem.length >= 4 ? stem : word
+}
+
+// Match a surname as a word, so “Ross” doesn't also find “cross-country”.
+const surnames = new Set(Object.keys(authorNames).map(normalize))
+function matchesTerm(text: string, term: string) {
+  return surnames.has(term) ? text.split(/[^a-z]+/).includes(term) : text.includes(term)
+}
+
+const total = Object.keys(SOURCES).length
+const extra = total - works.length
 const preview = 6
 function selectedWork() {
   const anchor = location.hash.slice(1)
@@ -86,21 +169,25 @@ export function Bibliography() {
     row?.scrollIntoView({ block: 'start' })
   }, [target])
 
-  const terms = normalize(query).trim().split(/\s+/)
+  const terms = (normalize(query).match(/[\p{L}\p{N}]+/gu) ?? []).map(searchTerm)
   const group = byChapter.find((c) => c.id === chapter)
   const matches = works.filter(
-    (w) => (!group || group.ids.has(w.id)) && terms.every((term) => w.search.includes(term)),
+    (w) => (!group || group.ids.has(w.id)) && terms.every((term) => matchesTerm(w.search, term)),
   )
   const visible = new Set(expanded ? matches : matches.slice(0, preview))
   return (
     <section id="works" tabIndex={-1} className="rc-section" aria-labelledby="works-title">
       <h2 id="works-title" className="rc-h2 display">
-        Исследования и документы
+        Публикации и документы
       </h2>
       <p className="rc-lede">
-        Здесь собраны работы и документы, на которые ссылаются главы. Откройте запись, чтобы увидеть
-        ключевой вывод и ссылку на оригинал. Корреляции и долю Нацфонда в доходах бюджета рассчитал
-        Керн.
+        В шести главах {works.length} {plural(works.length, 'источник', 'источника', 'источников')}.
+        Один из них —{' '}
+        <a className="link" href={`#${sourceAnchor(META_ANALYSIS.source)}`}>
+          обзор из главы 2
+        </a>
+        . У его авторов свой список из {META_ANALYSIS.studies} работ. Откройте любую запись, чтобы
+        прочитать краткий вывод и перейти к оригиналу.
       </p>
       <div className="rc-search">
         <label>
@@ -128,7 +215,7 @@ export function Bibliography() {
           />
         </label>
         <select
-          aria-label="Работы по главам"
+          aria-label="Публикации по главам"
           value={chapter}
           onChange={(e) => {
             setChapter(e.target.value)
@@ -148,7 +235,11 @@ export function Bibliography() {
       </div>
       {!matches.length && (
         <p className="rc-empty">
-          Попробуйте другое слово или главу.{' '}
+          Попробуйте другое слово или главу. Цены Brent и другие исходные данные ищите в разделе{' '}
+          <a className="link" href="#data">
+            «Данные для графиков»
+          </a>
+          .{' '}
           <button type="button" className="link" onClick={reset}>
             Сбросить фильтры
           </button>
@@ -208,9 +299,15 @@ export function Bibliography() {
             {expanded ? 'Свернуть список ↑' : `Показать все (${matches.length}) ↓`}
           </button>
         )}
-        <a href="/data/resource-curse-sources.csv" className="link" download>
-          Вся библиография · {Object.keys(SOURCES).length} записей · CSV ↓
-        </a>
+        <div>
+          <a href="/data/resource-curse-sources.csv" className="link" download>
+            Вся библиография · {total} записей · CSV ↓
+          </a>
+          <p>
+            В файле {works.length} {plural(works.length, 'источник', 'источника', 'источников')} из
+            глав и ещё {extra} {plural(extra, 'публикация', 'публикации', 'публикаций')} по теме.
+          </p>
+        </div>
       </div>
     </section>
   )

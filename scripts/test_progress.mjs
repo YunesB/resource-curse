@@ -1,12 +1,24 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  passageOffset,
   readingPosition,
   readingPlace,
   scrollForPlace,
   stepAt,
   storyFraction,
 } from '../src/widgets/story-progress/model/position.ts'
+
+test('desktop text stays beside its chart without clipping long passages or chapter edges', () => {
+  const offset = (y, end = 1800) => passageOffset(y, 1000, end, 800, false, false)
+  assert.equal(offset(700), -300)
+  assert.equal(offset(1000), 0)
+  assert.equal(offset(1300), 300)
+  assert.equal(offset(1250, 2100), 0)
+  assert.equal(offset(1400, 2100), 100)
+  assert.equal(passageOffset(700, 1000, 1800, 800, true, false), 0)
+  assert.equal(passageOffset(1300, 1000, 1800, 800, false, true), 0)
+})
 
 test('the reading line respects exact step boundaries, jumps and reverse scroll', () => {
   const offsets = [340, 812.75, 1100, 1701, 2605]

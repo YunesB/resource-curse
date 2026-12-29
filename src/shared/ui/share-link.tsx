@@ -1,14 +1,15 @@
 import { useId, useRef, useState } from 'react'
 import './share-link.css'
 
-type Target = { label: string; title: string; anchor: string }
+type Target = { label: string; title: string; anchor: string; params?: Record<string, string> }
 type Choice = Target & { url: string }
 
 // Build links only on demand. A copied link must not include tracking or preview parameters.
 function choicesFor(targets: Target[]): Choice[] {
   const page = new URL(location.href)
-  page.search = ''
-  return [...targets, { label: 'История', title: document.title, anchor: '' }].map((target) => {
+  const story: Target = { label: 'История', title: document.title, anchor: '' }
+  return [...targets, story].map((target) => {
+    page.search = new URLSearchParams(target.params).toString()
     page.hash = target.anchor
     return { ...target, url: page.href }
   })

@@ -17,9 +17,21 @@ export default function ChapterGraphic({ step, goTo }: Props) {
   if (step.chapter === 'read') return <OilChart state={step.state} />
   if (step.chapter === 'questions') {
     if (step.graphic === 'method')
-      return <IndicatorBoard state={step.state} method={step.method} compare={step.compare} />
-    if (step.graphic === 'shift') return <LinkShift state={step.state} />
-    return step.state === 'report' ? <ReportTimeline /> : <GovernanceSlopes state={step.state} />
+      return (
+        <IndicatorBoard
+          key={step.method}
+          state={step.state}
+          method={step.method}
+          compare={step.compare}
+        />
+      )
+    if (step.graphic === 'shift' || step.graphic === 'check')
+      return <LinkShift key={step.state} state={step.state} />
+    return step.state === 'report' ? (
+      <ReportTimeline />
+    ) : (
+      <GovernanceSlopes key={step.state} state={step.state} />
+    )
   }
   return <FiscalChart state={step.state} />
 }

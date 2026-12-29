@@ -57,6 +57,11 @@
   pointer-events: none;
 }
 
+/* The meter is still travelling towards the top while the chart is pinned. */
+.core:has(.core-frame:not([data-done])) ~ .rc-chapters .story-meter {
+  visibility: hidden;
+}
+
 .core-sky,
 .core-sky svg,
 .core canvas {
@@ -142,6 +147,15 @@
 
 .core-stat {
   font-size: clamp(80px, min(11vw, 15svh), 156px);
+}
+.core-stat span {
+  display: block;
+  margin-bottom: 0.2em;
+  color: var(--ink);
+  font-size: clamp(18px, 0.34em, 3vw);
+  font-weight: 550;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
 }
 
 .core-lede {
@@ -245,6 +259,7 @@
 @media (max-width: 900px) and (orientation: portrait), (max-width: 580px) {
   .core {
     --cover: max(100svh, 580px);
+    height: calc(var(--cover) + 130svh);
   }
 
   .site-header:has(+ main > .core) {
@@ -395,7 +410,8 @@
   }
   .core-plain .display {
     color: var(--amber);
-    margin-top: 8px;
+    margin: 8px 0 0;
+    max-width: none;
     line-height: 1;
     font-size: clamp(46px, 5vw, 76px);
     font-weight: 620;
@@ -421,6 +437,9 @@
     }
     .core-plain .core-kicker::before {
       display: none;
+    }
+    .core-plain .core-stat span {
+      font-size: 15px;
     }
   }
   .core-plain .core-kicker {

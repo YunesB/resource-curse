@@ -55,7 +55,7 @@ export function Conclusion() {
           </tr>
         </thead>
         <tbody>
-          {rows.map(({ topic, anchor, finding, meaning }) => (
+          {rows.map(({ topic, anchor, finding, meaning, detail }) => (
             <tr key={anchor}>
               <th scope="row">
                 <a href={`#${anchor}`}>
@@ -63,7 +63,17 @@ export function Conclusion() {
                 </a>
               </th>
               <td>{finding}</td>
-              <td>{meaning}</td>
+              <td>
+                {meaning}
+                {detail && (
+                  <>
+                    {' '}
+                    <a href={`#${detail.anchor}`} className="link">
+                      {detail.label} ↗
+                    </a>
+                  </>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>

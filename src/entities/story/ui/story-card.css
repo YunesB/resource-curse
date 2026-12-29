@@ -74,6 +74,13 @@
   margin-top: auto;
   padding-top: 1rem;
 }
+.story-card summary {
+  color: var(--tone);
+  padding-block: 0.3em;
+}
+.story-card details p {
+  margin-top: 0.45em;
+}
 
 a.story-card:hover h3 {
   color: var(--tone);

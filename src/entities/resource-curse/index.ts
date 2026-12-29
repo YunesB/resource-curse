@@ -5,6 +5,7 @@ export {
   EVENTS,
   KZT_LINKS,
   brentYears,
+  comparisonLabel,
   countable,
   decidingYears,
   levelOf,
@@ -28,6 +29,7 @@ export {
   method,
   methodLink,
   shortLabel,
+  shiftLabel,
   withoutEachYear,
   oilPoint,
   pairYears,
@@ -60,3 +62,4 @@ export {
 export { ChannelMark } from './ui/channel-mark'
 export { RefsLine, type DataRef } from './ui/refs-line'
 export { GOVERNANCE_YEARS } from './model/governance'
+export { StrengthBar } from './ui/strength-bar'

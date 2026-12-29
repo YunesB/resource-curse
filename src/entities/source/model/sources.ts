@@ -10,7 +10,7 @@ export type DataSource = {
 
 export const sources: DataSource[] = [
   {
-    name: 'Всемирный банк · WDI',
+    name: 'Всемирный банк · Показатели мирового развития (WDI)',
     url: 'https://databank.worldbank.org/source/world-development-indicators',
     gives: 'Курс, ВВП, экспорт, цены, налоги и резервы',
     access: 'API, база 2',
@@ -24,7 +24,7 @@ export const sources: DataSource[] = [
     status: 'series',
   },
   {
-    name: 'Всемирный банк · WGI',
+    name: 'Всемирный банк · Показатели госуправления (WGI)',
     url: 'https://www.worldbank.org/en/publication/worldwide-governance-indicators',
     gives: 'Шесть оценок госуправления, стандартные ошибки и число источников',
     access: 'API, база 3',
@@ -40,7 +40,7 @@ export const sources: DataSource[] = [
   {
     name: 'Нацбанк',
     url: 'https://nationalbank.kz/ru/news/operations-NF/rubrics/2304',
-    gives: 'Ежемесячные трансферты из Нацфонда за 2025 год',
+    gives: 'Ежемесячные трансферты из Нацфонда за 2020–2025 годы',
     access: 'Таблицы по месяцам',
     status: 'report',
   },
